@@ -1,0 +1,26 @@
+{
+  "name": "vitest-fail",
+  "tool": "vitest",
+  "check": "test-ts",
+  "case": "fail",
+  "exit_code": 1,
+  "signal": null,
+  "gold": [
+    {
+      "code": "vitest/fail",
+      "key": "lanza"
+    },
+    {
+      "code": "vitest/fail",
+      "key": "caso 0"
+    },
+    {
+      "code": "vitest/fail",
+      "key": "caso 4"
+    },
+    {
+      "code": "vitest/fail",
+      "key": "caso 8"
+    }
+  ]
+}

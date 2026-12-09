@@ -1,0 +1,83 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (~/.cache/foker-wt/target-fsde/debug/deps/foker_context-3321597b97cf6a78)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/token_reduction.rs (~/.cache/foker-wt/target-fsde/debug/deps/token_reduction-bb1029a8425b7fc3)
+
+running 8 tests
+test license_header_rules ... ok
+test compact_type_strips_comments_outside_literals ... ok
+test compact_type_cuts_at_member_boundary ... ok
+test anchor_l3_omits_license_header_with_marker ... ok
+test free_allowance_keeps_small_projects_whole ... ok
+test pack_is_byte_for_byte_deterministic ... ok
+test relevance_cut_keeps_anchor_and_direct_neighbors ... ok
+test delta_replaces_identical_entries_and_resends_changed_ones ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/lib.rs (~/.cache/foker-wt/target-fsde/debug/deps/foker_map-877b283c54c18292)
+
+running 8 tests
+test config::tests::checked_byte_limit_acepta_enteros ... ok
+test config::tests::checked_byte_limit_rechaza_decimales ... ok
+test config::tests::checked_byte_limit_rechaza_no_finitos_y_fuera_de_rango ... ok
+test path::tests::los_saltos_al_padre_siguen_rechazados ... ok
+test path::tests::un_enlace_fuera_del_root_sigue_rechazado_bajo_un_archivo ... ok
+test path::tests::un_glob_inexistente_es_una_ruta_valida ... ok
+test path::tests::una_ruta_bajo_un_archivo_regular_no_existe ... ok
+test path::tests::un_glob_bajo_un_directorio_existente_conserva_la_grafia_del_disco ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/incremental.rs (~/.cache/foker-wt/target-fsde/debug/deps/incremental-fa8680977494d65b)
+
+running 4 tests
+test incremental_and_full_rebuild_agree ... ok
+test corrupt_parse_cache_and_map_are_discarded_and_rebuilt ... ok
+test unchanged_process_does_not_rewrite_map_or_cache ... ok
+test editing_a_file_invalidates_only_that_entry ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/nested_checkouts.rs (~/.cache/foker-wt/target-fsde/debug/deps/nested_checkouts-49628aba64648179)
+
+running 4 tests
+test root_that_is_itself_a_worktree_is_indexed ... ok
+test symlink_to_external_checkout_is_not_followed ... ok
+test nested_repo_worktree_and_submodule_are_pruned ... ok
+test refresh_drops_entries_of_a_checkout_that_becomes_nested ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/relative_imports.rs (~/.cache/foker-wt/target-fsde/debug/deps/relative_imports-b6724f90fcac7626)
+
+running 1 test
+test relative_imports_produce_edges ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/workspace_exports.rs (~/.cache/foker-wt/target-fsde/debug/deps/workspace_exports-a7604fb7e101d9e4)
+
+running 3 tests
+test plain_source_exports_keep_resolving ... ok
+test source_condition_wins_over_missing_dist_types ... ok
+test built_dist_outside_the_map_does_not_hide_the_source ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests foker_context
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests foker_map
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

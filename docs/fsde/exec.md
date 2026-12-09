@@ -1,6 +1,7 @@
-# Incremento 3 · `foker exec` (Output Optimizer) — diseño técnico
+# Incremento 3 · `foker exec` (Output Optimizer)
 
-**Estado:** diseño, sin implementar. Problema de origen: [perfil.md](perfil.md) (los resultados de
+**Estado:** implementado (tarea Foker `tsk_01M9CCHD4VEMZQ8JMGWVD0Z5Z0`). Resultados y desviaciones del
+diseño en [«Implementación»](#implementación-y-resultados), al final; el diseño original sigue debajo. Problema de origen: [perfil.md](perfil.md) (los resultados de
 comandos son la mayor partida de tokens variables) y FSDE-P1-04 en [problemas.md](problemas.md).
 
 ## Objetivo
@@ -130,3 +131,87 @@ Mejoras de `shrinkLog`, compatibles con su contrato:
   `.foker/` (ruta protegida y fuera del VCS) y permisos `0600`.
 - **Coste de implementación** estimado en M: variante de `runCheck` con streaming, almacén de logs,
   parser de cargo, mejoras de `shrinkLog`, comandos `exec` y `log`, corpus y tests.
+
+## Implementación y resultados
+
+Código: `packages/engine/src/exec/` (`digest.ts` resumidor en streaming, `store.ts` almacén,
+`index.ts` orquestación), `packages/cli/src/commands/exec.ts` (`foker exec`, `foker log`) y dos
+ganchos nuevos en `runCheck` (`onChunk`, `onExit`) que no cambian su contrato.
+
+**Desviaciones del diseño**
+
+- Modos: `--mode compact` (defecto, presupuesto de la tabla), `standard` (×3, hasta 5 ubicaciones
+  por grupo y ventana de señal comprimida con `shrinkPayload`), `full` (log completo redactado más
+  resumen) y `--json` (envoltorio `foker.cli/v1` con grupos acotados a 50 × 5 ubicaciones).
+- Códigos: sin códigos nuevos. Log inexistente o id inválido → `FKR-INP-001`; fallo del optimizador
+  con el comando ya ejecutado → `optimizer_error` `FKR-INT-001` (exit 10 solo si el comando pasó).
+  Exit del proceso: el del comando; 124 en timeout; 128+n con señal.
+- `secret-scan` no se ejecuta con `exec`: analiza el diff de una tarea (`FKR-INP-001` explícito).
+- Sin `--task` ni ledger todavía; sin progreso periódico por stderr (sí `--tee`).
+- Redacción por línea (`redact` + `redactSecrets`) antes de resumir o persistir. Un secreto que cruce
+  un salto de línea, o una línea de más de 1 MiB partida, no se redacta: límite documentado.
+- Presupuestos por operación (`classifyOperation`, determinista por nombre y argv): check 150/800,
+  build 200/800, test 250/1000, security 2000. «Fallo de pruebas 1000» se aplica a toda operación de
+  tests fallida.
+- Envoltorio `<foker:output ref=… trust="tool-output">` con el cierre escapado dentro del contenido:
+  la salida de herramientas es dato no confiable (prompt injection). No la neutraliza: el texto de
+  mensajes de error y nombres de tests llega al agente, recortado a 160 caracteres y sin controles.
+
+**Benchmark determinista** ([exec.md](../benchmarks/exec.md), criterios v1): 19 salidas reales
+(tsc, Biome, Vitest, cargo check/clippy/test, secretos, análisis estático y dependencias, con casos
+de éxito, fallo, interrupción por señal, extensos y repetitivos). Tokens **estimados**
+(`bytes-lf/3.2@1`; no hay tokenizador local del modelo).
+
+| Medida | raw | tail50 (`runCheck`) | `shrinkPayload` (MCP) | compact | standard |
+|---|---:|---:|---:|---:|---:|
+| Tokens totales est. | 28 824 | 7 243 | 20 505 | 2 568 | 3 192 |
+| Diagnósticos perdidos (de 497) | 0 | 469 | 408 | **0** | 0 |
+
+- Diagnósticos en compact: 41 en el texto y 456 recuperables con la referencia declarada
+  (`foker log LOG-NNNN --grep CÓDIGO`); 0 falsos positivos; exit code íntegro 19/19.
+- Objetivos: repetitivas > 70 % ✔ (tsc 99 %, clippy 97,2 %); éxitos extensos > 90 %: Vitest
+  verbose 98,5 % ✔, `cargo test` 88,3 % ✘. Salidas pequeñas **empeoran**: la cabecera y el
+  envoltorio cuestan ~50 tokens (Vitest interrumpido 10 → 54; `tsc` sin errores 7 → 50).
+- Latencia añadida ≤ 1,3 ms por fixture (mediana); RSS base 106 MiB, +28 MiB con 50 MiB en streaming.
+  En ejecuciones reales el overhead medido sube a 7–35 ms por la redacción línea a línea.
+
+**Calibración antes de congelar v1** (primer pase, sin cambiar los umbrales): se corrigieron cuatro
+defectos del resumidor que el pase destapó (grupos con `(+N)` sin referencia al log; tests fallidos
+fundidos al normalizar dígitos; lint de clippy solo en la primera aparición; `panicked` con id de
+hilo de Rust 1.98) y dos del generador (clave de `format` de Biome con línea 0; fixtures `*-repo`
+capturados con el árbol en rojo). Los umbrales y la definición de perdido/referenciado no cambiaron.
+
+**Dogfooding** (validaciones del propio repo con `foker exec`, tokens estimados):
+
+| Check | exit | Raw | compact |
+|---|---:|---:|---:|
+| typecheck | 0 | 8 | 50 |
+| lint | 0 | 20 | 56 |
+| test-ts | 0 | 1 274 | 80 |
+| test-rust (`-q`) | 0 | 327 | 132 |
+| static-security | 1 | 333 | 287 |
+| dependency-security | 0 | 97 | 103 |
+| **Total** | | **2 059** | **708** |
+
+Un agente que ejecutara las seis validaciones recibiría ~708 tokens en vez de ~2 059 (−66 %). La
+reducción procede casi entera de `test-ts`. Es reducción de salida de herramientas, **no** de tokens
+por tarea: eso lo mide el incremento 7. El mismo dogfooding destapó dos defectos propios:
+`docs/cli.md` sin regenerar y un test que suponía errores por stderr con `CI=true`. También dejó
+visible un problema anterior, `static-security` en rojo en el repo (ver problemas).
+
+## Extensión más allá de los checks autorizados (incremento 4, sin implementar)
+
+La autorización sigue siendo `validation.checks` + `foker trust`. Mecanismos compatibles:
+
+1. **Lista `exec.allow` en `foker.config.yaml`**: prefijos de argv permitidos (p. ej.
+   `["cargo", "test"]`). Al ser ruta protegida y entrar en el hash de confianza, ampliarla exige
+   `foker trust`. `foker exec -- cargo test -p x` solo se aceptaría si el argv empieza por un
+   prefijo permitido, sin shell.
+2. **Hooks del cliente** (Claude Code `PreToolUse` sobre `Bash`, Codex y OpenCode equivalentes): el
+   hook *sugiere* `foker exec <check>` cuando el comando coincide con un check o prefijo autorizado;
+   no lo reescribe en silencio ni salta la confirmación del cliente. La decisión de permiso sigue
+   siendo del cliente.
+3. **MCP**: herramienta `foker_exec` (nombre de check) y `foker_log` (id + rango/grep), con el mismo
+   resumidor; `output_tail` del MCP puede pasar a usar `renderDigest`.
+4. **Skills y wrappers**: la skill `foker-workflow` indica `foker exec` para validar; un wrapper
+   autorizado es solo un check más en `validation.checks`.

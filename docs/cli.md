@@ -316,6 +316,27 @@ Diagnóstico: Node, addon, git, configuración, trust, sync, reglas, otros MCP y
 |---|---|---|---|
 | --fix | boolean | false | Aplica solo correcciones seguras (crear .foker/, añadirlo a .gitignore) |
 
+## foker exec
+
+Ejecuta un check autorizado y resume su salida (log completo en .foker/logs)
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --mode | string | "" | compact (defecto), standard o full |
+| --budget | string | "" | Presupuesto del resumen en tokens estimados |
+| --tee | boolean | false | Muestra la salida cruda (redactada) en vivo por stderr |
+
+## foker log
+
+Recupera un log de foker exec (rango, subcadena o stream)
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --lines | string | "" | Rango de líneas DESDE:HASTA (1-based) |
+| --grep | string | "" | Subcadena literal a buscar |
+| --stream | string | "" | stdout o stderr |
+| --limit | string | "" | Máximo de líneas (defecto 200) |
+
 ## Datos de context
 
 `foker context "<tarea>"` imprime Markdown por defecto. `--json` o `--format json` entrega el sobre CLI con `data` conforme a `context-pack.schema.json` (snake_case). Las anclas de archivo entran en L3; `--explain` incluye razones y descartados. Lee reglas, skill y cambios de git; abre el motor en solo lectura y no guarda el mapa. `--budget` admite 1000–200000 tokens. `--task` queda pendiente de FKR-045. Un presupuesto insuficiente para contexto obligatorio produce FKR-CTX-001 y exit 1. `--spec <id>` (repetible o por comas) añade a las reglas solo esas secciones de REQUIREMENTS.md, marcadas como datos de producto.

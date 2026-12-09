@@ -1,0 +1,102 @@
+a.js:1:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This let declares a variable that is only assigned once.
+  
+  > 1 │ let a = 1;
+      │ ^^^
+    2 │ if (a == 2) { console.log(a) }
+    3 │ 
+  
+  i 'a' is never reassigned.
+  
+  > 1 │ let a = 1;
+      │     ^
+    2 │ if (a == 2) { console.log(a) }
+    3 │ 
+  
+  i Safe fix: Use const instead.
+  
+    1   │ - let·a·=·1;
+      1 │ + const·a·=·1;
+    2 2 │   if (a == 2) { console.log(a) }
+    3 3 │   
+  
+
+a.js:2:7 lint/suspicious/noDoubleEquals  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Using == may be unsafe if you are relying on type coercion.
+  
+    1 │ let a = 1;
+  > 2 │ if (a == 2) { console.log(a) }
+      │       ^^
+    3 │ 
+  
+  i == is only allowed when comparing against null.
+  
+  i Unsafe fix: Use === instead.
+  
+    2 │ if·(a·===·2)·{·console.log(a)·}
+      │         +                      
+
+a.js format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+    1 1 │   let a = 1;
+    2   │ - if·(a·==·2)·{·console.log(a)·}
+      2 │ + if·(a·==·2)·{
+      3 │ + → console.log(a);
+      4 │ + }
+    3 5 │   
+  
+
+b.js:2:3 lint/suspicious/noDebugger  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This is an unexpected use of the debugger statement.
+  
+    1 │ export function f(x) {
+  > 2 │   debugger;
+      │   ^^^^^^^^^
+    3 │   return x
+    4 │ }
+  
+  i Unsafe fix: Remove debugger statement
+  
+    1 1 │   export function f(x) {
+    2   │ - ··debugger;
+    3 2 │     return x
+    4 3 │   }
+  
+
+b.js format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+    1 1 │   export function f(x) {
+    2   │ - ··debugger;
+    3   │ - ··return·x
+      2 │ + → debugger;
+      3 │ + → return·x;
+    4 4 │   }
+    5 5 │   
+  
+
+c.js format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+    1   │ - var·y·=·2
+    2   │ - export·default·y
+      1 │ + var·y·=·2;
+      2 │ + export·default·y;
+    3 3 │   
+  
+
+Checked 3 files in 1484µs. No fixes applied.
+Found 5 errors.
+Found 1 warning.
+check ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Some errors were emitted while running checks.
+  
+

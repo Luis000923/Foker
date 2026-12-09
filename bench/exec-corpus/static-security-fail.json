@@ -1,0 +1,26 @@
+{
+  "name": "static-security-fail",
+  "tool": "static-security",
+  "check": "static-security",
+  "case": "fail",
+  "source": "checkSecurity",
+  "exit_code": 1,
+  "signal": null,
+  "gold": [
+    {
+      "code": "security/FKR-SEC-008",
+      "key": "src/app.js:3",
+      "severity": "error"
+    },
+    {
+      "code": "security/FKR-SEC-009",
+      "key": "src/app.js:4",
+      "severity": "error"
+    },
+    {
+      "code": "security/FKR-SEC-010",
+      "key": "src/app.js:2",
+      "severity": "error"
+    }
+  ]
+}

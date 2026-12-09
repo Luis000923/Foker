@@ -1,0 +1,6 @@
+error security/FKR-SEC-010 packages/policy/src/dependencies/sbom.ts:14 Comando de shell construido con datos o con shell: true (ASVS V1). Usa execFile con un arreglo de argumentos y sin shell.
+error security/FKR-SEC-008 packages/policy/src/security/rules.ts:119 HTML sin escapar (dangerouslySetInnerHTML) (ASVS V1). Renderiza texto con el escape de React o sanea con una biblioteca auditada.
+error security/FKR-SEC-008 packages/policy/src/security/rules.ts:123 HTML sin escapar (dangerouslySetInnerHTML) (ASVS V1). Renderiza texto con el escape de React o sanea con una biblioteca auditada.
+error security/FKR-SEC-010 packages/policy/src/security/rules.ts:137 Comando de shell construido con datos o con shell: true (ASVS V1). Usa execFile con un arreglo de argumentos y sin shell.
+warning security/FKR-SEC-014 packages/policy/src/security/rules.ts:182 Cookie de sesión sin httpOnly / secure / sameSite (ASVS V7). Fija httpOnly: true, secure: true y sameSite: "lax" o "strict".
+Static Automatable Security Controls (OWASP ASVS L2 Subset): 176 archivos analizados.

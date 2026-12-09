@@ -1,0 +1,10 @@
+{
+  "name": "vitest-pass-repo-verbose",
+  "tool": "vitest",
+  "check": "test-ts",
+  "case": "large-pass",
+  "source": "pnpm exec vitest run --reporter=verbose",
+  "exit_code": 0,
+  "signal": null,
+  "gold": []
+}

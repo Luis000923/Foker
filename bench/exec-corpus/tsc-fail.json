@@ -1,0 +1,38 @@
+{
+  "name": "tsc-fail",
+  "tool": "tsc",
+  "check": "typecheck",
+  "case": "fail",
+  "exit_code": 1,
+  "signal": null,
+  "gold": [
+    {
+      "code": "TS2322",
+      "key": "a.ts:1"
+    },
+    {
+      "code": "TS2551",
+      "key": "a.ts:2"
+    },
+    {
+      "code": "TS2307",
+      "key": "a.ts:3"
+    },
+    {
+      "code": "TS2304",
+      "key": "a.ts:4"
+    },
+    {
+      "code": "TS18048",
+      "key": "a.ts:5"
+    },
+    {
+      "code": "TS2322",
+      "key": "a.ts:6"
+    },
+    {
+      "code": "TS2322",
+      "key": "a.ts:6"
+    }
+  ]
+}

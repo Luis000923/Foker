@@ -23,7 +23,9 @@
     "check:deps": "node scripts/check-deps.mjs",
     "build:native": "pnpm --filter @foker/core run build:native",
     "verify": "cargo fmt --all --check && cargo clippy --workspace --all-targets -q -- -D warnings && pnpm lint && pnpm typecheck && pnpm check:deps && pnpm --filter @foker/schemas run generate:check && pnpm build:native && pnpm test",
-    "bench:selfdev": "node scripts/bench-selfdev.ts"
+    "bench:selfdev": "node scripts/bench-selfdev.ts",
+    "bench:exec": "node scripts/bench-exec.ts",
+    "bench:exec:corpus": "node scripts/exec-corpus.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

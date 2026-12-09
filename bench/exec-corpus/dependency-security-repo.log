@@ -1,0 +1,2 @@
+warning dependency/FKR-DEP-008 pnpm-lock.yaml:1 [medium] typescript aparece con varias versiones mayores (6, 7). Unifica la versión mayor (dedupe) para evitar instancias duplicadas.
+Dependency Security (FKR-DEP, modo offline): WARN; 315 paquetes, +0 ~0 -0; 1 hallazgos (0 bloqueantes, 0 con waiver).

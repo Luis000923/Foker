@@ -1,6 +1,7 @@
 import { contextCommand } from './commands/context.js';
 import { checkDepsCommand } from './commands/deps.js';
 import { doctorCommand } from './commands/doctor.js';
+import { execCommand, logCommand } from './commands/exec.js';
 import { initCommand } from './commands/init.js';
 import { mapCommand } from './commands/map.js';
 import { mcpCommand } from './commands/mcp.js';
@@ -31,6 +32,8 @@ export const commands = [
   syncCommand,
   policyCheckCommand,
   doctorCommand,
+  execCommand,
+  logCommand,
 ];
 export const globalFlags = [
   flag('dry-run', 'boolean', 'Previsualiza archivos sin escribir'),

@@ -24,6 +24,7 @@ export {
   toGateFinding as toDependencyGateFinding,
 } from './dependencies.js';
 export { renderTokensCss } from './design/tokens.js';
+export * from './exec/index.js';
 export * from './findings/index.js';
 export { drainGitWarnings, GIT_UNAVAILABLE_WARNING } from './git.js';
 export * from './requirements/index.js';

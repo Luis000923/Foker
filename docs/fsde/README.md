@@ -1,12 +1,13 @@
 # FSDE · Índice y checkpoint
 
-**Estado:** Fase 2 en curso: incrementos 1 (P0-01) y 2 (P1-03, P1-05) hechos y validados; incremento 3 en diseño ([exec.md](exec.md)). Decisión marco: [ADR-043](../adr/ADR-043-foker-self-development-engine.md).
+**Estado:** Fase 2 en curso: incrementos 1–3 hechos (P0-01, P1-03, P1-05; `foker exec` en [exec.md](exec.md)); el incremento 4 no ha empezado. Decisión marco: [ADR-043](../adr/ADR-043-foker-self-development-engine.md).
 Lee solo este archivo para reanudar; abre los demás cuando la tarea lo pida.
 
 | Documento | Contiene | Abrir cuando |
 |---|---|---|
 | [problemas.md](problemas.md) | Registro P0–P3 con causa, solución, coste y validación | Elegir el siguiente incremento |
-| [exec.md](exec.md) | Diseño técnico de `foker exec` (Output Optimizer) | Implementar el incremento 3 |
+| [exec.md](exec.md) | `foker exec`: diseño, resultados, dogfooding y vías del incremento 4 | Usar o ampliar el optimizador |
+| [../benchmarks/exec.md](../benchmarks/exec.md) | Benchmark determinista del optimizador (19 salidas reales) | Cambiar el resumidor |
 | [fase2.md](fase2.md) | Orden de incrementos de la Fase 2 y criterios de aceptación | Empezar la Fase 2 |
 | [benchmark.md](benchmark.md) | A/B con sesiones reales de Claude Code (42) y Codex (8), métricas y límites | Medir un cambio por tarea completada |
 | [perfil.md](perfil.md) | Dónde se consumen los tokens: estático + medido en transcripciones | Decidir qué optimizar |
@@ -48,7 +49,9 @@ python3 scripts/fsde-sessions.py --summary /tmp/ab.jsonl
 
 ## Próxima acción
 
-1. ~~Validar P1-05~~ hecho: `foker trust` + tarea `tsk_01M9CCE2SFBTQFWQYRKEHKXAMR` en `COMPLETED`.
-2. Revisar el diseño de [exec.md](exec.md) y, aprobado, implementarlo como incremento propio.
-3. Pendiente de la persona: integrar la rama en `main` (no se fusiona automáticamente) y, si lo
-   aprueba, marcar `spec/adr/` como instantánea congelada en `spec/RECONSTRUCCION.md`.
+1. Incremento 4 (adaptadores Claude Code/Codex/OpenCode, MCP `foker_exec`/`foker_log`): no empezado.
+   Vías compatibles con `foker trust` en [exec.md](exec.md#extensión-más-allá-de-los-checks-autorizados-incremento-4-sin-implementar).
+2. Pendientes abiertos: FSDE-P1-07 (recall 0,32/0,41), P2-06 (`static-security` en rojo en el repo)
+   y P3-02 (coste fijo en salidas pequeñas), en [problemas.md](problemas.md#pendientes-registrados-en-la-fase-2).
+3. Para validar: `node packages/cli/dist/bin.js exec <check>`; si algo falta, `foker log LOG-NNNN --grep X`.
+4. Pendiente de la persona: integrar la rama en `main` (no se fusiona automáticamente).

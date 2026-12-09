@@ -1,0 +1,4 @@
+error security/FKR-SEC-008 src/app.js:3 HTML sin escapar (dangerouslySetInnerHTML) (ASVS V1). Renderiza texto con el escape de React o sanea con una biblioteca auditada.
+error security/FKR-SEC-009 src/app.js:4 Ejecución dinámica de código (eval / new Function) (ASVS V15). Sustituye por una tabla de funciones o un parser de datos.
+error security/FKR-SEC-010 src/app.js:2 Comando de shell construido con datos o con shell: true (ASVS V1). Usa execFile con un arreglo de argumentos y sin shell.
+Static Automatable Security Controls (OWASP ASVS L2 Subset): 1 archivos analizados.

@@ -1,0 +1,36 @@
+{
+  "name": "static-security-repo",
+  "tool": "static-security",
+  "check": "static-security",
+  "case": "fail",
+  "source": "checkSecurity(repo)",
+  "exit_code": 1,
+  "signal": null,
+  "gold": [
+    {
+      "code": "security/FKR-SEC-010",
+      "key": "packages/policy/src/dependencies/sbom.ts:14",
+      "severity": "error"
+    },
+    {
+      "code": "security/FKR-SEC-008",
+      "key": "packages/policy/src/security/rules.ts:119",
+      "severity": "error"
+    },
+    {
+      "code": "security/FKR-SEC-008",
+      "key": "packages/policy/src/security/rules.ts:123",
+      "severity": "error"
+    },
+    {
+      "code": "security/FKR-SEC-010",
+      "key": "packages/policy/src/security/rules.ts:137",
+      "severity": "error"
+    },
+    {
+      "code": "security/FKR-SEC-014",
+      "key": "packages/policy/src/security/rules.ts:182",
+      "severity": "warning"
+    }
+  ]
+}

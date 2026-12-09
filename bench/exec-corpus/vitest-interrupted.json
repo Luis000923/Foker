@@ -1,0 +1,9 @@
+{
+  "name": "vitest-interrupted",
+  "tool": "vitest",
+  "check": "test-ts",
+  "case": "interrupted",
+  "exit_code": null,
+  "signal": "SIGKILL",
+  "gold": []
+}

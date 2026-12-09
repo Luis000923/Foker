@@ -1,0 +1,10 @@
+{
+  "name": "cargo-check-pass-repo",
+  "tool": "cargo-check",
+  "check": "check-rust",
+  "case": "pass",
+  "source": "cargo check --workspace",
+  "exit_code": 0,
+  "signal": null,
+  "gold": []
+}

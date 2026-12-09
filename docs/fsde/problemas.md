@@ -10,7 +10,7 @@ Las evidencias enlazan a los documentos de la auditoría; no se repiten aquí.
 | FSDE-P1-01 | El mapa no indexa Rust | Recall 0,00 en 17 tareas con oro Rust ([selfdev](../benchmarks/selfdev.md)) | Solo gramáticas TS/JS (`discover.rs#L32`, `parse.rs#L305`) | Foker no sirve para su propio núcleo | `foker-map` | Gramática `tree-sitter-rust`: símbolos, `use`/`mod` como aristas | L | `pnpm bench:selfdev`: recall Rust ≥ recall TS; `cargo test -p foker-map` |
 | FSDE-P1-02 | Las pruebas relacionadas no entran al pack | 43 de 104 fallos de recall TS son tests | El ranking no tiene arista test → sujeto | El agente busca tests a mano | `foker-context` | Arista heurística por import desde `*.test.ts`/`tests/*.rs` y nombre | M | recall en oro de tests ([selfdev](../benchmarks/selfdev.md)) |
 | FSDE-P1-03 ✔ incr. 2 | `foker context` falla si existe un archivo `foker` en la raíz | `FKR-POL-001 … Not a directory (os error 20)`; rompió la rama B del benchmark Codex | `optionalFile`/normalización tratan solo `ENOENT` como ausencia ([context.ts#L13](../../packages/engine/src/context.ts#L13)) | Contexto inutilizable con un shim o binario `foker` | `engine/context.ts`, ruta nativa | Tratar `ENOTDIR` como ausente | S | Test con archivo `foker` en un temporal |
-| FSDE-P1-04 | Las salidas de comandos dominan la entrada variable | Bash 1,8 MB (~568 k tokens est.) vs `Read` 131 KB; se releen en cada turno ([perfil](perfil.md)) | Ninguna salida de Bash pasa por el compresor existente | Historial crece y se relee en caché | `engine/compressor/shrink.ts` | Exponer `shrinkPayload` como `foker shrink` (stdin, original guardado en `.foker/`) y usarlo en el protocolo de tests | M | Benchmark A/B: bytes de comandos y total por tarea completada |
+| FSDE-P1-04 ◐ incr. 3 | Las salidas de comandos dominan la entrada variable | Bash 1,8 MB (~568 k tokens est.) vs `Read` 131 KB; se releen en cada turno ([perfil](perfil.md)) | Ninguna salida de Bash pasa por el compresor existente | Historial crece y se relee en caché | `engine/compressor/shrink.ts` | Exponer `shrinkPayload` como `foker shrink` (stdin, original guardado en `.foker/`) y usarlo en el protocolo de tests | M | Benchmark A/B: bytes de comandos y total por tarea completada |
 | FSDE-P1-05 ✔ incr. 2 | `task submit` no funciona en el repo de Foker | `FKR-VAL-001` sin perfil `default` ([aislamiento](aislamiento.md)) | El repo no tiene `foker.config.yaml` | Sin gates ni ledger cerrado al autodesarrollarse | dogfooding | `foker init` del propio repo con perfiles que llamen a `pnpm vitest`/`cargo test` acotados | S | `task submit` → `COMPLETED` en una tarea real |
 | FSDE-P1-06 | La recuperación de sesión depende de documentos narrativos | Checkpoint en `docs/fsde/bootstrap.md`; esta sesión leyó 36 KB para reanudar | No hay `checkpoint`/`resume` de producto | Reanudar cuesta ~11 k tokens est. en vez de ~1,4 k | engine/tasks | Resumen compacto por `task_id` derivado del ledger (`foker task status --brief`) | M | Caso `reanudar` del benchmark y bytes leídos al reanudar |
 | FSDE-P2-01 | ADR duplicados | 24 de 25 idénticos, 43 492 B | `spec/` es la especificación reconstruida el 2026-10-03 desde la bóveda (`spec/RECONSTRUCCION.md`); `spec/adr/` es su instantánea (ADR-001..025) y `docs/adr/` la serie viva (`docs/adr/README.md`: «Copia de `spec/adr/`»). Solo ADR-024 divergió, por un seguimiento añadido en `docs/adr/` | Búsquedas devuelven doble | docs | **Conservar** `spec/adr/` como instantánea histórica; no moverla. Indicar a los agentes que la fuente vigente es `docs/adr/` (hecho en `AGENTS.md`) y, si la persona lo aprueba, una nota de «congelado» en `spec/RECONSTRUCCION.md` | S | `rg` en `docs/adr/` como única fuente; inventario sin cambios |
@@ -40,3 +40,26 @@ suscripciones y contenido efectivo tras compactación.
   ya creada: ahora `assertProfileExists` falla en `begin` (CLI y MCP), sin crear tarea, y lista los
   perfiles definidos. No hay perfil implícito. Validado el 2026-12-08: la persona ejecutó `foker trust` y la
   tarea `tsk_01M9CCE2SFBTQFWQYRKEHKXAMR` (perfil `quick`, alcance `docs/fsde/**`) llegó a `COMPLETED` con `task submit`.
+- **P1-04** (incremento 3, parcial): `foker exec` resume los checks autorizados con 0 de 497
+  diagnósticos perdidos y −91 % de tokens estimados en el corpus ([exec](exec.md)). Queda abierto
+  hasta que los clientes lo usen (incremento 4) y se mida por tarea (incremento 7).
+
+## Pendientes registrados en la Fase 2
+
+- **FSDE-P1-07 · Recall bajo del pack** (abierto, sin tocar en el incremento 3): `bench:selfdev` da
+  recall global 0,32 y TS 0,41 (Rust 0,00, sin indexar). Falta separar cuatro causas posibles:
+  limitaciones del benchmark (asunto del commit como consulta, oro = todos los archivos tocados),
+  ranking, indexación incompleta (Rust y docs) o presupuesto de recuperación insuficiente. Primer
+  paso: medir el recall con presupuestos de 2k, 4k y 8k y por tipo de archivo del oro antes de
+  cambiar el algoritmo.
+- **FSDE-P2-06 · `static-security` en rojo en el propio repo** (anterior al incremento 3): las
+  reglas se detectan a sí mismas (`packages/policy/src/security/rules.ts:119,123,137`) y
+  `packages/policy/src/dependencies/sbom.ts:14` (FKR-SEC-010). El perfil `security` del repo falla
+  hasta decidir allowlist o corrección.
+- **FSDE-P3-02 · Coste fijo de `foker exec` en salidas pequeñas**: ~50 tokens de cabecera y
+  envoltorio; peor que la salida cruda por debajo de ~60 tokens. Opción: modo mínimo sin envoltorio
+  en éxitos triviales, a evaluar con el benchmark.
+- **FSDE-P3-03 · Falso hallazgo en el parser genérico de `task verify`** (anterior): `parseFindings`
+  (`packages/engine/src/findings/index.ts`, rama `generic`) registra cualquier línea que contenga
+  «error»; en un `test-ts` en verde anotó `✓ packages/mcp/test/errors.test.ts`. El resumidor de
+  `foker exec` no tiene este fallo (reconoce formatos anclados).

@@ -45,3 +45,10 @@ pnpm bench:selfdev -- --commits 200 --out docs/benchmarks/selfdev.md --json docs
 Cada commit no-merge que toca ≤ 6 archivos de código es una tarea: consulta = asunto, oro = archivos
 cambiados, árbol = commit padre. Mide recall del pack y tokens estimados; no usa LLM y es determinista.
 El asunto de un commit es más corto que una petición real, así que el recall es una cota prudente.
+
+## Optimizador de salida (`exec.md`)
+
+`exec.md` y `exec.json` los genera `pnpm bench:exec` (`scripts/bench-exec.ts`) sobre el corpus
+congelado `bench/exec-corpus/` (salidas reales; `pnpm bench:exec:corpus` lo regenera y exige el árbol
+en verde, porque los fixtures `*-repo` ejecutan las validaciones del propio repo). Determinista
+salvo latencia, CPU y RAM. No ejecuta modelos. Criterios v1 en la cabecera del script.

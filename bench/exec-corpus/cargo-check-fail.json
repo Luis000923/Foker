@@ -1,0 +1,30 @@
+{
+  "name": "cargo-check-fail",
+  "tool": "cargo-check",
+  "check": "check-rust",
+  "case": "fail",
+  "exit_code": 101,
+  "signal": null,
+  "gold": [
+    {
+      "code": "E0425",
+      "key": "src/lib.rs:2",
+      "severity": "error"
+    },
+    {
+      "code": "E0308",
+      "key": "src/lib.rs:1",
+      "severity": "error"
+    },
+    {
+      "code": "E0369",
+      "key": "src/lib.rs:3",
+      "severity": "error"
+    },
+    {
+      "code": "E0596",
+      "key": "src/lib.rs:4",
+      "severity": "error"
+    }
+  ]
+}

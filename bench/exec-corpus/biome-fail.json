@@ -1,0 +1,40 @@
+{
+  "name": "biome-fail",
+  "tool": "biome",
+  "check": "lint",
+  "case": "fail",
+  "exit_code": 1,
+  "signal": null,
+  "gold": [
+    {
+      "code": "lint/style/useConst",
+      "key": "a.js:1",
+      "severity": "warning"
+    },
+    {
+      "code": "lint/suspicious/noDoubleEquals",
+      "key": "a.js:2",
+      "severity": "error"
+    },
+    {
+      "code": "format",
+      "key": "a.js",
+      "severity": "error"
+    },
+    {
+      "code": "lint/suspicious/noDebugger",
+      "key": "b.js:2",
+      "severity": "error"
+    },
+    {
+      "code": "format",
+      "key": "b.js",
+      "severity": "error"
+    },
+    {
+      "code": "format",
+      "key": "c.js",
+      "severity": "error"
+    }
+  ]
+}

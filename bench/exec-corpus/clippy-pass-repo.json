@@ -1,0 +1,10 @@
+{
+  "name": "clippy-pass-repo",
+  "tool": "clippy",
+  "check": "clippy",
+  "case": "pass",
+  "source": "cargo clippy --workspace --all-targets",
+  "exit_code": 0,
+  "signal": null,
+  "gold": []
+}

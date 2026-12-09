@@ -1,0 +1,807 @@
+    Checking corpus v0.1.0 (<tmp>/rs-clippy)
+warning: unneeded `return` statement
+ --> src/lib.rs:1:28
+  |
+1 | pub fn f0(x: u32) -> u32 { return x + 0; }
+  |                            ^^^^^^^^^^^^
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+  = note: `#[warn(clippy::needless_return)]` on by default
+help: remove `return`
+  |
+1 - pub fn f0(x: u32) -> u32 { return x + 0; }
+1 + pub fn f0(x: u32) -> u32 { x + 0}
+  |
+
+warning: this operation has no effect
+ --> src/lib.rs:1:35
+  |
+1 | pub fn f0(x: u32) -> u32 { return x + 0; }
+  |                                   ^^^^^ help: consider reducing it to: `x`
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#identity_op
+  = note: `#[warn(clippy::identity_op)]` on by default
+
+warning: unneeded `return` statement
+ --> src/lib.rs:2:28
+  |
+2 | pub fn f1(x: u32) -> u32 { return x + 1; }
+  |                            ^^^^^^^^^^^^
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+  |
+2 - pub fn f1(x: u32) -> u32 { return x + 1; }
+2 + pub fn f1(x: u32) -> u32 { x + 1}
+  |
+
+warning: unneeded `return` statement
+ --> src/lib.rs:3:28
+  |
+3 | pub fn f2(x: u32) -> u32 { return x + 2; }
+  |                            ^^^^^^^^^^^^
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+  |
+3 - pub fn f2(x: u32) -> u32 { return x + 2; }
+3 + pub fn f2(x: u32) -> u32 { x + 2}
+  |
+
+warning: unneeded `return` statement
+ --> src/lib.rs:4:28
+  |
+4 | pub fn f3(x: u32) -> u32 { return x + 3; }
+  |                            ^^^^^^^^^^^^
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+  |
+4 - pub fn f3(x: u32) -> u32 { return x + 3; }
+4 + pub fn f3(x: u32) -> u32 { x + 3}
+  |
+
+warning: unneeded `return` statement
+ --> src/lib.rs:5:28
+  |
+5 | pub fn f4(x: u32) -> u32 { return x + 4; }
+  |                            ^^^^^^^^^^^^
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+  |
+5 - pub fn f4(x: u32) -> u32 { return x + 4; }
+5 + pub fn f4(x: u32) -> u32 { x + 4}
+  |
+
+warning: unneeded `return` statement
+ --> src/lib.rs:6:28
+  |
+6 | pub fn f5(x: u32) -> u32 { return x + 5; }
+  |                            ^^^^^^^^^^^^
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+  |
+6 - pub fn f5(x: u32) -> u32 { return x + 5; }
+6 + pub fn f5(x: u32) -> u32 { x + 5}
+  |
+
+warning: unneeded `return` statement
+ --> src/lib.rs:7:28
+  |
+7 | pub fn f6(x: u32) -> u32 { return x + 6; }
+  |                            ^^^^^^^^^^^^
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+  |
+7 - pub fn f6(x: u32) -> u32 { return x + 6; }
+7 + pub fn f6(x: u32) -> u32 { x + 6}
+  |
+
+warning: unneeded `return` statement
+ --> src/lib.rs:8:28
+  |
+8 | pub fn f7(x: u32) -> u32 { return x + 7; }
+  |                            ^^^^^^^^^^^^
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+  |
+8 - pub fn f7(x: u32) -> u32 { return x + 7; }
+8 + pub fn f7(x: u32) -> u32 { x + 7}
+  |
+
+warning: unneeded `return` statement
+ --> src/lib.rs:9:28
+  |
+9 | pub fn f8(x: u32) -> u32 { return x + 8; }
+  |                            ^^^^^^^^^^^^
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+  |
+9 - pub fn f8(x: u32) -> u32 { return x + 8; }
+9 + pub fn f8(x: u32) -> u32 { x + 8}
+  |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:10:28
+   |
+10 | pub fn f9(x: u32) -> u32 { return x + 9; }
+   |                            ^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+10 - pub fn f9(x: u32) -> u32 { return x + 9; }
+10 + pub fn f9(x: u32) -> u32 { x + 9}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:11:29
+   |
+11 | pub fn f10(x: u32) -> u32 { return x + 10; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+11 - pub fn f10(x: u32) -> u32 { return x + 10; }
+11 + pub fn f10(x: u32) -> u32 { x + 10}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:12:29
+   |
+12 | pub fn f11(x: u32) -> u32 { return x + 11; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+12 - pub fn f11(x: u32) -> u32 { return x + 11; }
+12 + pub fn f11(x: u32) -> u32 { x + 11}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:13:29
+   |
+13 | pub fn f12(x: u32) -> u32 { return x + 12; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+13 - pub fn f12(x: u32) -> u32 { return x + 12; }
+13 + pub fn f12(x: u32) -> u32 { x + 12}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:14:29
+   |
+14 | pub fn f13(x: u32) -> u32 { return x + 13; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+14 - pub fn f13(x: u32) -> u32 { return x + 13; }
+14 + pub fn f13(x: u32) -> u32 { x + 13}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:15:29
+   |
+15 | pub fn f14(x: u32) -> u32 { return x + 14; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+15 - pub fn f14(x: u32) -> u32 { return x + 14; }
+15 + pub fn f14(x: u32) -> u32 { x + 14}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:16:29
+   |
+16 | pub fn f15(x: u32) -> u32 { return x + 15; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+16 - pub fn f15(x: u32) -> u32 { return x + 15; }
+16 + pub fn f15(x: u32) -> u32 { x + 15}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:17:29
+   |
+17 | pub fn f16(x: u32) -> u32 { return x + 16; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+17 - pub fn f16(x: u32) -> u32 { return x + 16; }
+17 + pub fn f16(x: u32) -> u32 { x + 16}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:18:29
+   |
+18 | pub fn f17(x: u32) -> u32 { return x + 17; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+18 - pub fn f17(x: u32) -> u32 { return x + 17; }
+18 + pub fn f17(x: u32) -> u32 { x + 17}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:19:29
+   |
+19 | pub fn f18(x: u32) -> u32 { return x + 18; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+19 - pub fn f18(x: u32) -> u32 { return x + 18; }
+19 + pub fn f18(x: u32) -> u32 { x + 18}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:20:29
+   |
+20 | pub fn f19(x: u32) -> u32 { return x + 19; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+20 - pub fn f19(x: u32) -> u32 { return x + 19; }
+20 + pub fn f19(x: u32) -> u32 { x + 19}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:21:29
+   |
+21 | pub fn f20(x: u32) -> u32 { return x + 20; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+21 - pub fn f20(x: u32) -> u32 { return x + 20; }
+21 + pub fn f20(x: u32) -> u32 { x + 20}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:22:29
+   |
+22 | pub fn f21(x: u32) -> u32 { return x + 21; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+22 - pub fn f21(x: u32) -> u32 { return x + 21; }
+22 + pub fn f21(x: u32) -> u32 { x + 21}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:23:29
+   |
+23 | pub fn f22(x: u32) -> u32 { return x + 22; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+23 - pub fn f22(x: u32) -> u32 { return x + 22; }
+23 + pub fn f22(x: u32) -> u32 { x + 22}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:24:29
+   |
+24 | pub fn f23(x: u32) -> u32 { return x + 23; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+24 - pub fn f23(x: u32) -> u32 { return x + 23; }
+24 + pub fn f23(x: u32) -> u32 { x + 23}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:25:29
+   |
+25 | pub fn f24(x: u32) -> u32 { return x + 24; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+25 - pub fn f24(x: u32) -> u32 { return x + 24; }
+25 + pub fn f24(x: u32) -> u32 { x + 24}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:26:29
+   |
+26 | pub fn f25(x: u32) -> u32 { return x + 25; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+26 - pub fn f25(x: u32) -> u32 { return x + 25; }
+26 + pub fn f25(x: u32) -> u32 { x + 25}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:27:29
+   |
+27 | pub fn f26(x: u32) -> u32 { return x + 26; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+27 - pub fn f26(x: u32) -> u32 { return x + 26; }
+27 + pub fn f26(x: u32) -> u32 { x + 26}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:28:29
+   |
+28 | pub fn f27(x: u32) -> u32 { return x + 27; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+28 - pub fn f27(x: u32) -> u32 { return x + 27; }
+28 + pub fn f27(x: u32) -> u32 { x + 27}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:29:29
+   |
+29 | pub fn f28(x: u32) -> u32 { return x + 28; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+29 - pub fn f28(x: u32) -> u32 { return x + 28; }
+29 + pub fn f28(x: u32) -> u32 { x + 28}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:30:29
+   |
+30 | pub fn f29(x: u32) -> u32 { return x + 29; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+30 - pub fn f29(x: u32) -> u32 { return x + 29; }
+30 + pub fn f29(x: u32) -> u32 { x + 29}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:31:29
+   |
+31 | pub fn f30(x: u32) -> u32 { return x + 30; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+31 - pub fn f30(x: u32) -> u32 { return x + 30; }
+31 + pub fn f30(x: u32) -> u32 { x + 30}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:32:29
+   |
+32 | pub fn f31(x: u32) -> u32 { return x + 31; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+32 - pub fn f31(x: u32) -> u32 { return x + 31; }
+32 + pub fn f31(x: u32) -> u32 { x + 31}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:33:29
+   |
+33 | pub fn f32(x: u32) -> u32 { return x + 32; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+33 - pub fn f32(x: u32) -> u32 { return x + 32; }
+33 + pub fn f32(x: u32) -> u32 { x + 32}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:34:29
+   |
+34 | pub fn f33(x: u32) -> u32 { return x + 33; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+34 - pub fn f33(x: u32) -> u32 { return x + 33; }
+34 + pub fn f33(x: u32) -> u32 { x + 33}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:35:29
+   |
+35 | pub fn f34(x: u32) -> u32 { return x + 34; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+35 - pub fn f34(x: u32) -> u32 { return x + 34; }
+35 + pub fn f34(x: u32) -> u32 { x + 34}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:36:29
+   |
+36 | pub fn f35(x: u32) -> u32 { return x + 35; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+36 - pub fn f35(x: u32) -> u32 { return x + 35; }
+36 + pub fn f35(x: u32) -> u32 { x + 35}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:37:29
+   |
+37 | pub fn f36(x: u32) -> u32 { return x + 36; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+37 - pub fn f36(x: u32) -> u32 { return x + 36; }
+37 + pub fn f36(x: u32) -> u32 { x + 36}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:38:29
+   |
+38 | pub fn f37(x: u32) -> u32 { return x + 37; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+38 - pub fn f37(x: u32) -> u32 { return x + 37; }
+38 + pub fn f37(x: u32) -> u32 { x + 37}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:39:29
+   |
+39 | pub fn f38(x: u32) -> u32 { return x + 38; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+39 - pub fn f38(x: u32) -> u32 { return x + 38; }
+39 + pub fn f38(x: u32) -> u32 { x + 38}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:40:29
+   |
+40 | pub fn f39(x: u32) -> u32 { return x + 39; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+40 - pub fn f39(x: u32) -> u32 { return x + 39; }
+40 + pub fn f39(x: u32) -> u32 { x + 39}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:41:29
+   |
+41 | pub fn f40(x: u32) -> u32 { return x + 40; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+41 - pub fn f40(x: u32) -> u32 { return x + 40; }
+41 + pub fn f40(x: u32) -> u32 { x + 40}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:42:29
+   |
+42 | pub fn f41(x: u32) -> u32 { return x + 41; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+42 - pub fn f41(x: u32) -> u32 { return x + 41; }
+42 + pub fn f41(x: u32) -> u32 { x + 41}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:43:29
+   |
+43 | pub fn f42(x: u32) -> u32 { return x + 42; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+43 - pub fn f42(x: u32) -> u32 { return x + 42; }
+43 + pub fn f42(x: u32) -> u32 { x + 42}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:44:29
+   |
+44 | pub fn f43(x: u32) -> u32 { return x + 43; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+44 - pub fn f43(x: u32) -> u32 { return x + 43; }
+44 + pub fn f43(x: u32) -> u32 { x + 43}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:45:29
+   |
+45 | pub fn f44(x: u32) -> u32 { return x + 44; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+45 - pub fn f44(x: u32) -> u32 { return x + 44; }
+45 + pub fn f44(x: u32) -> u32 { x + 44}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:46:29
+   |
+46 | pub fn f45(x: u32) -> u32 { return x + 45; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+46 - pub fn f45(x: u32) -> u32 { return x + 45; }
+46 + pub fn f45(x: u32) -> u32 { x + 45}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:47:29
+   |
+47 | pub fn f46(x: u32) -> u32 { return x + 46; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+47 - pub fn f46(x: u32) -> u32 { return x + 46; }
+47 + pub fn f46(x: u32) -> u32 { x + 46}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:48:29
+   |
+48 | pub fn f47(x: u32) -> u32 { return x + 47; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+48 - pub fn f47(x: u32) -> u32 { return x + 47; }
+48 + pub fn f47(x: u32) -> u32 { x + 47}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:49:29
+   |
+49 | pub fn f48(x: u32) -> u32 { return x + 48; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+49 - pub fn f48(x: u32) -> u32 { return x + 48; }
+49 + pub fn f48(x: u32) -> u32 { x + 48}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:50:29
+   |
+50 | pub fn f49(x: u32) -> u32 { return x + 49; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+50 - pub fn f49(x: u32) -> u32 { return x + 49; }
+50 + pub fn f49(x: u32) -> u32 { x + 49}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:51:29
+   |
+51 | pub fn f50(x: u32) -> u32 { return x + 50; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+51 - pub fn f50(x: u32) -> u32 { return x + 50; }
+51 + pub fn f50(x: u32) -> u32 { x + 50}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:52:29
+   |
+52 | pub fn f51(x: u32) -> u32 { return x + 51; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+52 - pub fn f51(x: u32) -> u32 { return x + 51; }
+52 + pub fn f51(x: u32) -> u32 { x + 51}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:53:29
+   |
+53 | pub fn f52(x: u32) -> u32 { return x + 52; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+53 - pub fn f52(x: u32) -> u32 { return x + 52; }
+53 + pub fn f52(x: u32) -> u32 { x + 52}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:54:29
+   |
+54 | pub fn f53(x: u32) -> u32 { return x + 53; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+54 - pub fn f53(x: u32) -> u32 { return x + 53; }
+54 + pub fn f53(x: u32) -> u32 { x + 53}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:55:29
+   |
+55 | pub fn f54(x: u32) -> u32 { return x + 54; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+55 - pub fn f54(x: u32) -> u32 { return x + 54; }
+55 + pub fn f54(x: u32) -> u32 { x + 54}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:56:29
+   |
+56 | pub fn f55(x: u32) -> u32 { return x + 55; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+56 - pub fn f55(x: u32) -> u32 { return x + 55; }
+56 + pub fn f55(x: u32) -> u32 { x + 55}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:57:29
+   |
+57 | pub fn f56(x: u32) -> u32 { return x + 56; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+57 - pub fn f56(x: u32) -> u32 { return x + 56; }
+57 + pub fn f56(x: u32) -> u32 { x + 56}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:58:29
+   |
+58 | pub fn f57(x: u32) -> u32 { return x + 57; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+58 - pub fn f57(x: u32) -> u32 { return x + 57; }
+58 + pub fn f57(x: u32) -> u32 { x + 57}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:59:29
+   |
+59 | pub fn f58(x: u32) -> u32 { return x + 58; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+59 - pub fn f58(x: u32) -> u32 { return x + 58; }
+59 + pub fn f58(x: u32) -> u32 { x + 58}
+   |
+
+warning: unneeded `return` statement
+  --> src/lib.rs:60:29
+   |
+60 | pub fn f59(x: u32) -> u32 { return x + 59; }
+   |                             ^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+help: remove `return`
+   |
+60 - pub fn f59(x: u32) -> u32 { return x + 59; }
+60 + pub fn f59(x: u32) -> u32 { x + 59}
+   |
+
+warning: writing `&Vec` instead of `&[_]` involves a new object where a slice will do
+  --> src/lib.rs:61:13
+   |
+61 | pub fn g(v: &Vec<u32>) -> usize { v.len() }
+   |             ^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#ptr_arg
+   = note: `#[warn(clippy::ptr_arg)]` on by default
+help: change this to
+   |
+61 - pub fn g(v: &Vec<u32>) -> usize { v.len() }
+61 + pub fn g(v: &[u32]) -> usize { v.len() }
+   |
+
+warning: `corpus` (lib) generated 62 warnings (run `cargo clippy --fix --lib -p corpus -- ` to apply 61 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s

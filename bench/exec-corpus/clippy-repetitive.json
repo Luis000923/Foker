@@ -1,0 +1,320 @@
+{
+  "name": "clippy-repetitive",
+  "tool": "clippy",
+  "check": "clippy",
+  "case": "repetitive",
+  "exit_code": 0,
+  "signal": null,
+  "gold": [
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:1",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::identity_op",
+      "key": "src/lib.rs:1",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:2",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:3",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:4",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:5",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:6",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:7",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:8",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:9",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:10",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:11",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:12",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:13",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:14",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:15",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:16",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:17",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:18",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:19",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:20",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:21",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:22",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:23",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:24",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:25",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:26",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:27",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:28",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:29",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:30",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:31",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:32",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:33",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:34",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:35",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:36",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:37",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:38",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:39",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:40",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:41",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:42",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:43",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:44",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:45",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:46",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:47",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:48",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:49",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:50",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:51",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:52",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:53",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:54",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:55",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:56",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:57",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:58",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:59",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::needless_return",
+      "key": "src/lib.rs:60",
+      "severity": "warning"
+    },
+    {
+      "code": "clippy::ptr_arg",
+      "key": "src/lib.rs:61",
+      "severity": "warning"
+    }
+  ]
+}

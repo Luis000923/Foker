@@ -1,0 +1,10 @@
+{
+  "name": "biome-pass-repo",
+  "tool": "biome",
+  "check": "lint",
+  "case": "pass",
+  "source": "pnpm lint",
+  "exit_code": 0,
+  "signal": null,
+  "gold": []
+}
