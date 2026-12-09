@@ -1,5 +1,8 @@
 // Sonda de recuperación de Fase 0. Ejecutar desde la raíz con el CLI compilado.
-import { main } from '../packages/cli/dist/main.js';
+import { loadBuilt } from './lib/built.mjs';
+
+// FSDE-P2-08: tipos del código fuente del candidato; en ejecución, `dist/` comprobado.
+const { main } = /** @type {typeof import('../packages/cli/src/main.js')} */ (await loadBuilt('cli', 'main.js'));
 
 const anchor = 'packages/cli/src/commands/map.ts';
 const task = 'Comprender el comando map';

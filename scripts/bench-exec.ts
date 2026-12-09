@@ -26,9 +26,11 @@ import { cpus, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { loadBuilt } from './lib/built.mjs';
 
-const { estimateTokens } = await import('../packages/core/dist/index.js');
-const engine = await import('../packages/engine/dist/index.js');
+// FSDE-P2-08: tipos del código fuente del candidato; en ejecución, `dist/` comprobado.
+const { estimateTokens } = await loadBuilt<typeof import('../packages/core/src/index.js')>('core');
+const engine = await loadBuilt<typeof import('../packages/engine/src/index.js')>('engine');
 const { OutputDigest, renderDigest, classifyOperation, EXEC_BUDGETS, shrinkPayload } = engine;
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');

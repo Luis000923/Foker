@@ -6,9 +6,14 @@ import { mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { estimateTokens } from '../packages/core/dist/index.js';
-import { loadConfig, OutputDigest, readLog, renderDigest, TrustStore } from '../packages/engine/dist/index.js';
-import { agentsBlock, executionInstruction, executionRoute } from '../packages/integrations/dist/index.js';
+import { builtPath, loadBuilt } from './lib/built.mjs';
+
+// FSDE-P2-08: tipos del código fuente del candidato; en ejecución, `dist/` comprobado.
+const { estimateTokens } = await loadBuilt<typeof import('../packages/core/src/index.js')>('core');
+const { loadConfig, OutputDigest, readLog, renderDigest, TrustStore } =
+  await loadBuilt<typeof import('../packages/engine/src/index.js')>('engine');
+const { agentsBlock, executionInstruction, executionRoute } =
+  await loadBuilt<typeof import('../packages/integrations/src/index.js')>('integrations');
 
 // Node ejecuta este benchmark TypeScript directamente, sin resolver .js hacia fuentes .ts.
 const helper = '../packages/mcp/test/stdio-client.ts';
@@ -19,7 +24,7 @@ const corpus = join(here, '../bench/exec-corpus');
 const root = await mkdtemp(join(tmpdir(), 'fsde-bench-'));
 const trust = await mkdtemp(join(tmpdir(), 'fsde-test-trust-'));
 const cpuFile = join(root, 'usage.json');
-const bin = join(here, '../packages/cli/dist/bin.js');
+const bin = builtPath('cli', 'bin.js');
 const checks: Record<string, { run: string[] }> = {};
 const fixtures: { name: string; source?: string; signal: string | null; exit_code: number | null; gold: unknown[] }[] =
   [];

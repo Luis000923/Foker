@@ -17,6 +17,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir, userInfo } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadBuilt } from './lib/built.mjs';
 
 interface Run {
   text: string;
@@ -313,8 +314,9 @@ save(
 );
 
 // ---------- Checks integrados de seguridad (misma forma de línea que foker exec) ----------
-const engine = await import('../packages/engine/dist/index.js');
-const policy = await import('../packages/policy/dist/index.js');
+// FSDE-P2-08: tipos del código fuente del candidato; en ejecución, `dist/` comprobado.
+const engine = await loadBuilt<typeof import('../packages/engine/src/index.js')>('engine');
+const policy = await loadBuilt<typeof import('../packages/policy/src/index.js')>('policy');
 const findingLine = (f: FindingLike) =>
   `${f.severity === 'warning' ? 'warning' : 'error'} ${f.rule ?? f.code ?? 'finding'} ${f.file ? `${f.file}:${f.line ?? 1} ` : ''}${f.message}`;
 const findingGold = (findings: FindingLike[]): Gold[] =>

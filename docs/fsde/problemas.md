@@ -201,7 +201,8 @@ suscripciones y contenido efectivo tras compactación.
       las suites de exec y MCP pasan 3/3.
     - Los timeouts de los tests existentes no cambian. El límite de 5 s es interno al test nuevo, para
       que falle en vez de colgarse.
-- **FSDE-P2-08 · En sitio, `typecheck` depende de artefactos ignorados** (FTIE-2, medido):
+- **FSDE-P2-08 · En sitio, `typecheck` depende de artefactos ignorados** (FTIE-2, corregido en tarea
+  independiente `tsk_01M9E28PFR4KHNFZW6AS4NKQ4P`, pendiente de commit):
   - En un clon limpio de HEAD, `pnpm typecheck` da 14 errores hasta ejecutar `pnpm build`:
     `scripts/fsde-probe.mjs` importa `packages/cli/dist/main.js`.
   - Una validación en sitio usa el `dist/` del working tree, que puede estar desfasado respecto del
@@ -214,6 +215,22 @@ suscripciones y contenido efectivo tras compactación.
   - FTIE-3: reproducido en un worktree limpio. Los 14 errores salen de 4 scripts con import estático
     de `../packages/*/dist/`.
     - Propuesta mínima, sin tocar el build, en [ftie-3.md §18](ftie-3.md).
+  - **Corrección aplicada:**
+    - Los 4 scripts toman los tipos de `packages/*/src` (`typeof import(...)`).
+    - En ejecución cargan `dist/` con `scripts/lib/built.mjs`, que exige que exista y no sea anterior a
+      ningún `src/`.
+    - No cambian `tsconfig.json`, el build ni las comprobaciones de TypeScript. No hay `any`,
+      `ts-ignore` ni exclusiones.
+    - Contrato en [development.md](../development.md) («Contrato de compilación y validación»).
+  - **Escenarios:**
+    - checkout limpio sin `dist/`: de 14 errores a 0, y el script falla pidiendo `pnpm build`;
+    - `dist/` actualizado: la sonda funciona;
+    - `dist/` desactualizado: error explícito;
+    - API cambiada en `src` sin recompilar: el typecheck la detecta, cuando antes validaba contra
+      `dist/*.d.ts`;
+    - validación Foker `in_place`;
+    - snapshot con `dist/` roto en el working tree: typecheck en verde.
+  - **Límite:** la frescura se decide por mtime.
 - **FSDE-P3-05 · `generic-password-assignment` marca expresiones de código** (FTIE-1, pendiente de
   autorización):
   - La regla de `packages/policy/src/secrets/index.ts` marca `secret = <identificador o llamada>` si el
