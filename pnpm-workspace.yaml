@@ -6,3 +6,8 @@ minimumReleaseAge: 1440
 
 # Ninguna dependencia ejecuta scripts de instalación salvo las listadas aquí.
 allowBuilds: {}
+
+# Avisos GHSA-m6qr-m48x-3xhh y GHSA-w3gc-668g-rf8f: cross-spawn llega solo como dependencia
+# transitiva del SDK de MCP. Fija una versión corregida hasta que el SDK la exija.
+overrides:
+  cross-spawn: '>=7.1.1'
