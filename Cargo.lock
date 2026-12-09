@@ -230,7 +230,7 @@ dependencies = [
 
 [[package]]
 name = "foker-context"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "foker-map",
  "libm",
@@ -243,7 +243,7 @@ dependencies = [
 
 [[package]]
 name = "foker-map"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "blake3",
  "fd-lock",
@@ -265,7 +265,7 @@ dependencies = [
 
 [[package]]
 name = "foker-napi"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "foker-context",
  "foker-map",

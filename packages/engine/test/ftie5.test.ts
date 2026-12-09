@@ -308,8 +308,8 @@ describe('FTIE-5 · concurrencia', () => {
     const runs = await Promise.all(
       [0, 1, 2, 3].map(() => child(r.root, ['consume', common, common, JSON.stringify(challenge)])),
     );
-    expect(runs.filter((x) => x.out === 'ok').length).toBe(1);
-    expect(runs.filter((x) => x.out === 'error:replay').length).toBe(3);
+    // Se comparan las salidas completas: así un fallo muestra qué devolvió cada proceso.
+    expect(runs.map((x) => x.out).sort()).toEqual(['error:replay', 'error:replay', 'error:replay', 'ok']);
   });
 });
 
