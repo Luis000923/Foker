@@ -14,7 +14,7 @@ Web del proyecto: [foker.pdsx.org](https://foker.pdsx.org/).
 > context packs, an MCP server, Skills and automatic validation gates (security, secrets and
 > third-party dependencies) for TypeScript monorepos. Website: <https://foker.pdsx.org/>.
 
-> **Estado**: beta `0.1.2`, publicada en npm como [`@foker/cli`](https://www.npmjs.com/package/@foker/cli)
+> **Estado**: beta `0.1.3`, publicada en npm como [`@foker/cli`](https://www.npmjs.com/package/@foker/cli)
 > (el comando se llama `foker`). Las cifras de ahorro de tokens aún no están medidas con un
 > benchmark; no las des por ciertas.
 
@@ -71,7 +71,7 @@ configuración global de otro gestor (como Yarn) interfiera; si el proyecto ya u
 
 ```sh
 npm install -D @foker/cli
-npx foker --version             # 0.1.2
+npx foker --version             # 0.1.3
 npx foker doctor                # comprueba Node, addon nativo, git e integraciones
 ```
 

@@ -1,6 +1,6 @@
 {
   "name": "@foker/devcmd",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Developer Commands for Foker: command registry and dispatcher that pick the agent, model tier, skills, minimal context and deterministic facts for on-demand development tasks.",
   "keywords": [
     "foker",
