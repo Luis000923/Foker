@@ -158,8 +158,8 @@ suscripciones y contenido efectivo tras compactación.
     comprobando. Queda en 8790.
   - Alternativas y objetivo experimental de ≤7200 tokens en [ftie-4.md §12](ftie-4.md), para un
     incremento propio.
-- **FSDE-P2-09 · Fallo intermitente de `packages/mcp/test/execution.test.ts`** (FTIE-3, P2 provisional,
-  en investigación):
+- **FSDE-P2-09 · Fallo intermitente de `packages/mcp/test/execution.test.ts`** (FTIE-3, P2, corregido en
+  tarea independiente `tsk_01M9E12TDWMH7K1D9R6QXP2K0C`, pendiente de commit):
   - Síntoma: «stdio de ejecución…» falla con `MCP cerrado en tools/call` tras unos 31 s.
   - Visto en el intento 1 de la revalidación de FTIE-3 (`tsk_01M9DW3S1K2S7A72J49QN92Y4E`, REJECTED). El
     intento 2, sobre el mismo árbol, pasó.
@@ -186,6 +186,21 @@ suscripciones y contenido efectivo tras compactación.
     `reader[Symbol.asyncIterator]()` antes del primer `await`, más un test determinista que retrase la
     comprobación de revisión.
     - Sin cambiar timeouts, sin reintentos y sin desactivar el test.
+  - **Corrección aplicada:**
+    - `readLog` comprueba la revisión antes de crear el stream y obtiene el iterador de `readline` sin
+      ningún `await` intermedio.
+    - Un fallo de revisión cierra el descriptor. La comprobación posterior a la lectura se conserva.
+    - Pruebas en `packages/engine/test/readlog.test.ts`, que retrasan `FileHandle.stat` sin tocar
+      producción:
+      - lectura completa;
+      - paginación de 9 en 9 sin huecos ni duplicados;
+      - 16 lecturas concurrentes;
+      - log modificado antes y después de leer, sin fuga de descriptores (`/proc/self/fd`);
+      - 50 000 líneas con `limit`.
+    - Sin la corrección fallan 4 de 5 por bloqueo (`.foker/runs/p2-09/repro-sin-fix.txt`). Con ella,
+      las suites de exec y MCP pasan 3/3.
+    - Los timeouts de los tests existentes no cambian. El límite de 5 s es interno al test nuevo, para
+      que falle en vez de colgarse.
 - **FSDE-P2-08 · En sitio, `typecheck` depende de artefactos ignorados** (FTIE-2, medido):
   - En un clon limpio de HEAD, `pnpm typecheck` da 14 errores hasta ejecutar `pnpm build`:
     `scripts/fsde-probe.mjs` importa `packages/cli/dist/main.js`.

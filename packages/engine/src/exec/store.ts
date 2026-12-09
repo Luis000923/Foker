@@ -253,20 +253,30 @@ export async function readLog(
   onLine?: (line: LogLine) => void,
 ): Promise<{ lines: LogLine[]; matched: number; truncated: boolean }> {
   const handle = await openLog(projectRoot, id, '.log');
+  async function verifyRevision() {
+    if (options.expectedRevision !== undefined && options.expectedRevision !== (await revision(handle)))
+      throw new FokerError('FKR-POL-001', 'El log cambió desde su emisión.');
+  }
+  try {
+    // FSDE-P2-09: comprobar la revisión ANTES de crear el stream. `readline` empieza a leer en cuanto se
+    // crea y su iterador asíncrono es perezoso: las líneas emitidas durante un `await` intermedio se
+    // perdían y la iteración no terminaba.
+    await verifyRevision();
+  } catch (error) {
+    await handle.close();
+    throw error;
+  }
   // Mantener el descriptor hasta comprobar la revisión después de la lectura.
   const stream = handle.createReadStream({ encoding: 'utf8', autoClose: false });
   const reader = createInterface({ input: stream, crlfDelay: Number.POSITIVE_INFINITY });
+  // Obtener el iterador ya, sin ningún `await` entre la creación y el consumo.
+  const lines = reader[Symbol.asyncIterator]();
   const out: LogLine[] = [];
   const limit = options.limit ?? Number.POSITIVE_INFINITY;
   let n = 0;
   let matched = 0;
   try {
-    async function verifyRevision() {
-      if (options.expectedRevision !== undefined && options.expectedRevision !== (await revision(handle)))
-        throw new FokerError('FKR-POL-001', 'El log cambió desde su emisión.');
-    }
-    await verifyRevision();
-    for await (const raw of reader) {
+    for await (const raw of { [Symbol.asyncIterator]: () => lines }) {
       n++;
       if (options.from !== undefined && n < options.from) continue;
       if (options.to !== undefined && n > options.to) break;
