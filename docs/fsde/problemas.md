@@ -202,7 +202,7 @@ suscripciones y contenido efectivo tras compactación.
     - Los timeouts de los tests existentes no cambian. El límite de 5 s es interno al test nuevo, para
       que falle en vez de colgarse.
 - **FSDE-P2-08 · En sitio, `typecheck` depende de artefactos ignorados** (FTIE-2, corregido en tarea
-  independiente `tsk_01M9E28PFR4KHNFZW6AS4NKQ4P`, pendiente de commit):
+  independiente `tsk_01M9E28PFR4KHNFZW6AS4NKQ4P`, commit `a5220c7`):
   - En un clon limpio de HEAD, `pnpm typecheck` da 14 errores hasta ejecutar `pnpm build`:
     `scripts/fsde-probe.mjs` importa `packages/cli/dist/main.js`.
   - Una validación en sitio usa el `dist/` del working tree, que puede estar desfasado respecto del
@@ -229,8 +229,17 @@ suscripciones y contenido efectivo tras compactación.
     - API cambiada en `src` sin recompilar: el typecheck la detecta, cuando antes validaba contra
       `dist/*.d.ts`;
     - validación Foker `in_place`;
-    - snapshot con `dist/` roto en el working tree: typecheck en verde.
-  - **Límite:** la frescura se decide por mtime.
+    - E6, snapshot con `dist/` roto: parcial. Typecheck y lint pasaron; test-ts falló. La preparación
+      reproducible del addon nativo sigue pendiente. No pasó el perfil completo.
+  - **Límite:** mtime es una heurística de frescura, no una prueba criptográfica de procedencia.
+    Mejora posterior, no parte de FTIE-5: un Build Provenance Manifest con las primitivas de FTIE,
+    hashes de fuentes, configuración, lockfiles, versiones de herramientas, dependencias y hashes
+    de artefactos, para invalidación determinista.
+  - Cierre por excepción manual, no por validación automática satisfactoria: `task verify`
+    conserva `matches=false`. El commit registra ambos digests completos.
+- **FSDE-P2-11 · Clasificación de diagnósticos** (`tsk_01M9E3GXAJ2M04APXX2VJFF8J3`).
+  El parser genérico del Check Runner trataba `/error/i` como hallazgo, incluso en un nombre de
+  prueba exitosa que Vitest solo imprime si supera su umbral de duración. [Auditoría y reproducción](p2-11.md).
 - **FSDE-P3-05 · `generic-password-assignment` marca expresiones de código** (FTIE-1, pendiente de
   autorización):
   - La regla de `packages/policy/src/secrets/index.ts` marca `secret = <identificador o llamada>` si el

@@ -53,7 +53,7 @@ const TAIL_LINES = 15;
 const MESSAGE_CHARS = 160;
 
 // Formatos de herramientas: todas ancladas, sin cuantificadores anidados.
-const TSC = /^(.+?)(?:\((\d+),(\d+)\):|:(\d+):(\d+) - )\s*(error|warning) (TS\d+): (.*)$/;
+const TSC = /^(.+?)(?:\((\d+),(\d+)\):|:(\d+):(\d+)\s+-)\s*(error|warning)\s+(TS\d+):\s*(.*)$/;
 const TSC_GLOBAL = /^(error|warning) (TS\d+): (.*)$/;
 const RUSTC = /^(error|warning)(?:\[([A-Z]\d{4})\])?: (.*)$/;
 const RUST_ARROW = /^-->\s*(\S+?):(\d+):(\d+)$/;
@@ -71,6 +71,13 @@ const RUNNER_SUMMARY =
   /^(?:Test Files |Tests |Duration |test result: |Found \d+ (?:error|warning)|Checked \d+ file|Finished |Summary|\d+ vulnerabilit|Static Automatable)/;
 const GENERIC_ERROR = /^(?:error|Error|ERROR|fatal|FATAL|panic|FAIL|failed|Failed|ERR!)(?:\b|:|\[)/;
 const GENERIC_WARNING = /^(?:warning|Warning|WARN|WARNING)(?:\b|:|\[)/;
+const PASS_OR_NAME = /^(?:[✓✔]\s|PASS\s|ok \d+\s+-|test .+ \.\.\. (?:ok|ignored)$)/;
+const INFO = /^(?:INFO|DEBUG|TRACE)(?:\s*:|\s+\[)|^\[(?:info|debug|trace)\]/i;
+const EXPLICIT = /^(?:(?:npm|pnpm)\s+)?(ERR!|ERROR|FATAL|WARN(?:ING)?|[A-Za-z]*Error)(?:\s*:\s*|\s+-\s+)(.+)$/i;
+
+function record(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
 /** Lista cerrada y versionada de avisos que nunca se omiten (subcadenas en minúsculas, sin regex). */
 export const CRITICAL_MARKERS = [
   'cve-',
@@ -144,6 +151,8 @@ export class OutputDigest {
   /** rustc anota `#[warn(lint)]` solo en la primera aparición: el resto hereda el lint por mensaje. */
   private readonly lintByMessage = new Map<string, string>();
 
+  constructor(private readonly detail: 'groups' | 'occurrences' = 'groups') {}
+
   /** Añade una línea ya redactada. Devuelve su número de línea en el log. */
   push(stream: OutputStream, raw: string): number {
     const logLine = ++this.lineCount;
@@ -159,6 +168,8 @@ export class OutputDigest {
     if (!trimmed) return logLine;
     this.tail.push({ text: clip(line, 300), log_line: logLine });
     if (this.tail.length > TAIL_LINES) this.tail.shift();
+    if (trimmed.startsWith('{') && raw.length <= 1024 * 1024 && this.structured(raw, logLine)) return logLine;
+    if (PASS_OR_NAME.test(trimmed) || INFO.test(trimmed)) return logLine;
     if (this.attachPending(trimmed)) return logLine;
     if (this.detect(trimmed, logLine)) return logLine;
     if (RUNNER_SUMMARY.test(trimmed)) {
@@ -168,14 +179,62 @@ export class OutputDigest {
     const lower = trimmed.toLowerCase();
     const critical = isCodeFrame(trimmed) ? undefined : CRITICAL_MARKERS.find((marker) => lower.includes(marker));
     if (critical) {
-      this.add('critical', critical, trimmed, { log_line: logLine });
-      return logLine;
+      if (
+        /^(?:found \d+ |(?:npm |pnpm )?(?:err!|warn|error|fatal)\b|cve-\d|ghsa-|critical:|killed\b|segmentation fault\b|permission denied:|out of memory\b|.*:\s*(?:permission denied|out of memory)$)/i.test(
+          trimmed,
+        )
+      ) {
+        this.add('critical', critical, trimmed, { log_line: logLine });
+        return logLine;
+      }
     }
-    if (GENERIC_ERROR.test(trimmed) || GENERIC_WARNING.test(trimmed) || lower.includes('error')) {
+    const explicit = trimmed.match(EXPLICIT);
+    if (explicit) {
+      const kind = /^warn/i.test(explicit[1] ?? '') ? 'warning' : 'error';
+      this.add(kind, `generic/${kind}`, trimmed, { log_line: logLine });
+    } else if (critical || GENERIC_ERROR.test(trimmed) || GENERIC_WARNING.test(trimmed) || lower.includes('error')) {
       if (this.signal.length < MAX_SIGNAL_LINES) this.signal.push({ text: clip(trimmed, 300), log_line: logLine });
       else this.signalDropped++;
     }
     return logLine;
+  }
+
+  private structured(raw: string, logLine: number): boolean {
+    let obj: unknown;
+    try {
+      obj = JSON.parse(raw);
+    } catch {
+      return false;
+    }
+    if (!record(obj)) return false;
+    if (obj['reason'] === 'compiler-message' && record(obj['message'])) {
+      const m = obj['message'];
+      const kind = m['level'];
+      if ((kind === 'error' || kind === 'warning') && typeof m['message'] === 'string') {
+        const code = record(m['code']) ? m['code']['code'] : undefined;
+        const span: unknown = Array.isArray(m['spans'])
+          ? m['spans'].find((s: unknown) => record(s) && s['is_primary'] === true)
+          : null;
+        this.add(kind, typeof code === 'string' ? code : kind, m['message'], {
+          log_line: logLine,
+          ...(record(span) && typeof span['file_name'] === 'string'
+            ? { file: span['file_name'], line: Number(span['line_start']), col: Number(span['column_start']) }
+            : {}),
+        });
+      }
+      return true;
+    }
+    // Un evento de instrumentación del MCP no es un diagnóstico de la herramienta ejecutada.
+    if (obj['event'] === 'tool_call' && typeof obj['tool'] === 'string' && typeof obj['duration_ms'] === 'number')
+      return true;
+    const level = obj['severity'] ?? obj['level'];
+    if ((level === 'warning' || level === 'error') && typeof obj['message'] === 'string') {
+      this.add(level, typeof obj['code'] === 'string' ? obj['code'] : `generic/${level}`, obj['message'], {
+        log_line: logLine,
+      });
+      return true;
+    }
+    return false;
   }
 
   private attachPending(line: string): boolean {
@@ -273,6 +332,10 @@ export class OutputDigest {
     }
     if (line.startsWith('error') || line.startsWith('warning')) {
       if (RUST_SUMMARY.test(line)) {
+        if (line.startsWith('error:') && ![...this.groups.values()].some((g) => g.kind !== 'warning')) {
+          this.add('error', 'cargo/build-failed', line, { log_line: logLine });
+          return true;
+        }
         if (this.summary.length < MAX_SUMMARY_LINES) this.summary.push({ text: clip(line, 200), log_line: logLine });
         return true;
       }
@@ -336,6 +399,17 @@ export class OutputDigest {
         return true;
       }
     }
+    const compiler = line.match(/^(.+?):(\d+)(?::(\d+))?:\s*(fatal error|error|warning):\s+(.+)$/);
+    if (compiler) {
+      const kind = compiler[4] === 'warning' ? 'warning' : 'error';
+      this.add(kind, `generic/${kind}`, compiler[5] ?? line, {
+        file: compiler[1],
+        line: Number(compiler[2]),
+        col: compiler[3] ? Number(compiler[3]) : undefined,
+        log_line: logLine,
+      });
+      return true;
+    }
     return false;
   }
 
@@ -347,10 +421,13 @@ export class OutputDigest {
   ): DiagnosticGroup | undefined {
     const text = clip(message.trim() || code);
     // Un test fallido es único: su nombre no se normaliza (`caso 4` y `caso 8` son dos fallos).
-    const key = `${kind}\u0000${code}\u0000${kind === 'fail' ? text : normalizeKey(text)}`;
+    const key =
+      this.detail === 'occurrences'
+        ? String(location.log_line)
+        : `${kind}\u0000${code}\u0000${kind === 'fail' ? text : normalizeKey(text)}`;
     let group = this.groups.get(key);
     if (!group) {
-      if (this.groups.size >= MAX_GROUPS) {
+      if (this.detail === 'groups' && this.groups.size >= MAX_GROUPS) {
         this.overflow.diagnostics++;
         if (!this.overflowKeys.has(key) && this.overflowKeys.size < 100_000) {
           this.overflowKeys.add(key);
