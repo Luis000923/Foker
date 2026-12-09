@@ -386,12 +386,15 @@ async function planFokerFile(
   want: boolean,
 ): Promise<AttributionItem> {
   const { settings, operation } = plan;
-  let path = normalizePath(root, settings.fokerFile.path);
-  if (!settings.fokerFile.explicitPath && (await caseCollision(root, path))) {
-    path = FOKER_FILE_FALLBACK;
+  // La comparación usa el nombre configurado: en macOS y Windows normalizePath devuelve el nombre con las
+  // mayúsculas que ya tiene el disco (p. ej. foker.md) y ocultaría el choque.
+  const configured = settings.fokerFile.path;
+  let path = normalizePath(root, configured);
+  if (!settings.fokerFile.explicitPath && (await caseCollision(root, configured))) {
+    path = normalizePath(root, FOKER_FILE_FALLBACK);
     plan.fokerFileFallback = true;
   }
-  const collision = await caseCollision(root, path);
+  const collision = await caseCollision(root, plan.fokerFileFallback ? path : configured);
   if (collision)
     return {
       element: 'foker-file',

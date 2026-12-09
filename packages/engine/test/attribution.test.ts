@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -179,7 +179,7 @@ describe('install, update, remove', () => {
     expect(verifyAttribution(await planAttribution(root, opts('status'))).ok).toBe(false);
     plan = await run('install', { createReadme: true });
     expect(item(plan, 'readme')?.action).toBe('create');
-    expect(await read('README.md')).toBe(`# ${root.split('/').at(-1)}\n${SECTION.join('\n')}\n`);
+    expect(await read('README.md')).toBe(`# ${basename(root)}\n${SECTION.join('\n')}\n`);
     expect(item(plan, 'metadata')?.state).toBe('not-applicable');
   });
 
