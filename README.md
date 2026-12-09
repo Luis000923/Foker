@@ -193,6 +193,60 @@ Un commit por tarea terminada antes del siguiente `claim`. Con `--full` el dise�
 determinista en lugar de pedírtelo; **siguen parando** las acciones críticas: aprobaciones
 `foker task approve`, red, comandos destructivos o servicios externos.
 
+### Paso a paso con `/autofoker --full`
+
+Es el modo para que el agente construya el proyecto solo, con las mínimas paradas.
+
+**Antes de empezar (una vez, lo haces tú):**
+
+1. Proyecto con Foker listo: `npx foker init mi-web --template nextjs-turbo --targets claude-code`.
+2. `npx foker trust` en una terminal interactiva. Los agentes no pueden hacerlo por ti.
+3. `npx foker sync`, para que el agente reciba la skill `/autofoker`, los 10 roles y las reglas.
+4. (Opcional) declara tus modelos en `foker/config/models.yaml`. Si lo dejas vacío, cada subagente usa el
+   modelo de tu sesión y el brief solo recomienda un nivel (`economy`, `standard`, `advanced`, `frontier`).
+5. Un commit limpio del estado inicial: `git add -A && git commit -m "init"`.
+
+**Lanzarlo.** Abre el proyecto en el agente y escribe tu idea junto al modo:
+
+```text
+/autofoker --full Una web de reservas para una clínica dental: agenda, recordatorios por email y panel admin
+```
+
+**Qué hace el agente, en orden:**
+
+| # | Fase | Qué ocurre | Quién decide |
+|---|---|---|---|
+| 1 | Descubrimiento | Una sola ronda de preguntas, solo lo imprescindible; el resto usa defaults documentados en `PLAN.md` | agente |
+| 2 | Plan | Genera `foker/project/PROJECT.md`, `ARCHITECTURE.md`, `PLAN.md` y `BACKLOG.md` | Foker |
+| 3 | Diseño | Crea un prototipo navegable en `foker/design/`; `approve-design --gate` lo aprueba si pasa el gate determinista | gate |
+| 4 | Desarrollo | Bucle `next` → `claim` → subagente implementa → `submit` → `reconcile`, por oleadas sin solape de archivos | agentes + checks |
+| 5 | Endurecimiento | `--audit` revisa secretos, seguridad y dependencias y crea tareas de corrección `Fxx` | Foker |
+| 6 | Entrega | Termina cuando `--status` dice `done` y toda tarea tiene `evidence_hash` | Foker |
+
+**Qué no se relaja con `--full`.** Cambia quién contesta las preguntas no críticas, no los gates. El agente
+**para y te pide intervenir** ante:
+
+- dependencias nuevas, lockfiles, rutas de aprobación obligatoria y borrados fuera de alcance
+  (`AWAITING_APPROVAL`: apruebas con `npx foker task approve <id>` en terminal);
+- gasto, servicios de pago, publicar en producción u operaciones destructivas o irreversibles;
+- credenciales o sistemas externos no autorizados (nunca pegues secretos en el chat);
+- cambios fuera del alcance de la tarea (`BLOCKED`: lo desbloqueas tú con `foker task unblock`);
+- superar el presupuesto del Model Router.
+
+**Seguir y reanudar.** En cualquier momento, `/autofoker --status` (fase, hechas/total, bloqueos),
+`/autofoker --cost` (tokens y costes por agente, tarea y modelo) y `/autofoker --resume` (reconcilia con el
+ledger y sigue). Si se corta la sesión, reábrela y usa `--resume`: el estado vive en `.foker/autofoker/`
+(no lo edites a mano ni lo versiones).
+
+**Buenas prácticas.**
+
+- Commitea el plan y cada tarea terminada antes del siguiente `claim`: la validación compara contra el
+  commit inicial de la tarea y el trabajo sin commitear la dejaría `BLOCKED`.
+- Revisa el prototipo de `foker/design/` aunque el gate lo apruebe: es barato corregirlo antes del desarrollo.
+- Al final ejecuta `/autofoker --audit` y `npx foker check-security`; una tarea no cuenta como hecha hasta que
+  Foker devuelve `COMPLETED` con evidencia, aunque el agente diga que terminó.
+- Sin terminal interactiva (CI), pasa las respuestas con `foker autofoker --plan --answers respuestas.yaml`.
+
 | Comando | Para qué |
 |---|---|
 | `/autofoker` · `foker autofoker` | Descubre y planifica la primera vez; después reanuda |
