@@ -155,34 +155,53 @@ tarea está terminada. Si algo falla, `npx foker doctor` indica qué falta.
 Autofoker lleva una idea a un MVP con un equipo de agentes especializados (producto, arquitectura,
 diseño, frontend, backend, seguridad, QA…). Foker no ejecuta ningún LLM: el agente anfitrión conduce a
 los subagentes y Foker aporta el estado, el reparto de tareas sin conflictos, el router de modelos y
-los gates que dicen cuándo algo está hecho. Se usa con `foker autofoker …` en la terminal o pidiéndoselo
-al agente anfitrión (`/foker` en Claude Code y OpenCode).
+los gates que dicen cuándo algo está hecho.
+
+**La entrada normal es `/autofoker`** dentro del agente anfitrión: es la skill `autofoker` que exporta
+`foker sync` (en Claude Code se invoca como `/autofoker`; en Codex y OpenCode se carga por nombre).
+Hace las mismas operaciones que `foker autofoker …` en la terminal; usa la CLI para comprobar el estado,
+automatizar o trabajar sin agente.
 
 ```sh
 npx foker init mi-web --template nextjs-turbo --targets claude-code   # proyecto nuevo con plantilla web
 cd mi-web && pnpm install
 npx foker trust                          # tú: autorizas los comandos (única parada obligatoria al inicio)
-npx foker autofoker --full               # entrevista corta → requisitos, arquitectura, plan, backlog y prototipo
-git add -A && git commit -m plan         # commitea el plan: `claim` lo exige
-npx foker autofoker next                 # tareas listas, sin solape de archivos
-npx foker autofoker claim P01            # elige modelo, crea la tarea Foker y entrega el brief al agente
-# el agente implementa dentro del alcance, `foker task submit` valida y registra evidencia
-npx foker autofoker reconcile            # COMPLETED con evidencia → hecho; libera las tareas siguientes
 ```
 
-Repite `next → claim → reconcile` (y un commit por tarea terminada) hasta agotar el backlog. Con
-`--full` el diseño se aprueba con el gate determinista en lugar de pedírtelo; **siguen parando** las
-acciones críticas: aprobaciones `foker task approve`, red, comandos destructivos o servicios externos.
+Abre `mi-web` en el agente y escribe:
+
+```text
+/autofoker --full
+```
+
+El orquestador hace una entrevista corta y genera requisitos, arquitectura, plan, backlog y prototipo.
+Después reparte el trabajo entre los agentes especializados: cada tarea se reclama, se implementa dentro de
+su alcance, se valida con `foker task submit` y se reconcilia con el ledger. Para seguir el avance o
+reanudar tras una pausa: `/autofoker --status` y `/autofoker --resume`.
+
+Equivalente en terminal, paso a paso (útil en CI o sin agente):
+
+```sh
+npx foker autofoker --full               # descubrimiento, plan y prototipo
+git add -A && git commit -m plan         # commitea el plan: `claim` lo exige
+npx foker autofoker next                 # tareas listas, sin solape de archivos
+npx foker autofoker claim P01            # elige modelo, crea la tarea Foker y entrega el brief
+npx foker autofoker reconcile            # COMPLETED con evidencia → hecho; libera las siguientes
+```
+
+Un commit por tarea terminada antes del siguiente `claim`. Con `--full` el diseño se aprueba con el gate
+determinista en lugar de pedírtelo; **siguen parando** las acciones críticas: aprobaciones
+`foker task approve`, red, comandos destructivos o servicios externos.
 
 | Comando | Para qué |
 |---|---|
-| `foker autofoker` | Descubre y planifica la primera vez; después reanuda |
-| `foker autofoker --plan` | Solo requisitos, arquitectura, plan y backlog (sin desarrollar) |
-| `foker autofoker --design` | Regenera el prototipo navegable y muestra el gate de diseño |
-| `foker autofoker --full` | Modo autónomo con el mínimo de paradas |
-| `foker autofoker --status` / `--cost` | Progreso; consumo y costes por agente, tarea y modelo |
-| `foker autofoker --audit` / `--fix` | Auditoría (secretos, seguridad, dependencias) y priorizar correcciones |
-| `foker autofoker --resume` | Reconcilia con el ledger y muestra el siguiente trabajo |
+| `/autofoker` · `foker autofoker` | Descubre y planifica la primera vez; después reanuda |
+| `/autofoker --plan` | Solo requisitos, arquitectura, plan y backlog (sin desarrollar) |
+| `/autofoker --design` | Regenera el prototipo navegable y muestra el gate de diseño |
+| `/autofoker --full` | Modo autónomo con el mínimo de paradas |
+| `/autofoker --status` / `--cost` | Progreso; consumo y costes por agente, tarea y modelo |
+| `/autofoker --audit` / `--fix` | Auditoría (secretos, seguridad, dependencias) y priorizar correcciones |
+| `/autofoker --resume` | Reconcilia con el ledger y muestra el siguiente trabajo |
 
 Sin terminal interactiva la entrevista no se ejecuta: pasa `--answers respuestas.yaml`
 (`autofoker-project/v1`). Los agentes **no** editan `foker.config.yaml`, `foker/config/**` ni aprueban,
@@ -225,8 +244,8 @@ de verificación (FKR-070).
 
 | Comando | Función |
 |---|---|
-| `foker autofoker …` | De la idea al MVP con agentes especializados (ver arriba) |
-| `foker dev <comando>` | Asistencia bajo demanda: `analyze`, `explain`, `debug`, `security`, `review --staged`, `test`, `docs`… (`foker dev commands` lista los 40). En Claude Code y OpenCode: `/foker <comando>` |
+| `/autofoker` · `foker autofoker …` | De la idea al MVP con agentes especializados (ver arriba) |
+| `foker dev <comando>` | Asistencia bajo demanda: `analyze`, `explain`, `debug`, `security`, `review --staged`, `test`, `docs`… (`foker dev commands` lista los 40). En Claude Code y OpenCode: `/foker <comando>`; `/autofoker` es aparte |
 | `foker skill <sub>` | Lista, valida, crea e instala Skills (`foker skill install --yes`) |
 | `foker mcp` | Servidor MCP stdio que usa el agente anfitrión |
 | `foker git-sanitizer` | Quita menciones internas de agentes de los mensajes de commit mediante hooks |
