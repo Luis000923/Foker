@@ -4,15 +4,24 @@ export type { ContextRequest, Engine } from '@foker/core';
 // Primitivas compartidas por los adaptadores; la lógica sigue en core/policy.
 export { FokerError, hashCanonicalJson, matchGlobs, normalizePath, openEngine } from '@foker/core';
 export {
+  type AgentMention,
   assertCanTrust,
   checkDependencies,
+  DEFAULT_SANITIZER_AGENTS,
+  findAgentMentions,
   isBlocking as isDependencyBlocking,
   isTrusted,
   redactSecrets,
+  resolveSanitizerSettings,
   runCheck,
+  type SanitizeResult,
+  type SanitizerSettings,
   SECURITY_RULES,
+  sanitizeCommitMessage,
+  scanText as scanSecretText,
   TrustStore,
 } from '@foker/policy';
+export * from './attribution/index.js';
 export * from './compressor/index.js';
 export { loadConfig, resolveConfig } from './config.js';
 export { gatherContextInputs } from './context.js';
@@ -26,6 +35,7 @@ export {
 export { renderTokensCss } from './design/tokens.js';
 export * from './findings/index.js';
 export { drainGitWarnings, GIT_UNAVAILABLE_WARNING } from './git.js';
+export * from './git-hooks.js';
 export * from './requirements/index.js';
 export { gatherRequirements, REQUIREMENTS_FILES, selectRequirements, splitSections } from './requirements.js';
 export {

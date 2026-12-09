@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foker.dev/schemas/dev-command/v1.json",
+  "title": "Developer Command",
+  "description": "Definición de un comando de `foker dev` (ADR-044). Los incluidos viven en @foker/devcmd; los de proyecto en `foker/commands/<name>.yaml` (ruta protegida). Un comando de proyecto no puede sombrear uno incluido ni pedir permisos que su rol no tiene.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "name",
+    "description",
+    "category",
+    "agent",
+    "kind",
+    "modes",
+    "permissions",
+    "context",
+    "output",
+    "done"
+  ],
+  "$defs": {
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$" },
+    "mode": { "enum": ["analyze", "assist", "execute"] },
+    "permission": { "enum": ["read", "analyze", "write", "exec", "network", "destructive", "external"] },
+    "text": { "type": "string", "minLength": 1, "maxLength": 300 }
+  },
+  "properties": {
+    "schema_version": { "const": 1 },
+    "name": { "$ref": "#/$defs/name" },
+    "description": { "$ref": "#/$defs/text" },
+    "category": {
+      "enum": ["analysis", "development", "debugging", "security", "testing", "docs", "design", "git", "custom"]
+    },
+    "usage": { "$ref": "#/$defs/text" },
+    "agent": { "type": "string", "pattern": "^foker-[a-z0-9-]{2,40}$" },
+    "agent_by_target": {
+      "description": "Rol según el tipo de los objetivos (rutas). Sin coincidencia se usa `agent`.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frontend": { "type": "string", "pattern": "^foker-[a-z0-9-]{2,40}$" },
+        "backend": { "type": "string", "pattern": "^foker-[a-z0-9-]{2,40}$" },
+        "database": { "type": "string", "pattern": "^foker-[a-z0-9-]{2,40}$" }
+      }
+    },
+    "kind": {
+      "description": "Tipo de tarea para el Model Router (ADR-043).",
+      "enum": ["docs", "test", "fix", "component", "design", "data", "feature", "refactor", "architecture", "security"]
+    },
+    "skills": { "type": "array", "uniqueItems": true, "maxItems": 6, "items": { "$ref": "#/$defs/name" } },
+    "modes": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/mode" } },
+    "default_mode": { "$ref": "#/$defs/mode" },
+    "permissions": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/permission" } },
+    "needs_objective": { "type": "boolean", "description": "Exige una instrucción o descripción del problema." },
+    "needs_target": { "type": "boolean", "description": "Exige al menos una ruta, módulo o símbolo." },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy"],
+      "properties": {
+        "strategy": { "enum": ["none", "map", "pack", "impact", "diff", "search"] },
+        "intent": { "enum": ["fix", "add", "modify", "refactor", "test", "explain"] },
+        "budget_tokens": { "type": "integer", "minimum": 1000, "maximum": 200000 },
+        "spec": { "type": "array", "maxItems": 8, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" } }
+      }
+    },
+    "collectors": {
+      "description": "Colectores deterministas incluidos que se ejecutan antes del brief.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "structure",
+          "impact",
+          "trace",
+          "secrets",
+          "security",
+          "deps",
+          "validate",
+          "diff",
+          "history",
+          "logs",
+          "coverage",
+          "routes",
+          "tests",
+          "conventions",
+          "design"
+        ]
+      }
+    },
+    "collaborators": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["agent", "when", "why"],
+        "properties": {
+          "agent": { "type": "string", "pattern": "^foker-[a-z0-9-]{2,40}$" },
+          "when": { "enum": ["always", "execute", "risk", "findings"] },
+          "why": { "$ref": "#/$defs/text" }
+        }
+      }
+    },
+    "steps": { "type": "array", "minItems": 1, "maxItems": 12, "items": { "$ref": "#/$defs/text" } },
+    "output": { "type": "array", "minItems": 1, "maxItems": 12, "items": { "$ref": "#/$defs/text" } },
+    "done": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/text" } },
+    "examples": { "type": "array", "maxItems": 6, "items": { "$ref": "#/$defs/text" } }
+  }
+}

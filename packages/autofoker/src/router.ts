@@ -1,0 +1,333 @@
+import { MODEL_TIERS, type ModelTier } from '@foker/integrations';
+import type { AutofokerItem, AutofokerModel, AutofokerModels } from '@foker/schemas';
+
+/**
+ * Model Router (ADR-043 §4). Funciones puras: clasifican la tarea, calculan el nivel requerido y
+ * eligen el modelo más barato del catálogo que sea elegible. Nunca inventan modelos ni precios: sin
+ * catálogo devuelven solo el nivel y `binding: "inherit"`.
+ */
+
+export type Capability = NonNullable<AutofokerModel['capabilities']>[number];
+export type Kind = AutofokerItem['kind'];
+
+export const tierIndex = (tier: ModelTier) => MODEL_TIERS.indexOf(tier);
+const tierAt = (index: number): ModelTier =>
+  MODEL_TIERS[Math.max(0, Math.min(MODEL_TIERS.length - 1, index))] as ModelTier;
+
+/** Nivel base por tipo de tarea (tabla orientativa del encargo, §6). */
+export const KIND_BASE: Readonly<Record<Kind, number>> = {
+  docs: 0,
+  test: 0,
+  fix: 0,
+  approval: 0,
+  component: 0,
+  design: 1,
+  data: 1,
+  feature: 1,
+  refactor: 2,
+  architecture: 2,
+  security: 2,
+  orchestration: 3,
+};
+
+/** Términos que elevan el riesgo: errores aquí cuestan caro (auth, datos, dinero, secretos). */
+const RISK = [
+  ['auth', /\b(auth\w*|login|sesi[oó]n|session|password|contrase[nñ]a|oauth|sso|jwt|token)\b/i],
+  ['payments', /\b(pago\w*|payment\w*|stripe|checkout|billing|factura\w*)\b/i],
+  ['data', /\b(migraci[oó]n\w*|migration\w*|schema|esquema|delete|borrad\w*)\b/i],
+  ['security', /\b(secret\w*|secreto\w*|permis\w*|permission\w*|crypt\w*|segur\w*|security|webhook\w*|vulnerab\w*)\b/i],
+] as const;
+
+export interface TaskFeatures {
+  kind: Kind;
+  agentFloor: ModelTier;
+  scopeSize: number;
+  risk: string[];
+  deps: number;
+  escalations: number;
+  contextTokens: number | null;
+  needs: Capability[];
+}
+
+/** Características deterministas de un elemento del backlog. */
+export function classifyTask(
+  item: Pick<AutofokerItem, 'title' | 'kind' | 'scope' | 'deps' | 'escalations'>,
+  agentFloor: ModelTier = 'economy',
+  contextTokens: number | null = null,
+): TaskFeatures {
+  const text = `${item.title} ${item.scope.join(' ')}`;
+  const risk = RISK.filter(([, re]) => re.test(text)).map(([name]) => name);
+  const needs: Capability[] = item.kind === 'approval' ? [] : ['code', 'tools'];
+  if (contextTokens !== null && contextTokens > 100_000) needs.push('long-context');
+  return {
+    kind: item.kind,
+    agentFloor,
+    scopeSize: item.scope.length,
+    risk,
+    deps: item.deps.length,
+    escalations: item.escalations,
+    contextTokens,
+    needs,
+  };
+}
+
+export interface TierDecision {
+  tier: ModelTier;
+  reasons: string[];
+}
+
+/** Nivel requerido: base del tipo, +1 por alcance grande, +1 por riesgo, suelo del rol, +1 por escalado. */
+export function requiredTier(
+  features: TaskFeatures,
+  preference: AutofokerModels['preference'] = 'balanced',
+): TierDecision {
+  const reasons: string[] = [];
+  let level = KIND_BASE[features.kind];
+  reasons.push(`tipo ${features.kind} → ${tierAt(level)}`);
+  if (features.scopeSize > 6) {
+    level += 1;
+    reasons.push(`alcance amplio (${features.scopeSize} globs) +1`);
+  }
+  // El riesgo eleva hasta `advanced` como máximo: `frontier` se reserva a la orquestación y a escalados.
+  const RISK_CAP = tierIndex('advanced');
+  if (features.risk.length && level < RISK_CAP) {
+    level += 1;
+    reasons.push(`riesgo ${features.risk.join(',')} +1`);
+    if (preference === 'quality' && level < RISK_CAP) {
+      level += 1;
+      reasons.push('preferencia quality con riesgo +1');
+    }
+  }
+  if (features.kind === 'approval')
+    return { tier: 'economy', reasons: ['aprobación: la decide el gate o la persona, no un modelo'] };
+  const floor = tierIndex(features.agentFloor);
+  if (level < floor) {
+    level = floor;
+    reasons.push(`suelo del rol ${features.agentFloor}`);
+  }
+  if (features.escalations > 0) {
+    level += features.escalations;
+    reasons.push(`escalado tras ${features.escalations} fallo(s) +${features.escalations}`);
+  }
+  return { tier: tierAt(level), reasons };
+}
+
+export type HostTarget = 'claude-code' | 'codex' | 'opencode' | 'antigravity' | 'devin';
+
+export interface RouteInput {
+  config: AutofokerModels | null;
+  features: TaskFeatures;
+  agent: string;
+  host?: HostTarget;
+  /** Modelos con enfriamiento activo (error o límite de uso) → ISO de fin. */
+  cooldowns?: Record<string, string | undefined>;
+  now?: number;
+  /** Consumo ya registrado (usage.jsonl). */
+  spent?: { tokens: number; cost: number };
+}
+
+export interface RouteDecision {
+  required_tier: ModelTier;
+  tier: ModelTier;
+  model: string | null;
+  provider: string | null;
+  /** Id que entiende el anfitrión pedido, si el catálogo lo declara. */
+  host_model: string | null;
+  /** `model`: hay modelo concreto; `inherit`: el anfitrión usa el suyo; `manual`: el anfitrión no admite elegirlo. */
+  binding: 'model' | 'inherit' | 'manual';
+  blocked: 'budget' | 'no-eligible' | null;
+  fallback_used: boolean;
+  estimated_tokens: number | null;
+  estimated_cost: number | null;
+  reasons: string[];
+}
+
+/** Anfitriones cuyo modelo por subagente está documentado (no verificado en ejecución: FKR-070). */
+export const HOSTS_WITH_AGENT_MODEL: readonly HostTarget[] = ['claude-code', 'codex', 'opencode'];
+
+function providerEnabled(config: AutofokerModels, provider: string): boolean {
+  const providers = config.providers ?? {};
+  if (Object.keys(providers).length === 0) return true;
+  return providers[provider]?.enabled === true;
+}
+
+/** Motivo por el que un modelo no es elegible, o `null` si lo es (sin mirar el nivel). */
+export function ineligible(
+  config: AutofokerModels,
+  model: AutofokerModel,
+  features: TaskFeatures,
+  cooldowns: Record<string, string | undefined>,
+  now: number,
+): string | null {
+  if (!providerEnabled(config, model.provider)) return `proveedor ${model.provider} desactivado`;
+  if (model.authorized !== true) return 'no autorizado por la persona';
+  const until = cooldowns[model.id];
+  if (until && Date.parse(until) > now) return `en enfriamiento hasta ${until}`;
+  const missing = features.needs.filter((c) => model.capabilities && !model.capabilities.includes(c));
+  if (missing.length) return `sin capacidad ${missing.join(',')}`;
+  if (
+    features.contextTokens !== null &&
+    model.context_tokens !== undefined &&
+    model.context_tokens < features.contextTokens
+  )
+    return `contexto ${model.context_tokens} < ${features.contextTokens}`;
+  return null;
+}
+
+const price = (m: AutofokerModel) =>
+  m.cost?.input_per_mtok !== undefined || m.cost?.output_per_mtok !== undefined
+    ? (m.cost?.input_per_mtok ?? 0) + (m.cost?.output_per_mtok ?? 0)
+    : Number.POSITIVE_INFINITY;
+
+/** Orden de preferencia: menor nivel suficiente, luego menor precio conocido, luego id. */
+export function rank(models: AutofokerModel[]): AutofokerModel[] {
+  return [...models].sort(
+    (a, b) => tierIndex(a.tier) - tierIndex(b.tier) || price(a) - price(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  );
+}
+
+function estimate(config: AutofokerModels, features: TaskFeatures): number | null {
+  return config.budget?.per_task_tokens ?? features.contextTokens ?? null;
+}
+
+function costOf(model: AutofokerModel, tokens: number | null): number | null {
+  if (tokens === null || model.cost?.input_per_mtok === undefined) return null;
+  // Estimación conservadora: todo el presupuesto de la tarea al precio de entrada; la salida real se registra aparte.
+  return (tokens / 1_000_000) * model.cost.input_per_mtok;
+}
+
+/** Decide el modelo de una tarea. Pura y determinista para la misma entrada. */
+export function route(input: RouteInput): RouteDecision {
+  const { config, features, agent } = input;
+  const required = requiredTier(features, config?.preference);
+  const reasons = [...required.reasons];
+  const base: RouteDecision = {
+    required_tier: required.tier,
+    tier: required.tier,
+    model: null,
+    provider: null,
+    host_model: null,
+    binding: 'inherit',
+    blocked: null,
+    fallback_used: false,
+    estimated_tokens: null,
+    estimated_cost: null,
+    reasons,
+  };
+  if (input.host && !HOSTS_WITH_AGENT_MODEL.includes(input.host)) {
+    reasons.push(`${input.host} no admite modelo por subagente: el brief indica el nivel y decide la persona`);
+    base.binding = 'manual';
+  }
+  if (!config?.models?.length) {
+    reasons.push('catálogo vacío: el anfitrión usa su modelo actual');
+    return base;
+  }
+  const now = input.now ?? Date.now();
+  const cooldowns = input.cooldowns ?? {};
+  const byId = new Map(config.models.map((m) => [m.id, m]));
+  const enough = (m: AutofokerModel) => tierIndex(m.tier) >= tierIndex(required.tier);
+  const why = (m: AutofokerModel) => ineligible(config, m, features, cooldowns, now);
+
+  let chosen: AutofokerModel | undefined;
+  const preferred =
+    agent === 'foker-orchestrator' ? (config.orchestrator ?? config.agents?.[agent]) : config.agents?.[agent];
+  if (preferred) {
+    const model = byId.get(preferred);
+    const problem = model ? why(model) : 'no está en el catálogo';
+    if (model && !problem) {
+      if (enough(model) || features.escalations === 0) {
+        chosen = model;
+        reasons.push(
+          enough(model)
+            ? `preferencia de la persona para ${agent}: ${model.id}`
+            : `preferencia de la persona para ${agent}: ${model.id} (por debajo de ${required.tier}; se respeta)`,
+        );
+      } else reasons.push(`preferencia ${preferred} ignorada: insuficiente tras escalado`);
+    } else {
+      reasons.push(`preferencia ${preferred} no elegible: ${problem}`);
+      for (const id of config.fallback?.[preferred] ?? []) {
+        const candidate = byId.get(id);
+        if (candidate && !why(candidate) && enough(candidate)) {
+          chosen = candidate;
+          base.fallback_used = true;
+          reasons.push(`fallback de ${preferred}: ${id}`);
+          break;
+        }
+      }
+    }
+  }
+  if (!chosen) {
+    const candidates = rank(config.models.filter((m) => enough(m)));
+    for (const model of candidates) {
+      const problem = why(model);
+      if (!problem) {
+        chosen = model;
+        break;
+      }
+      reasons.push(`${model.id} descartado: ${problem}`);
+      const fallback = (config.fallback?.[model.id] ?? [])
+        .map((id) => byId.get(id))
+        .find((m): m is AutofokerModel => !!m && !why(m) && enough(m));
+      if (fallback) {
+        chosen = fallback;
+        base.fallback_used = true;
+        reasons.push(`fallback de ${model.id}: ${fallback.id}`);
+        break;
+      }
+    }
+  }
+  if (!chosen) {
+    reasons.push(`ningún modelo autorizado de nivel ≥ ${required.tier}: requiere intervención humana`);
+    return { ...base, blocked: 'no-eligible' };
+  }
+  const tokens = estimate(config, features);
+  const cost = costOf(chosen, tokens);
+  const spent = input.spent ?? { tokens: 0, cost: 0 };
+  const decision: RouteDecision = {
+    ...base,
+    tier: chosen.tier,
+    model: chosen.id,
+    provider: chosen.provider,
+    host_model:
+      input.host && input.host !== 'antigravity' && input.host !== 'devin'
+        ? (chosen.host_ids?.[input.host] ?? null)
+        : null,
+    binding: base.binding === 'manual' ? 'manual' : 'model',
+    estimated_tokens: tokens,
+    estimated_cost: cost,
+  };
+  if (decision.binding === 'model' && input.host && !decision.host_model) {
+    decision.binding = 'inherit';
+    reasons.push(`${chosen.id} no declara host_ids.${input.host}: el anfitrión hereda`);
+  }
+  const budget = config.budget ?? {};
+  if (budget.max_tokens !== undefined && tokens !== null && spent.tokens + tokens > budget.max_tokens) {
+    reasons.push(`presupuesto de tokens agotado (${spent.tokens} + ${tokens} > ${budget.max_tokens})`);
+    return { ...decision, blocked: 'budget' };
+  }
+  if (budget.max_cost !== undefined && spent.cost + (cost ?? 0) > budget.max_cost) {
+    reasons.push(`presupuesto de coste agotado (${spent.cost} + ${cost ?? 0} > ${budget.max_cost})`);
+    return { ...decision, blocked: 'budget' };
+  }
+  return decision;
+}
+
+/**
+ * Modelo por rol para `foker sync`: el que el router elegiría para una tarea típica del rol (nivel
+ * mínimo del rol, sin riesgo). Solo devuelve roles con id para ese anfitrión.
+ */
+export function roleModels(
+  config: AutofokerModels | null,
+  roles: { name: string; tier?: ModelTier }[],
+  host: 'claude-code' | 'codex' | 'opencode',
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!config?.models?.length) return out;
+  for (const role of roles) {
+    if (!role.tier) continue;
+    const features = classifyTask({ title: '', kind: 'docs', scope: [], deps: [], escalations: 0 }, role.tier);
+    const decision = route({ config, features, agent: role.name, host, spent: { tokens: 0, cost: 0 } });
+    if (decision.host_model) out[role.name] = decision.host_model;
+  }
+  return out;
+}

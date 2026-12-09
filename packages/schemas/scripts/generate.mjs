@@ -28,6 +28,11 @@ const files = {
   'mcp-tools': 'mcp-tools.json',
   'dependency-security': 'dependency-security.schema.json',
   'requirements-answers': 'requirements-answers.schema.json',
+  'autofoker-project': 'autofoker-project.schema.json',
+  'autofoker-models': 'autofoker-models.schema.json',
+  'autofoker-state': 'autofoker-state.schema.json',
+  'dev-command': 'dev-command.schema.json',
+  'foker-project': 'foker-project.schema.json',
 };
 
 /** Nombres TypeScript de cada documento y de los $defs que chocarían con globales (File, Symbol, Event…). */
@@ -70,6 +75,28 @@ const TYPE_NAMES = {
     summary: 'DependencyAuditSummary',
   },
   'requirements-answers': { '': 'RequirementsAnswers' },
+  'autofoker-project': { '': 'AutofokerProject' },
+  'autofoker-models': { '': 'AutofokerModels', model: 'AutofokerModel', tier: 'ModelTier' },
+  'autofoker-state': {
+    '': 'AutofokerState',
+    item: 'AutofokerItem',
+    finding: 'AutofokerFinding',
+    phase: 'AutofokerPhase',
+    status: 'AutofokerItemStatus',
+    tier: 'AutofokerTier',
+  },
+  'dev-command': { '': 'DevCommand', mode: 'DevMode', permission: 'DevPermission' },
+  'foker-project': {
+    '': 'FokerProject',
+    url: 'AttributionUrl',
+    relativeFile: 'AttributionRelativeFile',
+    toggle: 'AttributionToggle',
+    badge: 'AttributionBadge',
+    readme: 'AttributionReadme',
+    fokerFile: 'AttributionFokerFile',
+    attribution: 'AttributionConfig',
+    managed: 'AttributionManaged',
+  },
 };
 
 const pascal = (/** @type {string} */ key) => key.replace(/(^|[-_])([a-z])/g, (_, __, c) => c.toUpperCase());
@@ -133,6 +160,12 @@ const root = {
     dependencyAuditReport: ref('dependency-security'),
     dependencyWaivers: ref('dependency-security', '#/$defs/waivers'),
     requirementsAnswers: ref('requirements-answers'),
+    autofokerProject: ref('autofoker-project'),
+    autofokerModels: ref('autofoker-models'),
+    autofokerState: ref('autofoker-state'),
+    devCommand: ref('dev-command'),
+    fokerProject: ref('foker-project'),
+    attributionConfig: ref('foker-project', '#/$defs/attribution'),
     ...Object.fromEntries(
       mcp.tools.flatMap((/** @type {{name: string}} */ tool, /** @type {number} */ i) => [
         [`${tool.name}_input`, ref('mcp-tools', `#/tools/${i}/inputSchema`)],

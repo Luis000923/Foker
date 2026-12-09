@@ -4,7 +4,7 @@ import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { estimateTokens, versionInfo } from '@foker/core';
-import { FokerError, isTrusted, loadConfig, matchGlobs } from '@foker/engine';
+import { FOKER_GITIGNORE_RULES, FokerError, isTrusted, loadConfig, matchGlobs } from '@foker/engine';
 import { type HostId, MANIFEST_PATH } from '@foker/integrations';
 import { type Command, flag } from '../types.js';
 import { runSync } from './sync.js';
@@ -275,7 +275,10 @@ export async function runDoctor(
     if (!ignored) {
       proposed.push('.gitignore');
       if (!options.dryRun) {
-        await appendFile(gitignorePath, `${gitignore && !gitignore.endsWith('\n') ? '\n' : ''}.foker/\n`);
+        await appendFile(
+          gitignorePath,
+          `${gitignore && !gitignore.endsWith('\n') ? '\n' : ''}${FOKER_GITIGNORE_RULES.join('\n')}\n`,
+        );
         fixed.push('.gitignore');
       }
     }

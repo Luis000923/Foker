@@ -1,0 +1,20 @@
+schema_version: 1
+name: release-management
+version: 1.0.0
+purpose: 'Prepara la entrega del MVP: instrucciones de ejecución, notas de versión y comprobaciones finales.'
+triggers:
+  keywords: [release-management]
+constraints:
+  - Respetar el alcance y las rutas protegidas
+  - No ejecutar scripts de skills ni ampliar permisos
+tools: [foker_task_begin, foker_context, foker_search, foker_check, foker_task_submit]
+workflow_ref: SKILL.md#procedimiento
+validation:
+  checks: []
+outputs:
+  - kind: created_files
+    within_scope: true
+  - kind: modified_files
+    within_scope: true
+permissions:
+  network: false

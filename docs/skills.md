@@ -31,8 +31,12 @@ estándar y patrones sospechosos de descarga con shell, instrucciones anteriores
 URLs externas, borrado recursivo o base64 largo. --strict convierte avisos en errores.
 La detección es conservadora y puede señalar ejemplos legítimos; no es una auditoría.
 
-Las seis skills incluidas son foker-workflow, ts-strict-change, react-component,
-next-route, secure-form y write-tests. Su fuente es `skills/` en este repositorio.
+Las skills base incluidas son foker-workflow, ts-strict-change, react-component,
+next-route, secure-form, write-tests y asvs-l2-review. Autofoker (ADR-043) añade 26 skills
+de categoría producto, diseño, arquitectura, desarrollo, calidad y seguridad (por ejemplo
+requirements-analysis, ui-design, api-design, e2e-testing o threat-modeling); cada rol las
+carga bajo demanda según su campo `skills`. Developer Commands (ADR-044) añade technical-writing,
+performance-optimization, git-workflow y dev-commands. Su fuente es `skills/` en este repositorio.
 El build de engine ejecuta `scripts/copy-skills.mjs` y copia esas fuentes a
 `packages/engine/skills/`, incluido en files del paquete npm. La resolución usa
 import.meta.url tanto desde src como desde dist; en desarrollo sin copia usa

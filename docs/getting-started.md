@@ -89,7 +89,7 @@ En un repositorio existente, con el paquete disponible:
 pnpm exec foker init --targets codex
 ```
 
-Crea `foker.config.yaml` y `foker/rules.md`, añade `.foker/` al gitignore y ejecuta sync (que
+Crea `foker.config.yaml` y `foker/rules.md`, añade `.foker/*` y `!.foker/project.json` al gitignore y ejecuta sync (que
 genera la configuración, skills y roles de cada anfitrión). No instala dependencias. Revisa el plan con `--dry-run`; los conflictos requieren intervención.
 Los checks se derivan de los scripts `typecheck`, `lint` y `test` del `package.json` raíz (más el
 escáner de secretos); init no inventa comandos que tu repo no tenga. Revísalos antes de `foker trust`. Consulta [configuration.md](configuration.md).

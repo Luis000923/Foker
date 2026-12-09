@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { loadModels, roleModels } from '@foker/autofoker';
 import { FokerError, listSkills, loadConfig, normalizePath } from '@foker/engine';
 import { HOST_IDS, type HostId, loadRoles, planSync, type SkillInput } from '@foker/integrations';
 import { type Command, flag } from '../types.js';
@@ -53,11 +54,18 @@ export async function runSync(
   for (const entry of await listSkills(root, { config })) {
     skills.push({ name: entry.name, files: await skillFiles(entry.dir) });
   }
+  const roles = await loadRoles();
+  // Modelo por rol desde foker/config/models.yaml (Autofoker, ADR-043); sin catálogo no se escribe `model`.
+  const catalog = await loadModels(root);
+  const models = Object.fromEntries(
+    (['claude-code', 'codex', 'opencode'] as const).map((host) => [host, roleModels(catalog, roles, host)]),
+  );
   const plan = planSync(
     {
       targets,
       skills,
-      roles: await loadRoles(),
+      roles,
+      models,
       protectedPaths: config.policy.protected_paths ?? [],
       secretGlobs: config.policy.secret_globs ?? [],
     },

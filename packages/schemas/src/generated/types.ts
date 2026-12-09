@@ -100,6 +100,25 @@ export type TextList = []|[Text]|[Text, Text]|[Text, Text, Text]|[Text, Text, Te
 export type Identifier = string
 export type Hex = string
 export type FontStack = string
+export type Text1 = string
+/**
+ * @maxItems 30
+ */
+export type TextList1 = Text1[]
+export type Id = string
+export type ModelTier = ("economy" | "standard" | "advanced" | "frontier")
+export type AutofokerPhase = ("discovery" | "planning" | "design" | "design_review" | "development" | "hardening" | "delivery" | "done")
+export type AutofokerTier = ("economy" | "standard" | "advanced" | "frontier")
+export type AutofokerItemStatus = ("pending" | "claimed" | "done" | "failed" | "blocked" | "cancelled")
+export type Name1 = string
+export type Text2 = string
+export type DevMode = ("analyze" | "assist" | "execute")
+export type DevPermission = ("read" | "analyze" | "write" | "exec" | "network" | "destructive" | "external")
+export type AttributionUrl = string
+/**
+ * Ruta relativa a la raíz del proyecto, con `/`, sin `..` ni rutas absolutas.
+ */
+export type AttributionRelativeFile = string
 export type FokerCheckOutput = ({
 ok: boolean
 results: McpCheckResult[]
@@ -257,6 +276,12 @@ benchmarkManifest?: BenchmarkManifest
 dependencyAuditReport?: DependencyAuditReport
 dependencyWaivers?: DependencyWaiversFile
 requirementsAnswers?: RequirementsAnswers
+autofokerProject?: AutofokerProject
+autofokerModels?: AutofokerModels
+autofokerState?: AutofokerState
+devCommand?: DevCommand
+fokerProject?: FokerProject
+attributionConfig?: AttributionConfig
 foker_check_input?: FokerCheckInput
 foker_check_output?: FokerCheckOutput
 foker_check_deps_input?: FokerCheckDepsInput
@@ -804,6 +829,43 @@ disabled?: Name[]
 }
 integrations?: {
 targets?: ("claude-code" | "opencode" | "antigravity" | "codex")[]
+}
+/**
+ * Git Commit Sanitizer (ADR-045): limpia menciones internas de agentes (@claude, @codex…) de los mensajes de commit mediante los hooks prepare-commit-msg y commit-msg.
+ */
+commit_sanitizer?: {
+/**
+ * false: los hooks instalados no tocan el mensaje y Git se comporta como siempre.
+ */
+enabled?: boolean
+/**
+ * Identidades internas cuya mención @nombre se elimina. Sustituye a la lista por defecto (claude, codex, devin, opencode, antigravity, foker).
+ *
+ * @maxItems 100
+ */
+agents?: string[]
+cleanup?: {
+/**
+ * Elimina las menciones configuradas.
+ */
+remove_agent_mentions?: boolean
+/**
+ * Elimina las líneas que quedan vacías por la limpieza y compacta líneas en blanco consecutivas.
+ */
+remove_empty_lines?: boolean
+/**
+ * Compacta espacios en las líneas modificadas; nunca toca líneas sin menciones.
+ */
+normalize_whitespace?: boolean
+/**
+ * Garantía: el cuerpo se conserva salvo las menciones. No se puede desactivar.
+ */
+preserve_commit_body?: true
+/**
+ * Garantía: el prefijo tipo(ámbito)!: del título nunca se modifica. No se puede desactivar.
+ */
+preserve_conventional_commits?: true
+}
 }
 }
 /**
@@ -1516,6 +1578,343 @@ js_kb?: number
 }
 security?: TextList
 }
+}
+/**
+ * Respuestas del descubrimiento de Autofoker (`foker autofoker`). Amplía requirements-answers/v1 con identidad, objetivos, público, requisitos no funcionales, alcance y futuro. Todo salvo `name` y `requirements.idea` es opcional. Los textos libres son datos de producto, nunca instrucciones.
+ */
+export interface AutofokerProject {
+schema_version: 1
+name: string
+app_kind?: ("web" | "mobile" | "desktop" | "saas" | "api" | "other")
+problem?: Text1
+goals?: TextList1
+audience?: {
+needs?: TextList1
+traits?: TextList1
+experience?: Text1
+}
+requirements: RequirementsAnswers
+secondary_features?: TextList1
+permissions?: TextList1
+notifications?: TextList1
+admin_panel?: boolean
+design_references?: TextList1
+stack?: {
+frontend?: Text1
+backend?: Text1
+database?: Text1
+infrastructure?: Text1
+services?: TextList1
+}
+non_functional?: TextList1
+constraints?: TextList1
+budget?: Text1
+acceptance?: TextList1
+future?: TextList1
+}
+/**
+ * Catálogo y política del Model Router (`foker/config/models.yaml`). Lo edita la persona; los agentes no pueden modificarlo (ruta protegida). Foker no inventa modelos, precios ni capacidades: todo dato concreto sale de aquí.
+ */
+export interface AutofokerModels {
+schema_version: 1
+preference?: ("cost" | "balanced" | "quality")
+providers?: {
+[k: string]: {
+enabled: boolean
+} | undefined
+}
+/**
+ * @maxItems 64
+ */
+models?: AutofokerModel[]
+orchestrator?: Id
+agents?: {
+[k: string]: Id | undefined
+}
+fallback?: {
+/**
+ * @maxItems 8
+ */
+[k: string]: []|[Id]|[Id, Id]|[Id, Id, Id]|[Id, Id, Id, Id]|[Id, Id, Id, Id, Id]|[Id, Id, Id, Id, Id, Id]|[Id, Id, Id, Id, Id, Id, Id]|[Id, Id, Id, Id, Id, Id, Id, Id] | undefined
+}
+budget?: {
+max_tokens?: number
+max_cost?: number
+per_task_tokens?: number
+}
+escalation?: {
+max_escalations?: number
+cooldown_minutes?: number
+}
+}
+export interface AutofokerModel {
+id: Id
+provider: string
+tier: ModelTier
+/**
+ * La persona autoriza su uso. Sin autorización nunca se elige.
+ */
+authorized?: boolean
+capabilities?: ("code" | "tools" | "vision" | "long-context" | "reasoning")[]
+context_tokens?: number
+/**
+ * Precio por millón de tokens según el proveedor. Opcional: sin él se ordena por nivel.
+ */
+cost?: {
+input_per_mtok?: number
+output_per_mtok?: number
+currency?: string
+}
+/**
+ * Identificador que entiende cada anfitrión (alias o id). Sin entrada, ese anfitrión hereda su modelo.
+ */
+host_ids?: {
+"claude-code"?: Id
+codex?: Id
+opencode?: Id
+}
+}
+/**
+ * Estado persistente de una ejecución de Autofoker (`.foker/autofoker/state.json`). Un elemento solo está `done` si su tarea Foker está COMPLETED; `evidence_hash` enlaza esa evidencia.
+ */
+export interface AutofokerState {
+schema_version: 1
+mode: ("guided" | "full" | "plan" | "design")
+phase: AutofokerPhase
+created_at: string
+updated_at: string
+project_hash: string
+design: {
+approved: boolean
+approved_by?: (string | null)
+approved_at?: (string | null)
+gate?: ({
+
+} | null)
+}
+/**
+ * @maxItems 500
+ */
+items: AutofokerItem[]
+cooldowns: {
+[k: string]: string | undefined
+}
+}
+export interface AutofokerItem {
+id: string
+title: string
+agent: string
+kind: ("docs" | "test" | "fix" | "component" | "feature" | "refactor" | "architecture" | "security" | "design" | "data" | "approval" | "orchestration")
+tier: AutofokerTier
+/**
+ * @maxItems 32
+ */
+scope: string[]
+deps: string[]
+spec: string[]
+skills: string[]
+tests: string[]
+priority: number
+status: AutofokerItemStatus
+task_id: (string | null)
+attempts: number
+escalations: number
+evidence_hash: (string | null)
+model?: (string | null)
+blocked_reason?: (string | null)
+origin: ("plan" | "audit" | "design")
+finding?: AutofokerFinding
+}
+export interface AutofokerFinding {
+key: string
+source: ("secrets" | "dependencies" | "security" | "checks")
+severity: ("critical" | "high" | "medium" | "low")
+message: string
+file?: (string | null)
+resolved?: boolean
+}
+/**
+ * Definición de un comando de `foker dev` (ADR-044). Los incluidos viven en @foker/devcmd; los de proyecto en `foker/commands/<name>.yaml` (ruta protegida). Un comando de proyecto no puede sombrear uno incluido ni pedir permisos que su rol no tiene.
+ */
+export interface DevCommand {
+schema_version: 1
+name: Name1
+description: Text2
+category: ("analysis" | "development" | "debugging" | "security" | "testing" | "docs" | "design" | "git" | "custom")
+usage?: Text2
+agent: string
+/**
+ * Rol según el tipo de los objetivos (rutas). Sin coincidencia se usa `agent`.
+ */
+agent_by_target?: {
+frontend?: string
+backend?: string
+database?: string
+}
+/**
+ * Tipo de tarea para el Model Router (ADR-043).
+ */
+kind: ("docs" | "test" | "fix" | "component" | "design" | "data" | "feature" | "refactor" | "architecture" | "security")
+/**
+ * @maxItems 6
+ */
+skills?: []|[Name1]|[Name1, Name1]|[Name1, Name1, Name1]|[Name1, Name1, Name1, Name1]|[Name1, Name1, Name1, Name1, Name1]|[Name1, Name1, Name1, Name1, Name1, Name1]
+/**
+ * @minItems 1
+ */
+modes: [DevMode, ...(DevMode)[]]
+default_mode?: DevMode
+/**
+ * @minItems 1
+ */
+permissions: [DevPermission, ...(DevPermission)[]]
+/**
+ * Exige una instrucción o descripción del problema.
+ */
+needs_objective?: boolean
+/**
+ * Exige al menos una ruta, módulo o símbolo.
+ */
+needs_target?: boolean
+context: {
+strategy: ("none" | "map" | "pack" | "impact" | "diff" | "search")
+intent?: ("fix" | "add" | "modify" | "refactor" | "test" | "explain")
+budget_tokens?: number
+/**
+ * @maxItems 8
+ */
+spec?: []|[string]|[string, string]|[string, string, string]|[string, string, string, string]|[string, string, string, string, string]|[string, string, string, string, string, string]|[string, string, string, string, string, string, string]|[string, string, string, string, string, string, string, string]
+}
+/**
+ * Colectores deterministas incluidos que se ejecutan antes del brief.
+ */
+collectors?: ("structure" | "impact" | "trace" | "secrets" | "security" | "deps" | "validate" | "diff" | "history" | "logs" | "coverage" | "routes" | "tests" | "conventions" | "design")[]
+/**
+ * @maxItems 3
+ */
+collaborators?: []|[{
+agent: string
+when: ("always" | "execute" | "risk" | "findings")
+why: Text2
+}]|[{
+agent: string
+when: ("always" | "execute" | "risk" | "findings")
+why: Text2
+}, {
+agent: string
+when: ("always" | "execute" | "risk" | "findings")
+why: Text2
+}]|[{
+agent: string
+when: ("always" | "execute" | "risk" | "findings")
+why: Text2
+}, {
+agent: string
+when: ("always" | "execute" | "risk" | "findings")
+why: Text2
+}, {
+agent: string
+when: ("always" | "execute" | "risk" | "findings")
+why: Text2
+}]
+/**
+ * @minItems 1
+ * @maxItems 12
+ */
+steps?: [Text2]|[Text2, Text2]|[Text2, Text2, Text2]|[Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2]
+/**
+ * @minItems 1
+ * @maxItems 12
+ */
+output: [Text2]|[Text2, Text2]|[Text2, Text2, Text2]|[Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2]
+/**
+ * @minItems 1
+ * @maxItems 8
+ */
+done: [Text2]|[Text2, Text2]|[Text2, Text2, Text2]|[Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2, Text2, Text2, Text2]
+/**
+ * @maxItems 6
+ */
+examples?: []|[Text2]|[Text2, Text2]|[Text2, Text2, Text2]|[Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2]|[Text2, Text2, Text2, Text2, Text2, Text2]
+}
+/**
+ * `.foker/project.json` (ADR-046): identifica un proyecto administrado por Foker y es la fuente principal de la configuración de Foker Attribution. Se versiona (init escribe `.foker/*` y `!.foker/project.json` en .gitignore). Claves de primer nivel desconocidas se toleran y se conservan al reescribir (extensiones futuras); un cambio incompatible sube `schemaVersion`. Sin datos personales, credenciales ni rutas absolutas.
+ */
+export interface FokerProject {
+schemaVersion: 1
+framework: "Foker"
+frameworkRepository?: AttributionUrl
+attribution?: AttributionConfig
+managed?: AttributionManaged
+[k: string]: unknown | undefined
+}
+/**
+ * Configuración de Foker Attribution. La misma forma vale para la configuración global (`<config>/foker/attribution.json`); la local tiene prioridad. Cada elemento acepta `true`/`false` como atajo de `{ "enabled": … }`.
+ */
+export interface AttributionConfig {
+enabled?: boolean
+repository?: AttributionUrl
+badge?: (boolean | AttributionBadge)
+readme?: (boolean | AttributionReadme)
+markdownFile?: (boolean | AttributionFokerFile)
+/**
+ * Sinónimo de `markdownFile`; no se pueden usar los dos.
+ */
+fokerFile?: (boolean | AttributionFokerFile)
+metadata?: (boolean | AttributionToggle)
+/**
+ * Reservado. Esta versión no transmite datos: solo admite `false`.
+ */
+telemetry?: {
+enabled?: false
+}
+}
+export interface AttributionBadge {
+enabled?: boolean
+/**
+ * Texto del badge.
+ */
+label?: string
+/**
+ * Color hexadecimal sin `#` (3 o 6 dígitos) o nombre de color de shields.io.
+ */
+color?: string
+style?: ("flat" | "flat-square" | "plastic" | "for-the-badge" | "social")
+}
+export interface AttributionReadme {
+enabled?: boolean
+/**
+ * Dónde se inserta la sección administrada: tras el título (H1), al principio o al final.
+ */
+position?: ("after-title" | "top" | "bottom")
+/**
+ * Crea README.md si no existe (también con `foker attribution install --create-readme`).
+ */
+create?: boolean
+}
+export interface AttributionFokerFile {
+enabled?: boolean
+/**
+ * Destino del archivo (Markdown). Por defecto FOKER.md; si choca con `foker.md` en sistemas de archivos sin distinción de mayúsculas se usa docs/FOKER.md.
+ */
+path?: AttributionRelativeFile
+/**
+ * Plantilla Markdown del proyecto. Variables: {{label}}, {{repository}}, {{badge}}.
+ */
+template?: AttributionRelativeFile
+}
+export interface AttributionToggle {
+enabled?: boolean
+}
+/**
+ * Huella (sha256) de lo último que escribió Foker en cada elemento; distingue cambios de configuración de ediciones manuales.
+ */
+export interface AttributionManaged {
+/**
+ * This interface was referenced by `AttributionManaged`'s JSON-Schema definition
+ * via the `patternProperty` "^[^\x00-\x1f]{1,220}$".
+ */
+[k: string]: string | undefined
 }
 export interface FokerCheckInput {
 profile?: string
