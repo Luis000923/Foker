@@ -184,10 +184,24 @@ async function execute(
     findings: checks.flatMap((c) => c.findings),
   };
 }
+/**
+ * Falla si el perfil no está definido. Se llama en `task begin` (CLI y MCP) para que una tarea no
+ * nazca con un perfil que `submit` no podrá validar; no hay perfil implícito que relaje los gates.
+ */
+export function assertProfileExists(config: Pick<Loaded['config'], 'validation'>, profile: string) {
+  const found = config.validation.profiles[profile];
+  if (found) return found;
+  const defined = Object.keys(config.validation.profiles);
+  throw new FokerError(
+    'FKR-VAL-001',
+    `Perfil inexistente: ${profile}. Definidos en validation.profiles: ${defined.join(', ') || 'ninguno'}. ` +
+      (defined.length
+        ? 'Elige uno con --profile.'
+        : 'Falta foker.config.yaml o no define perfiles: ejecuta «foker init» o añádelos (ruta protegida, la edita una persona).'),
+  );
+}
 function profileChecks(loaded: Loaded, profile: string) {
-  const found = loaded.config.validation.profiles[profile];
-  if (!found) throw new FokerError('FKR-VAL-001', `Perfil inexistente: ${profile}`);
-  return found.checks;
+  return assertProfileExists(loaded.config, profile).checks;
 }
 async function skillFor(root: string, task: TaskRecord, options: Options = {}): Promise<FokerSkill | null> {
   if (!task.skill) return null;

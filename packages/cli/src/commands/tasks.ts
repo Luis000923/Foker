@@ -1,6 +1,7 @@
 import { userInfo } from 'node:os';
 import { FokerError } from '@foker/core';
 import {
+  assertProfileExists,
   assertUnprotectedScope,
   loadConfig,
   openEngine,
@@ -108,6 +109,7 @@ export const taskCommands: Command[] = [
         loaded.policy.protected_paths,
         project.files.map((f) => f.id),
       );
+      assertProfileExists(loaded.config, String(ctx.flags['profile'] || 'default'));
       data = await new TaskStore(ctx.cwd, {
         actor: `cli:${userInfo().username}`,
         maxActive: loaded.policy.tasks.max_active ?? 5,

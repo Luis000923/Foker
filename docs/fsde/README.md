@@ -1,11 +1,12 @@
 # FSDE · Índice y checkpoint
 
-**Estado:** Fase 1 terminada (auditoría); Fase 2 sin empezar. Decisión marco: [ADR-043](../adr/ADR-043-foker-self-development-engine.md).
+**Estado:** Fase 2 en curso: incrementos 1 (P0-01) y 2 (P1-03, P1-05 parcial) hechos; incremento 3 en diseño ([exec.md](exec.md)). Decisión marco: [ADR-043](../adr/ADR-043-foker-self-development-engine.md).
 Lee solo este archivo para reanudar; abre los demás cuando la tarea lo pida.
 
 | Documento | Contiene | Abrir cuando |
 |---|---|---|
 | [problemas.md](problemas.md) | Registro P0–P3 con causa, solución, coste y validación | Elegir el siguiente incremento |
+| [exec.md](exec.md) | Diseño técnico de `foker exec` (Output Optimizer) | Implementar el incremento 3 |
 | [fase2.md](fase2.md) | Orden de incrementos de la Fase 2 y criterios de aceptación | Empezar la Fase 2 |
 | [benchmark.md](benchmark.md) | A/B con sesiones reales de Claude Code (42) y Codex (8), métricas y límites | Medir un cambio por tarea completada |
 | [perfil.md](perfil.md) | Dónde se consumen los tokens: estático + medido en transcripciones | Decidir qué optimizar |
@@ -47,5 +48,8 @@ python3 scripts/fsde-sessions.py --summary /tmp/ab.jsonl
 
 ## Próxima acción
 
-Fase 2, incremento 1 de [fase2.md](fase2.md) (FSDE-P0-01). Pendiente de la persona: integrar en `main`
-los archivos FSDE sin commit del checkout principal y decidir sobre `spec/adr/`.
+1. Persona: `node packages/cli/dist/bin.js trust` en este worktree y cerrar una tarea real con
+   `task submit` para validar P1-05 (ver [problemas.md](problemas.md#resueltos-en-la-fase-2)).
+2. Revisar el diseño de [exec.md](exec.md) y, aprobado, implementarlo como incremento propio.
+3. Pendiente de la persona: integrar la rama en `main` (no se fusiona automáticamente) y, si lo
+   aprueba, marcar `spec/adr/` como instantánea congelada en `spec/RECONSTRUCCION.md`.

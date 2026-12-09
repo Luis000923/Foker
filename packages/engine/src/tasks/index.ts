@@ -376,4 +376,4 @@ export class TaskStore {
   }
 }
 
-export { assertChecksExist, submitTask, validateProfile, verifyTask } from './gates.js';
+export { assertChecksExist, assertProfileExists, submitTask, validateProfile, verifyTask } from './gates.js';

@@ -6,12 +6,12 @@ Las evidencias enlazan a los documentos de la auditoría; no se repiten aquí.
 
 | ID | Problema | Evidencia | Causa raíz | Impacto | Componente | Solución propuesta | Coste | Validación |
 |---|---|---|---|---|---|---|---|---|
-| FSDE-P0-01 | El mapa indexa otros checkouts anidados | 175 archivos ajenos, 4/7 del pack ([aislamiento](aislamiento.md)) | `filter_entry` poda solo dirs llamados `.git`, no dirs que contienen `.git` | Contexto de otra rama presentado como del proyecto | `foker-map/discover.rs` | Podar descendientes con entrada `.git` (regla de Git); `.gitignore` queda como defensa adicional | S | `scripts/fsde-isolation.mjs`: `initial` = `[alias.ts, base.ts]` sin `.gitignore`; test Rust nuevo |
+| FSDE-P0-01 ✔ `35b653e` | El mapa indexa otros checkouts anidados | 175 archivos ajenos, 4/7 del pack ([aislamiento](aislamiento.md)) | `filter_entry` poda solo dirs llamados `.git`, no dirs que contienen `.git` | Contexto de otra rama presentado como del proyecto | `foker-map/discover.rs` | Podar descendientes con entrada `.git` (regla de Git); `.gitignore` queda como defensa adicional | S | `scripts/fsde-isolation.mjs`: `initial` = `[alias.ts, base.ts]` sin `.gitignore`; test Rust nuevo |
 | FSDE-P1-01 | El mapa no indexa Rust | Recall 0,00 en 17 tareas con oro Rust ([selfdev](../benchmarks/selfdev.md)) | Solo gramáticas TS/JS (`discover.rs#L32`, `parse.rs#L305`) | Foker no sirve para su propio núcleo | `foker-map` | Gramática `tree-sitter-rust`: símbolos, `use`/`mod` como aristas | L | `pnpm bench:selfdev`: recall Rust ≥ recall TS; `cargo test -p foker-map` |
 | FSDE-P1-02 | Las pruebas relacionadas no entran al pack | 43 de 104 fallos de recall TS son tests | El ranking no tiene arista test → sujeto | El agente busca tests a mano | `foker-context` | Arista heurística por import desde `*.test.ts`/`tests/*.rs` y nombre | M | recall en oro de tests ([selfdev](../benchmarks/selfdev.md)) |
-| FSDE-P1-03 | `foker context` falla si existe un archivo `foker` en la raíz | `FKR-POL-001 … Not a directory (os error 20)`; rompió la rama B del benchmark Codex | `optionalFile`/normalización tratan solo `ENOENT` como ausencia ([context.ts#L13](../../packages/engine/src/context.ts#L13)) | Contexto inutilizable con un shim o binario `foker` | `engine/context.ts`, ruta nativa | Tratar `ENOTDIR` como ausente | S | Test con archivo `foker` en un temporal |
+| FSDE-P1-03 ✔ incr. 2 | `foker context` falla si existe un archivo `foker` en la raíz | `FKR-POL-001 … Not a directory (os error 20)`; rompió la rama B del benchmark Codex | `optionalFile`/normalización tratan solo `ENOENT` como ausencia ([context.ts#L13](../../packages/engine/src/context.ts#L13)) | Contexto inutilizable con un shim o binario `foker` | `engine/context.ts`, ruta nativa | Tratar `ENOTDIR` como ausente | S | Test con archivo `foker` en un temporal |
 | FSDE-P1-04 | Las salidas de comandos dominan la entrada variable | Bash 1,8 MB (~568 k tokens est.) vs `Read` 131 KB; se releen en cada turno ([perfil](perfil.md)) | Ninguna salida de Bash pasa por el compresor existente | Historial crece y se relee en caché | `engine/compressor/shrink.ts` | Exponer `shrinkPayload` como `foker shrink` (stdin, original guardado en `.foker/`) y usarlo en el protocolo de tests | M | Benchmark A/B: bytes de comandos y total por tarea completada |
-| FSDE-P1-05 | `task submit` no funciona en el repo de Foker | `FKR-VAL-001` sin perfil `default` ([aislamiento](aislamiento.md)) | El repo no tiene `foker.config.yaml` | Sin gates ni ledger cerrado al autodesarrollarse | dogfooding | `foker init` del propio repo con perfiles que llamen a `pnpm vitest`/`cargo test` acotados | S | `task submit` → `COMPLETED` en una tarea real |
+| FSDE-P1-05 ◐ incr. 2 | `task submit` no funciona en el repo de Foker | `FKR-VAL-001` sin perfil `default` ([aislamiento](aislamiento.md)) | El repo no tiene `foker.config.yaml` | Sin gates ni ledger cerrado al autodesarrollarse | dogfooding | `foker init` del propio repo con perfiles que llamen a `pnpm vitest`/`cargo test` acotados | S | `task submit` → `COMPLETED` en una tarea real |
 | FSDE-P1-06 | La recuperación de sesión depende de documentos narrativos | Checkpoint en `docs/fsde/bootstrap.md`; esta sesión leyó 36 KB para reanudar | No hay `checkpoint`/`resume` de producto | Reanudar cuesta ~11 k tokens est. en vez de ~1,4 k | engine/tasks | Resumen compacto por `task_id` derivado del ledger (`foker task status --brief`) | M | Caso `reanudar` del benchmark y bytes leídos al reanudar |
 | FSDE-P2-01 | ADR duplicados | 24 de 25 idénticos, 43 492 B | `spec/` es la especificación reconstruida el 2026-10-03 desde la bóveda (`spec/RECONSTRUCCION.md`); `spec/adr/` es su instantánea (ADR-001..025) y `docs/adr/` la serie viva (`docs/adr/README.md`: «Copia de `spec/adr/`»). Solo ADR-024 divergió, por un seguimiento añadido en `docs/adr/` | Búsquedas devuelven doble | docs | **Conservar** `spec/adr/` como instantánea histórica; no moverla. Indicar a los agentes que la fuente vigente es `docs/adr/` (hecho en `AGENTS.md`) y, si la persona lo aprueba, una nota de «congelado» en `spec/RECONSTRUCCION.md` | S | `rg` en `docs/adr/` como única fuente; inventario sin cambios |
 | FSDE-P2-02 | Catálogo MCP de Foker grande | 28 726 B (8 977 tokens est.) por conexión | 10 herramientas con esquemas | Coste fijo si el cliente lo inyecta | `mcp`, `schemas` | Medir uso real por herramienta antes de recortar; ADR-040 ya lo comprimió desde 25 k | S | `bench:tokens` `tools_list` |
@@ -22,3 +22,22 @@ Las evidencias enlazan a los documentos de la auditoría; no se repiten aquí.
 
 Fuera de alcance de Foker y sin medir: razonamiento interno de Claude Code, coste facturado de
 suscripciones y contenido efectivo tras compactación.
+
+## Resueltos en la Fase 2
+
+- **P0-01** (`35b653e`): el descubridor poda todo descendiente con entrada `.git` (directorio, archivo
+  o enlace) y emite `FKR-MAP-103`. Tests en `crates/foker-map/tests/nested_checkouts.rs`; la sonda
+  `scripts/fsde-isolation.mjs` da `[alias.ts, base.ts]` sin `.gitignore`. `bench:selfdev` sin cambios
+  (los árboles del benchmark salen de `git archive` y no contienen checkouts anidados).
+- **P1-03** (incremento 2): causa raíz en `normalize_path` (Rust), que solo trataba `NotFound` como
+  ausencia; `NotADirectory` es el mismo caso (nada puede existir bajo un archivo regular) y se trata
+  igual después de la comprobación de enlaces del prefijo, que sigue rechazando un enlace fuera de la
+  raíz. También en `optionalFile` (contexto) y `directories` (skills). Tests en `path.rs` y
+  `packages/engine/test/context-inputs.test.ts`.
+- **P1-05** (incremento 2, parcial): dos causas. (1) El repo no tenía `foker.config.yaml`: se añade
+  con perfiles `quick`, `default` y `security` que llaman a `pnpm typecheck|lint`, `vitest run` y
+  `cargo test`. (2) `task begin` aceptaba cualquier perfil y el error salía en `submit`, con la tarea
+  ya creada: ahora `assertProfileExists` falla en `begin` (CLI y MCP), sin crear tarea, y lista los
+  perfiles definidos. No hay perfil implícito. **Pendiente de la persona:** ejecutar `foker trust` en un
+  terminal (la confianza es un paso humano por diseño) y cerrar una tarea real con `task submit` →
+  `COMPLETED`; hasta entonces el criterio de validación no está cumplido.

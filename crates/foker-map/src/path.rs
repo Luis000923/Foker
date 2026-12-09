@@ -157,11 +157,18 @@ pub fn normalize_lexical_with(input: &str, rules: PathRules) -> Result<String, P
 
 /// `true` si el error equivale a «esa ruta no existe».
 ///
+/// `NotADirectory`: un segmento intermedio es un archivo regular (p. ej. un ejecutable `foker` en
+/// la raíz al pedir `foker/rules.md`). Bajo un archivo no puede existir nada, y el prefijo ya pasó
+/// la comprobación de enlaces, así que equivale a «no existe» sin relajar ninguna validación.
+///
 /// Además de `NotFound`: en Windows, un nombre que el sistema de archivos no puede representar
 /// (por ejemplo un glob con `*` o `?`, como `src/**` en un `--scope`) falla con `ERROR_INVALID_NAME`
 /// (123) en lugar de `NotFound`. Ese nombre no puede existir en disco, así que se trata igual.
 fn is_missing(error: &io::Error) -> bool {
-    if error.kind() == io::ErrorKind::NotFound {
+    if matches!(
+        error.kind(),
+        io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
+    ) {
         return true;
     }
     #[cfg(windows)]
@@ -277,6 +284,31 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         fs::create_dir(root.path().join("src")).unwrap();
         assert_eq!(normalize_path(root.path(), "src/**").unwrap(), "src/**");
+    }
+
+    #[test]
+    fn una_ruta_bajo_un_archivo_regular_no_existe() {
+        // FSDE-P1-03: un archivo `foker` en la raíz rompía `foker/rules.md` con `os error 20`.
+        let root = tempfile::tempdir().unwrap();
+        fs::write(root.path().join("foker"), "#!/bin/sh\n").unwrap();
+        assert_eq!(
+            normalize_path(root.path(), "foker/rules.md").unwrap(),
+            "foker/rules.md"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn un_enlace_fuera_del_root_sigue_rechazado_bajo_un_archivo() {
+        // La equivalencia con «no existe» no salta la comprobación de enlaces del prefijo.
+        let outside = tempfile::tempdir().unwrap();
+        fs::write(outside.path().join("f"), "x").unwrap();
+        let root = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(outside.path().join("f"), root.path().join("foker")).unwrap();
+        assert!(matches!(
+            normalize_path(root.path(), "foker/rules.md"),
+            Err(PathError::SymlinkOutside(_))
+        ));
     }
 
     #[test]

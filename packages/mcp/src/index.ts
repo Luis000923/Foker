@@ -4,6 +4,7 @@ import { basename, join, resolve } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import {
   assertChecksExist,
+  assertProfileExists,
   assertUnprotectedScope,
   type ContextRequest,
   checkDependenciesInRepo,
@@ -356,6 +357,7 @@ function serverFactory(options: FokerServerOptions) {
         // También se comprueba la política en reintentos; begin conserva la identidad
         // y ejecuta la derivación/validación únicamente al crear una tarea nueva.
         if (input.scope) assertUnprotectedScope(input.scope.paths, loaded.policy.protected_paths, files);
+        assertProfileExists(loaded.config, taskInput.profile ?? 'default');
         const task = await tasks.begin(taskInput, async () => {
           let scope = input.scope;
           if (!scope) {
