@@ -1,0 +1,302 @@
+{
+  "schema": "foker.eval.p3-05/1",
+  "samples": 34,
+  "current": {
+    "tp": 12,
+    "positives": 13,
+    "negatives": 18,
+    "fp": 7,
+    "fn": 1,
+    "fp_ids": ["expr-call", "expr-member", "expr-ternary", "expr-ftie1", "var-snake", "var-param", "env-shell"],
+    "fn_ids": ["pos-env-upper"],
+    "recall": 0.923,
+    "fp_rate": 0.389,
+    "ambiguous_flagged": ["amb-yaml-ident", "amb-noext"]
+  },
+  "proposed": {
+    "tp": 12,
+    "positives": 13,
+    "negatives": 18,
+    "fp": 0,
+    "fn": 1,
+    "fp_ids": [],
+    "fn_ids": ["pos-env-upper"],
+    "recall": 0.923,
+    "fp_rate": 0,
+    "ambiguous_flagged": ["amb-yaml-ident", "amb-noext"]
+  },
+  "rows": [
+    {
+      "id": "pos-ts-quoted",
+      "category": "positivo",
+      "label": "secret",
+      "file": "src/a.ts",
+      "current": true,
+      "proposed": true
+    },
+    {
+      "id": "pos-ts-single",
+      "category": "positivo",
+      "label": "secret",
+      "file": "src/a.ts",
+      "current": true,
+      "proposed": true
+    },
+    {
+      "id": "pos-py",
+      "category": "positivo",
+      "label": "secret",
+      "file": "app.py",
+      "current": true,
+      "proposed": true
+    },
+    {
+      "id": "pos-json",
+      "category": "positivo",
+      "label": "secret",
+      "file": "config.json",
+      "current": true,
+      "proposed": true
+    },
+    {
+      "id": "pos-yaml",
+      "category": "positivo",
+      "label": "secret",
+      "file": "deploy.yaml",
+      "current": true,
+      "proposed": true
+    },
+    {
+      "id": "pos-yaml-quoted",
+      "category": "positivo",
+      "label": "secret",
+      "file": "deploy.yaml",
+      "current": true,
+      "proposed": true
+    },
+    {
+      "id": "pos-env",
+      "category": "positivo",
+      "label": "secret",
+      "file": ".env",
+      "current": true,
+      "proposed": true
+    },
+    {
+      "id": "pos-env-upper",
+      "category": "positivo",
+      "label": "secret",
+      "file": ".env.production",
+      "current": false,
+      "proposed": false
+    },
+    {
+      "id": "pos-ini",
+      "category": "positivo",
+      "label": "secret",
+      "file": "app.ini",
+      "current": true,
+      "proposed": true
+    },
+    {
+      "id": "pos-obj",
+      "category": "positivo",
+      "label": "secret",
+      "file": "src/client.ts",
+      "current": true,
+      "proposed": true
+    },
+    {
+      "id": "pos-sh",
+      "category": "positivo",
+      "label": "secret",
+      "file": "run.sh",
+      "current": true,
+      "proposed": true
+    },
+    {
+      "id": "sim-test-literal",
+      "category": "simulada",
+      "label": "secret",
+      "file": "test/auth.test.ts",
+      "current": true,
+      "proposed": true
+    },
+    {
+      "id": "sim-fixture-json",
+      "category": "fixture",
+      "label": "secret",
+      "file": "test/fixtures/creds.json",
+      "current": true,
+      "proposed": true
+    },
+    {
+      "id": "sim-placeholder",
+      "category": "simulada",
+      "label": "clean",
+      "file": "test/a.test.ts",
+      "current": false,
+      "proposed": false
+    },
+    {
+      "id": "sim-example",
+      "category": "simulada",
+      "label": "clean",
+      "file": "docs/x.md",
+      "current": false,
+      "proposed": false
+    },
+    {
+      "id": "fixture-low-entropy",
+      "category": "fixture",
+      "label": "clean",
+      "file": "test/fixtures/a.yaml",
+      "current": false,
+      "proposed": false
+    },
+    {
+      "id": "expr-call",
+      "category": "expresión",
+      "label": "clean",
+      "file": "src/a.ts",
+      "current": true,
+      "proposed": false
+    },
+    {
+      "id": "expr-member",
+      "category": "expresión",
+      "label": "clean",
+      "file": "src/a.ts",
+      "current": true,
+      "proposed": false
+    },
+    {
+      "id": "expr-ternary",
+      "category": "expresión",
+      "label": "clean",
+      "file": "src/a.ts",
+      "current": true,
+      "proposed": false
+    },
+    {
+      "id": "expr-arrow",
+      "category": "expresión",
+      "label": "clean",
+      "file": "src/a.ts",
+      "current": false,
+      "proposed": false
+    },
+    {
+      "id": "expr-index",
+      "category": "expresión",
+      "label": "clean",
+      "file": "src/a.py",
+      "current": false,
+      "proposed": false
+    },
+    {
+      "id": "expr-await",
+      "category": "expresión",
+      "label": "clean",
+      "file": "src/a.ts",
+      "current": false,
+      "proposed": false
+    },
+    {
+      "id": "expr-ftie1",
+      "category": "expresión",
+      "label": "clean",
+      "file": "packages/engine/test/x.test.ts",
+      "current": true,
+      "proposed": false
+    },
+    {
+      "id": "var-camel",
+      "category": "nombre de variable",
+      "label": "clean",
+      "file": "src/a.ts",
+      "current": false,
+      "proposed": false
+    },
+    {
+      "id": "var-snake",
+      "category": "nombre de variable",
+      "label": "clean",
+      "file": "src/a.py",
+      "current": true,
+      "proposed": false
+    },
+    {
+      "id": "var-param",
+      "category": "nombre de variable",
+      "label": "clean",
+      "file": "src/a.ts",
+      "current": true,
+      "proposed": false
+    },
+    {
+      "id": "env-process",
+      "category": "referencia de entorno",
+      "label": "clean",
+      "file": "src/a.ts",
+      "current": false,
+      "proposed": false
+    },
+    {
+      "id": "env-template",
+      "category": "referencia de entorno",
+      "label": "clean",
+      "file": "ci.yaml",
+      "current": false,
+      "proposed": false
+    },
+    {
+      "id": "env-shell",
+      "category": "referencia de entorno",
+      "label": "clean",
+      "file": "run.sh",
+      "current": true,
+      "proposed": false
+    },
+    {
+      "id": "env-python",
+      "category": "referencia de entorno",
+      "label": "clean",
+      "file": "a.py",
+      "current": false,
+      "proposed": false
+    },
+    {
+      "id": "env-compose",
+      "category": "referencia de entorno",
+      "label": "clean",
+      "file": "docker-compose.yaml",
+      "current": false,
+      "proposed": false
+    },
+    {
+      "id": "amb-yaml-ident",
+      "category": "ambiguo",
+      "label": "ambiguous",
+      "file": "deploy.yaml",
+      "current": true,
+      "proposed": true
+    },
+    {
+      "id": "amb-noext",
+      "category": "ambiguo",
+      "label": "ambiguous",
+      "file": "Procfile",
+      "current": true,
+      "proposed": true
+    },
+    {
+      "id": "amb-md",
+      "category": "ambiguo",
+      "label": "ambiguous",
+      "file": "README.md",
+      "current": false,
+      "proposed": false
+    }
+  ]
+}

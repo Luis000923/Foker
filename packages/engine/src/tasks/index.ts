@@ -1,5 +1,5 @@
 import { appendFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { FokerError, hashCanonicalJson, matchGlobs, normalizePath } from '@foker/core';
 import { DEFAULT_POLICY } from '@foker/policy';
 import {
@@ -10,6 +10,18 @@ import {
   type TaskState,
   validate,
 } from '@foker/schemas';
+import {
+  type AuthzOptions,
+  issueChallenge,
+  resolveAuthz,
+  taskSubject,
+  verifyAuthorization,
+} from '../authz/authority.js';
+import type { SignedAuthorization } from '../authz/challenge.js';
+import { AuthorizationError, type Operation, requirement } from '../authz/model.js';
+import { consume } from '../authz/replay.js';
+import { canonicalJson } from '../integrity/canonical.js';
+import { writeDurable } from '../integrity/evidence.js';
 import { BaselineTamperedError, captureBaseline, diffSinceBaseline } from './baseline.js';
 import { assertTransition, nextAction } from './fsm.js';
 import { atomicJson, withLock } from './storage.js';
@@ -25,8 +37,17 @@ function checked(ref: 'task' | 'task#/$defs/event' | 'task#/$defs/evidence', val
   const result = validate(ref, value);
   if (!result.ok) throw new FokerError('FKR-INP-001', JSON.stringify(result.issues));
 }
+export interface HumanOptions {
+  /** Desafío firmado (modo enforced, FTIE-3). */
+  authorization?: SignedAuthorization;
+  /** Nivel declarado por el punto de entrada en modo legacy (CLI con TTY = L1). No prueba nada. */
+  assurance?: 'L0' | 'L1';
+}
 export interface TaskStoreOptions {
   configPath?: string;
+  /** Base de la configuración del usuario para las anclas de autorización. */
+  authzBaseDir?: string;
+  sshKeygen?: string;
   clock?: () => number;
   random?: (size: number) => Uint8Array;
   actor?: string;
@@ -79,6 +100,7 @@ export class TaskStore {
     actor: string,
     reason: string | null,
     evidence?: { ref: string; hash: string },
+    audit?: Pick<TaskEvent, 'assurance' | 'authorization'>,
   ) {
     const previous = from === null ? [] : await this.events(task.task_id);
     const event: TaskEvent = {
@@ -91,6 +113,8 @@ export class TaskStore {
       evidence_ref: evidence?.ref ?? null,
       prev_hash: previous.length ? hash(previous[previous.length - 1]) : null,
       ...(evidence ? { evidence_hash: evidence.hash } : {}),
+      ...(audit?.assurance ? { assurance: audit.assurance } : {}),
+      ...(audit?.authorization ? { authorization: audit.authorization } : {}),
     };
     checked('task#/$defs/event', event);
     await appendFile(this.path(task.task_id, '.events.jsonl'), `${JSON.stringify(event)}\n`);
@@ -105,6 +129,7 @@ export class TaskStore {
     reason: string | null = null,
     evidence?: { ref: string; hash: string },
     stale = false,
+    audit?: Pick<TaskEvent, 'assurance' | 'authorization'>,
   ) {
     const from = task.state;
     if (!(stale && from === 'RUNNING' && to === 'BLOCKED')) assertTransition(from, to);
@@ -113,7 +138,7 @@ export class TaskStore {
     task.last_activity_at = task.updated_at;
     task.next_action = nextAction(to, task.attempt);
     task.blocked_reason = to === 'BLOCKED' ? reason : null;
-    await this.record(task, from, actor, reason, evidence);
+    await this.record(task, from, actor, reason, evidence, audit);
   }
   private async expire(task: TaskRecord) {
     if (task.state === 'RUNNING' && this.clock() - Date.parse(task.last_activity_at ?? task.updated_at) >= 4 * 3600000)
@@ -305,14 +330,44 @@ export class TaskStore {
       await this.move(task, 'RUNNING', 'foker', 'retry');
     } else await this.move(task, 'FAILED', 'foker', 'attempts_exhausted');
   }
+  /**
+   * Acciones humanas (FTIE-3). La comprobación vive aquí, en la capa de dominio: CLI, API directa o cualquier
+   * otro punto de entrada pasan por ella.
+   * - Modo legacy (sin registro de autorización): actor declarativo `cli:<usuario>`, registrado como L0 o
+   *   L1 (`assurance`). No distingue persona de agente.
+   * - Modo enforced: exige un desafío `foker.authz/1` firmado por una identidad registrada (L2), salvo las
+   *   operaciones que el perfil admite en L1 (rechazar en `standard`). La firma se verifica y el desafío se
+   *   consume bajo el lock de la tarea, en la misma sección que la transición.
+   */
   private async human(
     id: string,
     action: 'approve' | 'reject' | 'unblock',
     actor: string,
     reason?: string,
     scope?: TaskRecord['scope'],
+    options: HumanOptions = {},
   ) {
-    if (!/^cli:.+/.test(actor)) throw new FokerError('FKR-INP-001', 'Se requiere actor humano cli:<usuario>');
+    const operation: Operation =
+      action === 'approve'
+        ? 'task.approve'
+        : action === 'reject'
+          ? 'task.reject'
+          : scope
+            ? 'task.scope_expand'
+            : 'task.unblock';
+    const authzOptions = this.authzOptions();
+    const mode = await resolveAuthz(this.root, authzOptions);
+    const signed = options.authorization;
+    if (mode.mode === 'legacy' && signed)
+      throw new AuthorizationError('registry_missing', 'Autorización firmada sin registro que la respalde');
+    if (!signed) {
+      if (mode.mode === 'enforced' && requirement(mode.profile, operation).level !== 'L1')
+        throw new AuthorizationError(
+          'signature_required',
+          `${operation} exige un desafío firmado (perfil ${mode.profile}): «foker auth challenge ${operation} --task ${id}»`,
+        );
+      if (!/^cli:.+/.test(actor)) throw new FokerError('FKR-INP-001', 'Se requiere actor humano cli:<usuario>');
+    }
     return this.mutate(id, async (task) => {
       const to = action === 'approve' ? 'COMPLETED' : action === 'reject' ? 'REJECTED' : 'RUNNING';
       if (task.state !== (action === 'unblock' ? 'BLOCKED' : 'AWAITING_APPROVAL'))
@@ -323,27 +378,141 @@ export class TaskStore {
           normalizePath(this.root, path);
           matchGlobs('validation', [path]);
         }
-        task.scope = scope;
       }
-      task.approvals.push({
-        action,
-        actor,
-        at: this.now(),
-        ...(scope ? { scope } : {}),
-        ...(reason === undefined ? {} : { reason }),
+      if (!signed || mode.mode !== 'enforced') {
+        if (scope) task.scope = scope;
+        task.approvals.push({
+          action,
+          actor,
+          at: this.now(),
+          ...(scope ? { scope } : {}),
+          ...(reason === undefined ? {} : { reason }),
+        });
+        await this.move(task, to, actor, reason ?? action, undefined, false, { assurance: options.assurance ?? 'L0' });
+        await this.retry(task);
+        return;
+      }
+      const subject = await taskSubject(
+        this.root,
+        task,
+        await this.events(id),
+        operation,
+        mode.profile,
+        this.options.configPath,
+      );
+      const params = signed.challenge.params;
+      const expected = {
+        reason: reason ?? (params['reason'] as string | null | undefined) ?? null,
+        ...(operation === 'task.scope_expand' ? { scope: [...(scope?.paths ?? [])].sort() } : {}),
+      };
+      const verified = await verifyAuthorization(mode, signed, { operation, subject, params: expected }, authzOptions);
+      const by = `id:${verified.identity.id}`;
+      await consume(mode.commonDir, verified.challenge, verified.signature, verified.identity.id, async () => {
+        const dir = join(this.root, '.foker/runs', task.task_id, String(task.attempt), 'authz');
+        await mkdir(dir, { recursive: true });
+        const file = join(dir, `${verified.challenge_digest.slice(7)}.json`);
+        await writeDurable(
+          file,
+          `${canonicalJson({ challenge: verified.challenge, signature: verified.signature })}\n`,
+        );
+        if (scope) task.scope = scope;
+        task.approvals.push({
+          action,
+          actor: by,
+          at: this.now(),
+          ...(scope ? { scope } : {}),
+          ...(expected.reason === null ? {} : { reason: expected.reason }),
+        });
+        await this.move(task, to, by, expected.reason ?? action, undefined, false, {
+          assurance: 'L2',
+          authorization: {
+            challenge_digest: verified.challenge_digest,
+            signature_digest: verified.signature_digest,
+            identity: verified.identity.id,
+            identity_type: verified.identity.type,
+            fingerprint: verified.identity.fingerprint,
+            variant: verified.variant,
+            ref: relative(this.root, file),
+          },
+        });
+        await this.retry(task);
       });
-      await this.move(task, to, actor, reason ?? action);
-      await this.retry(task);
     });
   }
-  approve(id: string, actor: string, reason?: string) {
-    return this.human(id, 'approve', actor, reason);
+  approve(id: string, actor: string, reason?: string, options?: HumanOptions) {
+    return this.human(id, 'approve', actor, reason, undefined, options);
   }
-  reject(id: string, actor: string, reason?: string) {
-    return this.human(id, 'reject', actor, reason);
+  reject(id: string, actor: string, reason?: string, options?: HumanOptions) {
+    return this.human(id, 'reject', actor, reason, undefined, options);
   }
-  unblock(id: string, actor: string, reason?: string, scope?: TaskRecord['scope']) {
-    return this.human(id, 'unblock', actor, reason, scope);
+  unblock(id: string, actor: string, reason?: string, scope?: TaskRecord['scope'], options?: HumanOptions) {
+    return this.human(id, 'unblock', actor, reason, scope, options);
+  }
+  private authzOptions(): AuthzOptions {
+    return {
+      ...(this.options.authzBaseDir ? { baseDir: this.options.authzBaseDir } : {}),
+      ...(this.options.configPath ? { configPath: this.options.configPath } : {}),
+      ...(this.options.sshKeygen ? { sshKeygen: this.options.sshKeygen } : {}),
+      now: this.clock,
+    };
+  }
+  /** Emite el desafío de una operación de tarea a partir del estado actual (sin modificar la tarea). */
+  async challenge(
+    id: string,
+    operation: Extract<Operation, `task.${string}`>,
+    input: { authorizer: string; requester: string; reason?: string; scope?: string[]; ttlSeconds?: number },
+  ) {
+    const options = this.authzOptions();
+    const mode = await resolveAuthz(this.root, options);
+    return withLock(this.path(id, '.lock'), async () => {
+      const task = await this.read(id);
+      if (operation === 'task.scope_expand' && !input.scope?.length)
+        throw new FokerError('FKR-INP-001', 'task.scope_expand exige --scope');
+      const subject = await taskSubject(
+        this.root,
+        task,
+        await this.events(id),
+        operation,
+        mode.profile,
+        this.options.configPath,
+      );
+      return issueChallenge(
+        mode,
+        {
+          operation,
+          subject,
+          params: {
+            reason: input.reason ?? null,
+            ...(operation === 'task.scope_expand' ? { scope: [...(input.scope ?? [])].sort() } : {}),
+          },
+          authorizer: input.authorizer,
+          requester: input.requester,
+          ...(input.ttlSeconds ? { ttlSeconds: input.ttlSeconds } : {}),
+        },
+        options,
+      );
+    });
+  }
+  /** Verifica una autorización contra el estado actual sin consumirla ni transicionar. */
+  async checkAuthorization(id: string, auth: SignedAuthorization) {
+    const options = this.authzOptions();
+    const mode = await resolveAuthz(this.root, options);
+    if (mode.mode !== 'enforced') throw new AuthorizationError('registry_missing', 'Sin registro de autorización');
+    const task = await this.read(id);
+    const operation = auth.challenge.operation;
+    const subject = await taskSubject(
+      this.root,
+      task,
+      await this.events(id),
+      operation,
+      mode.profile,
+      this.options.configPath,
+    );
+    return verifyAuthorization(mode, auth, { operation, subject }, options);
+  }
+  /** Eventos del ledger (lectura). */
+  async ledger(id: string): Promise<TaskEvent[]> {
+    return this.events(id);
   }
   diffSinceBaseline(task: TaskRecord) {
     return diffSinceBaseline(this.root, task, this.options.configPath);

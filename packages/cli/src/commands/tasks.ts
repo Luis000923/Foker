@@ -1,10 +1,15 @@
+import { readFile } from 'node:fs/promises';
 import { userInfo } from 'node:os';
+import { resolve } from 'node:path';
 import { FokerError } from '@foker/core';
 import {
   assertProfileExists,
   assertUnprotectedScope,
+  describeChallenge,
+  type HumanOptions,
   loadConfig,
   openEngine,
+  parseChallenge,
   submitTask,
   TaskStore,
   validateProfile,
@@ -24,6 +29,26 @@ const exit = (state: string) =>
     : ['AWAITING_APPROVAL', 'BLOCKED', 'blocked'].includes(state)
       ? 6
       : 0;
+const HUMAN_REQUIRED =
+  'Acción humana: confirma en un terminal (L1, solo sin registro de autorización) o aporta --authorization y --signature (L2)\n';
+/**
+ * Prueba aportada por el punto de entrada. Con firma: L2, se verifica en TaskStore (no hace falta TTY). Sin
+ * firma: confirmación por TTY, registrada como L1 declarativo; en modo enforced TaskStore la rechaza.
+ */
+async function humanOptions(ctx: Context, question: string): Promise<HumanOptions | null> {
+  const authPath = ctx.flags['authorization'] ? String(ctx.flags['authorization']) : '';
+  const sigPath = ctx.flags['signature'] ? String(ctx.flags['signature']) : '';
+  if (authPath || sigPath) {
+    if (!authPath || !sigPath) throw new FokerError('FKR-INP-001', '--authorization y --signature van juntos');
+    const challenge = parseChallenge(await readFile(resolve(ctx.cwd, authPath), 'utf8'));
+    const signature = await readFile(resolve(ctx.cwd, sigPath), 'utf8');
+    if (!ctx.nonInteractive) ctx.display(describeChallenge(challenge));
+    return { authorization: { challenge, signature } };
+  }
+  if (ctx.nonInteractive || !ctx.confirm) return null;
+  if (!(await ctx.confirm(question))) return null;
+  return { assurance: 'L1' };
+}
 const options = (ctx: Context) => ({
   ...(ctx.trustBaseDir ? { trustBaseDir: ctx.trustBaseDir } : {}),
   ...(ctx.flags['config'] ? { configPath: String(ctx.flags['config']) } : {}),
@@ -61,7 +86,8 @@ const flags = [
   flag('reason', 'string', 'Razón'),
   flag('summary', 'string', 'Resumen del intento'),
   flag('isolation', 'string', 'submit: in_place o snapshot (por defecto validation.isolation.mode o in_place)'),
-  flag('yes', 'boolean', 'Confirma en CI explícito'),
+  flag('authorization', 'string', 'approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge)'),
+  flag('signature', 'string', 'approve/reject/unblock: firma SSHSIG del desafío (.sig)'),
 ];
 export const taskCommands: Command[] = [
   'begin',
@@ -86,19 +112,22 @@ export const taskCommands: Command[] = [
     let code = 0;
     const scope = ctx.flags['scope'] as [string, ...string[]];
     if (['approve', 'reject', 'unblock'].includes(action)) {
-      const explicitCI = ctx.flags['ci'] && ctx.env['CI'] === 'true';
-      if (!explicitCI && (ctx.nonInteractive || !ctx.confirm))
-        return { data: null, warnings: [], exitCode: 6, human: 'Acción humana requiere TTY y confirmación\n' };
-      if (!explicitCI && !(await ctx.confirm?.(`¿Confirmar ${action} ${id}? [s/N] `)))
-        return { data: null, warnings: [], exitCode: 6 };
+      // FTIE-3: --ci y CI=true ya no sustituyen una autorización humana (ADR-044, decisión 6).
       const actor = `cli:${userInfo().username}`;
       const reason = ctx.flags['reason'] ? String(ctx.flags['reason']) : undefined;
+      const human = await humanOptions(ctx, `¿Confirmar ${action} ${id}? [s/N] `);
+      if (!human) return { data: null, warnings: [], exitCode: 6, human: HUMAN_REQUIRED };
+      const authorized = new TaskStore(ctx.cwd, {
+        actor,
+        ...(ctx.trustBaseDir ? { authzBaseDir: ctx.trustBaseDir } : {}),
+        ...(ctx.flags['config'] ? { configPath: String(ctx.flags['config']) } : {}),
+      });
       data =
         action === 'approve'
-          ? await store.approve(id as string, actor, reason)
+          ? await authorized.approve(id as string, actor, reason, human)
           : action === 'reject'
-            ? await store.reject(id as string, actor, reason)
-            : await store.unblock(id as string, actor, reason, scope.length ? { paths: scope } : undefined);
+            ? await authorized.reject(id as string, actor, reason, human)
+            : await authorized.unblock(id as string, actor, reason, scope.length ? { paths: scope } : undefined, human);
       code = action === 'reject' ? 1 : exit((data as { state: string }).state);
     } else if (action === 'begin') {
       const loaded = await loadConfig(ctx.cwd, ctx.flags['config'] ? { configPath: String(ctx.flags['config']) } : {});

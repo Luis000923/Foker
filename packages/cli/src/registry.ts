@@ -1,4 +1,5 @@
 import { agentCommands } from './commands/agent.js';
+import { authCommands } from './commands/auth.js';
 import { contextCommand } from './commands/context.js';
 import { checkDepsCommand } from './commands/deps.js';
 import { doctorCommand } from './commands/doctor.js';
@@ -37,6 +38,7 @@ export const commands = [
   execCommand,
   logCommand,
   snapshotCommand,
+  ...authCommands,
   ...agentCommands,
 ];
 export const globalFlags = [

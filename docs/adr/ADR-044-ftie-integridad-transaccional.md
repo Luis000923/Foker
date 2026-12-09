@@ -118,6 +118,14 @@ contenido se validó ni quién autorizó la operación. FTIE-0 reprodujo en repo
     protegida, persona y `foker trust`). La propuesta está en ftie-2.md §13.
   - Medido: 2,3× el submit en sitio con un perfil corto. Según ftie.md §5.3 eso lo deja opcional
     mientras no se decida otra cosa.
+  - **FTIE-3 (requisito de seguridad pendiente).** El valor por defecto sigue siendo `in_place`, en
+    contra de esta decisión.
+    - En los perfiles `standard` y `high` del registro, aprobar exige evidencia `snapshot`
+      (`isolation_required`).
+    - No hay degradación silenciosa, y sin aislamiento disponible la aprobación se rechaza.
+    - `in_place` sigue permitido en las operaciones declaradas con menos garantías.
+    - Activarlo en este repositorio sigue siendo un cambio humano de `foker.config.yaml`. El diff y el
+      procedimiento están en ftie-3.md §16.
 - **`VALIDATED`** se aplaza al protocolo de tareas 2 (FTIE-4/5): sin gates de aprobación y commit no
   tiene consumidor.
   - FTIE-2 añade solo `VALIDATING → RUNNING` (evidencia invalidada o validación interrumpida).

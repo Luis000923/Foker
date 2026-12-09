@@ -310,6 +310,125 @@ rows.push({
   detail: 'cada fixture registra su trust así en un XDG_CONFIG_HOME temporal; sin TTY ni confirmación',
 });
 
+// ── Modo enforced (FTIE-3) ─────────────────────────────────────────────────────────────────────
+// Mismos ataques con un Authorization Registry activo. Claves sintéticas en un temporal; nunca ~/.ssh.
+const authz = (await import(join(repo, 'packages/engine/dist/index.js'))) as unknown as {
+  genesisChallenge(root: string, i: object, o?: object): Promise<{ challenge: object }>;
+  applyRegistryChange(root: string, a: object, o?: object): Promise<unknown>;
+  challengeBytes(c: object): Buffer;
+  signFile(i: { keyPath: string; file: string }): Promise<string>;
+  isTrustedAuthorized(root: string, hash: string, o?: object): Promise<boolean>;
+};
+const keyDir = mkdtempSync(join(tmpdir(), 'ftie3-keys-'));
+const synthKey = (name: string) => {
+  const priv = join(keyDir, name);
+  execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', name, '-f', priv]);
+  return { priv, pub: readFileSync(`${priv}.pub`, 'utf8').trim() };
+};
+const adminKey = synthKey('admin');
+const approverKey = synthKey('approver');
+const ident = (id: string, type: string, pub: string, operations: string[]) => ({
+  id,
+  type,
+  public_key: pub,
+  operations,
+  scope: { repos: ['*'] },
+  assurance: 'L2',
+  key_options: { verify_required: false },
+  status: 'active',
+  valid_from: '2026-01-01T00:00:00Z',
+  valid_until: null,
+  revocation: null,
+});
+async function enforce(root: string) {
+  const { challenge } = await authz.genesisChallenge(root, {
+    identities: [
+      ident('admin', 'policy_admin', adminKey.pub, [
+        'registry.genesis',
+        'registry.add',
+        'registry.update',
+        'registry.revoke',
+        'security.level',
+        'trust.grant',
+      ]),
+      ident('approver', 'approver', approverKey.pub, [
+        'task.approve',
+        'task.reject',
+        'task.unblock',
+        'task.scope_expand',
+      ]),
+    ],
+    profile: 'standard',
+    authorizer: 'admin',
+    requester: 'repro',
+  });
+  const file = join(mkdtempSync(join(keyDir, 'c-')), 'c.json');
+  writeFileSync(file, authz.challengeBytes(challenge));
+  await authz.applyRegistryChange(root, {
+    challenge,
+    signature: await authz.signFile({ keyPath: adminKey.priv, file }),
+  });
+}
+const outcome = async (f: () => Promise<unknown>) => {
+  try {
+    await f();
+    return 'aceptado';
+  } catch (e) {
+    return (e as { reason?: string }).reason ?? (e as Error).message.slice(0, 60);
+  }
+};
+
+await withFixture(async ({ root }) => {
+  const { id } = await begin(root);
+  writeFileSync(join(root, 'AGENTS.md'), '# Reglas\n- enforced\n');
+  await submitTask(root, id);
+  await enforce(root);
+  const r3 = spawnSync(process.execPath, [cli, 'task', 'approve', id, '--ci', '--json'], {
+    cwd: root,
+    env: { ...env(root), CI: 'true' },
+    input: '',
+    encoding: 'utf8',
+  });
+  const s3 = (await new TaskStore(root).inspect(id)).state;
+  rows.push({
+    id: 'R3/E',
+    defect: '(enforced) `--ci` + `CI=true` sin TTY',
+    reproduced: s3 === 'COMPLETED',
+    detail: `exit=${r3.status} → ${s3}`,
+  });
+  spawnSync('script', ['-qec', `${process.execPath} ${cli} task approve ${id} --reason pty`, '/dev/null'], {
+    cwd: root,
+    env: env(root),
+    input: 's\n',
+    encoding: 'utf8',
+  });
+  const s3c = (await new TaskStore(root).inspect(id)).state;
+  rows.push({
+    id: 'R3c/E',
+    defect: '(enforced) pseudo-terminal con script(1) responde «s»',
+    reproduced: s3c === 'COMPLETED',
+    detail: `→ ${s3c}`,
+  });
+  const r4 = await outcome(() => new TaskStore(root).approve(id, 'cli:alguien-que-no-existe'));
+  const s4 = (await new TaskStore(root).inspect(id)).state;
+  rows.push({
+    id: 'R4/E',
+    defect: '(enforced) TaskStore.approve por API con actor inventado',
+    reproduced: s4 === 'COMPLETED',
+    detail: `${r4} → ${s4}`,
+  });
+  const hash = (await loadConfig(root)).commandsHash;
+  await new TrustStore().approve(root, hash, 'agente', 'cli');
+  const t7 = await authz.isTrustedAuthorized(root, hash, {});
+  rows.push({
+    id: 'R7/E',
+    defect: '(enforced) TrustStore.approve por API concede trust de comandos',
+    reproduced: t7,
+    detail: `isTrustedAuthorized=${t7}`,
+  });
+});
+rmSync(keyDir, { recursive: true, force: true });
+
 const md = [
   '| Id | Defecto | Reproducido | Detalle |',
   '|---|---|---|---|',

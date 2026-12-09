@@ -98,7 +98,9 @@ Confía en el workspace
 
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
-| --yes | boolean | false | Confirma confianza |
+| --yes | boolean | false | Solo sin registro de autorización, con --ci y CI=true: confianza de automatización (L0) |
+| --authorization | string | "" | Desafío trust.grant firmado (registro de autorización activo) |
+| --signature | string | "" | Firma SSHSIG del desafío |
 
 ## foker validate
 
@@ -123,7 +125,8 @@ Tareas: begin
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
 | --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
-| --yes | boolean | false | Confirma en CI explícito |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
 
 ## foker task submit
 
@@ -137,7 +140,8 @@ Tareas: submit
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
 | --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
-| --yes | boolean | false | Confirma en CI explícito |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
 
 ## foker task status
 
@@ -151,7 +155,8 @@ Tareas: status
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
 | --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
-| --yes | boolean | false | Confirma en CI explícito |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
 
 ## foker task list
 
@@ -165,7 +170,8 @@ Tareas: list
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
 | --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
-| --yes | boolean | false | Confirma en CI explícito |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
 
 ## foker task approve
 
@@ -179,7 +185,8 @@ Tareas: approve
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
 | --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
-| --yes | boolean | false | Confirma en CI explícito |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
 
 ## foker task reject
 
@@ -193,7 +200,8 @@ Tareas: reject
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
 | --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
-| --yes | boolean | false | Confirma en CI explícito |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
 
 ## foker task unblock
 
@@ -207,7 +215,8 @@ Tareas: unblock
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
 | --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
-| --yes | boolean | false | Confirma en CI explícito |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
 
 ## foker task cancel
 
@@ -221,7 +230,8 @@ Tareas: cancel
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
 | --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
-| --yes | boolean | false | Confirma en CI explícito |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
 
 ## foker task verify
 
@@ -235,7 +245,8 @@ Tareas: verify
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
 | --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
-| --yes | boolean | false | Confirma en CI explícito |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
 
 ## foker skill list
 
@@ -357,6 +368,118 @@ Captura el árbol candidato y su manifiesto SHA-256 (FTIE-1)
 | --baseline | string | "" | Commit del baseline operativo (por defecto HEAD) |
 | --store | boolean | false | Guarda el manifiesto en .foker/objects/ |
 | --against | string | "" | Compara con un manifiesto guardado (sha256:…); sale con 1 si difiere |
+
+## foker auth status
+
+Modo de autorización, perfil, registro, anclas y desafíos pendientes
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+
+
+## foker auth doctor
+
+Diagnóstico de OpenSSH, registro, anclas, permisos y garantías reales
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+
+
+## foker auth identities
+
+Identidades registradas (sin secretos)
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+
+
+## foker auth challenge
+
+Emite un desafío foker.authz/1 para una operación protegida
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --identity | string | "" | Identidad registrada que firmará (authorizer) |
+| --task | string | "" | Tarea (operaciones task.*) |
+| --scope | string[] | [] | task.scope_expand: nuevo alcance (repetible) |
+| --reason | string | "" | Motivo que queda firmado en el desafío |
+| --ttl | string | "" | Vigencia en segundos (30-3600, por defecto 900) |
+| --out | string | "" | Ruta del desafío (por defecto .foker/authz/<digest>.challenge.json) |
+| --profile | string | "" | registry.genesis y security.level: standard o high |
+| --identities | string | "" | registry.genesis: JSON con las identidades iniciales |
+| --identity-file | string | "" | registry.add y registry.update: JSON de la identidad |
+| --revoke | string | "" | registry.revoke: id de la identidad a revocar |
+| --signature | string | "" | Firma SSHSIG (por defecto <desafío>.sig) |
+| --key | string | "" | auth sign: ruta de la clave (ssh-keygen la abre; Foker no la lee) |
+| --use-agent | boolean | false | auth sign: permite usar ssh-agent (más débil: una clave cargada firma sin passphrase) |
+
+## foker auth sign
+
+Firma un desafío con ssh-keygen -Y sign en el terminal de la persona
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --identity | string | "" | Identidad registrada que firmará (authorizer) |
+| --task | string | "" | Tarea (operaciones task.*) |
+| --scope | string[] | [] | task.scope_expand: nuevo alcance (repetible) |
+| --reason | string | "" | Motivo que queda firmado en el desafío |
+| --ttl | string | "" | Vigencia en segundos (30-3600, por defecto 900) |
+| --out | string | "" | Ruta del desafío (por defecto .foker/authz/<digest>.challenge.json) |
+| --profile | string | "" | registry.genesis y security.level: standard o high |
+| --identities | string | "" | registry.genesis: JSON con las identidades iniciales |
+| --identity-file | string | "" | registry.add y registry.update: JSON de la identidad |
+| --revoke | string | "" | registry.revoke: id de la identidad a revocar |
+| --signature | string | "" | Firma SSHSIG (por defecto <desafío>.sig) |
+| --key | string | "" | auth sign: ruta de la clave (ssh-keygen la abre; Foker no la lee) |
+| --use-agent | boolean | false | auth sign: permite usar ssh-agent (más débil: una clave cargada firma sin passphrase) |
+
+## foker auth verify
+
+Verifica un desafío firmado contra el estado actual sin consumirlo
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --identity | string | "" | Identidad registrada que firmará (authorizer) |
+| --task | string | "" | Tarea (operaciones task.*) |
+| --scope | string[] | [] | task.scope_expand: nuevo alcance (repetible) |
+| --reason | string | "" | Motivo que queda firmado en el desafío |
+| --ttl | string | "" | Vigencia en segundos (30-3600, por defecto 900) |
+| --out | string | "" | Ruta del desafío (por defecto .foker/authz/<digest>.challenge.json) |
+| --profile | string | "" | registry.genesis y security.level: standard o high |
+| --identities | string | "" | registry.genesis: JSON con las identidades iniciales |
+| --identity-file | string | "" | registry.add y registry.update: JSON de la identidad |
+| --revoke | string | "" | registry.revoke: id de la identidad a revocar |
+| --signature | string | "" | Firma SSHSIG (por defecto <desafío>.sig) |
+| --key | string | "" | auth sign: ruta de la clave (ssh-keygen la abre; Foker no la lee) |
+| --use-agent | boolean | false | auth sign: permite usar ssh-agent (más débil: una clave cargada firma sin passphrase) |
+
+## foker auth apply
+
+Aplica un cambio de registro firmado (génesis, alta, actualización, revocación, perfil)
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --identity | string | "" | Identidad registrada que firmará (authorizer) |
+| --task | string | "" | Tarea (operaciones task.*) |
+| --scope | string[] | [] | task.scope_expand: nuevo alcance (repetible) |
+| --reason | string | "" | Motivo que queda firmado en el desafío |
+| --ttl | string | "" | Vigencia en segundos (30-3600, por defecto 900) |
+| --out | string | "" | Ruta del desafío (por defecto .foker/authz/<digest>.challenge.json) |
+| --profile | string | "" | registry.genesis y security.level: standard o high |
+| --identities | string | "" | registry.genesis: JSON con las identidades iniciales |
+| --identity-file | string | "" | registry.add y registry.update: JSON de la identidad |
+| --revoke | string | "" | registry.revoke: id de la identidad a revocar |
+| --signature | string | "" | Firma SSHSIG (por defecto <desafío>.sig) |
+| --key | string | "" | auth sign: ruta de la clave (ssh-keygen la abre; Foker no la lee) |
+| --use-agent | boolean | false | auth sign: permite usar ssh-agent (más débil: una clave cargada firma sin passphrase) |
+
+## foker auth invalidate
+
+Invalida un desafío pendiente (no podrá consumirse aunque se firme)
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --reason | string | "" | Motivo |
 
 ## foker agent detect
 

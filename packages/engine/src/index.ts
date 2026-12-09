@@ -13,6 +13,7 @@ export {
   SECURITY_RULES,
   TrustStore,
 } from '@foker/policy';
+export * from './authz/index.js';
 export * from './compressor/index.js';
 export { loadConfig, resolveConfig } from './config.js';
 export { gatherContextInputs } from './context.js';

@@ -74,9 +74,9 @@
       ]
     },
     "actor": {
-      "description": "mcp:<clientInfo.name> | cli:<usuario> | foker (transiciones automáticas).",
+      "description": "mcp:<clientInfo.name> | cli:<usuario> (declarativo) | id:<identidad> (autorización firmada verificada, FTIE-3) | foker (transiciones automáticas).",
       "type": "string",
-      "pattern": "^(mcp:.+|cli:.+|foker)$"
+      "pattern": "^(mcp:.+|cli:.+|id:[a-z0-9][a-z0-9._-]{1,62}|foker)$"
     },
     "scope": {
       "type": "object",
@@ -130,7 +130,34 @@
         "reason": { "type": ["string", "null"] },
         "evidence_ref": { "type": ["string", "null"] },
         "evidence_hash": { "$ref": "../common/v1.json#/$defs/hash" },
-        "prev_hash": { "anyOf": [{ "$ref": "../common/v1.json#/$defs/hash" }, { "type": "null" }] }
+        "prev_hash": { "anyOf": [{ "$ref": "../common/v1.json#/$defs/hash" }, { "type": "null" }] },
+        "assurance": {
+          "description": "FTIE-3. Nivel de garantía de una acción humana: L0/L1 son declarativos y no distinguen persona de agente; L2 = desafío firmado verificado.",
+          "enum": ["L0", "L1", "L2", "L3"]
+        },
+        "authorization": {
+          "description": "FTIE-3. Autorización firmada consumida en esta transición (solo L2). El desafío y la firma están en ref.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "challenge_digest",
+            "signature_digest",
+            "identity",
+            "identity_type",
+            "fingerprint",
+            "variant",
+            "ref"
+          ],
+          "properties": {
+            "challenge_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+            "signature_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+            "identity": { "type": "string" },
+            "identity_type": { "enum": ["developer", "approver", "policy_admin", "agent", "ci", "external_verifier"] },
+            "fingerprint": { "type": "string", "pattern": "^SHA256:[A-Za-z0-9+/]{43}$" },
+            "variant": { "enum": ["L2a", "L2b"] },
+            "ref": { "type": "string" }
+          }
+        }
       }
     },
     "change": {

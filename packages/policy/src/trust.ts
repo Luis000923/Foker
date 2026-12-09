@@ -43,16 +43,24 @@ export class TrustStore {
     const canonical = await realpath(root);
     return (await this.entries()).some((e) => e.root_realpath === canonical && e.commands_hash === commandsHash);
   }
+  /**
+   * Registro legacy (L0/L1): guarda quién lo declaró, no lo prueba. Con un registro de autorización activo
+   * (FTIE-3) los consumidores ignoran estas entradas y exigen una entrada firmada (`put`).
+   */
   async approve(root: string, commandsHash: string, approvedBy = userInfo().username, origin = 'cli'): Promise<void> {
     assertCanTrust(origin);
-    const canonical = await realpath(root);
-    const entries = (await this.entries()).filter((e) => e.root_realpath !== canonical);
-    entries.push({
-      root_realpath: canonical,
+    await this.put({
+      root_realpath: await realpath(root),
       commands_hash: commandsHash,
       approved_at: new Date().toISOString(),
       approved_by: approvedBy,
     });
+  }
+  /** Sustituye la entrada de una raíz. La validez de una entrada firmada la decide quien la lee. */
+  async put(entry: TrustEntry): Promise<void> {
+    const canonical = await realpath(entry.root_realpath);
+    const entries = (await this.entries()).filter((e) => e.root_realpath !== canonical);
+    entries.push({ ...entry, root_realpath: canonical });
     await mkdir(join(this.path, '..'), { recursive: true });
     const temp = `${this.path}.${randomUUID()}.tmp`;
     try {

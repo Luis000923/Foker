@@ -14,6 +14,7 @@ import {
   FokerError,
   gatherContextInputs,
   isDependencyBlocking,
+  isTrustedAuthorized,
   loadConfig,
   loadSkill,
   nonexistentScopePaths,
@@ -22,7 +23,7 @@ import {
   shrinkPayload,
   submitTask,
   TaskStore,
-  TrustStore,
+  trustOptions,
   validateProfile,
 } from '@foker/engine';
 import {
@@ -283,7 +284,7 @@ function serverFactory(options: FokerServerOptions) {
       }
       if (name === 'foker_task_submit') {
         const loaded = await loadConfig(root);
-        if (!(await new TrustStore(options.trustBaseDir).isTrusted(root, loaded.commandsHash)))
+        if (!(await isTrustedAuthorized(root, loaded.commandsHash, trustOptions(options))))
           throw new FokerError('FKR-POL-010', 'Workspace no confiado');
         const result = await submitTask(root, String(args['task_id']), {
           ...executionOptions,
@@ -453,7 +454,7 @@ function serverFactory(options: FokerServerOptions) {
             active_tasks: (await tasks.list())
               .filter((t) => !['COMPLETED', 'FAILED', 'CANCELLED'].includes(t.state))
               .map(({ task_id, state }) => ({ task_id, state })),
-            trust: (await new TrustStore(options.trustBaseDir).isTrusted(root, loaded.commandsHash))
+            trust: (await isTrustedAuthorized(root, loaded.commandsHash, trustOptions(options)))
               ? 'trusted'
               : 'untrusted',
             diagnostics: engine.loadDiagnostics(),

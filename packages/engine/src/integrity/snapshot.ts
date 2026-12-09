@@ -95,6 +95,20 @@ export async function repoInfo(root: string): Promise<RepoInfo> {
   return { toplevel, gitDir, commonDir, objectFormat: format, fileMode };
 }
 
+/**
+ * Identidad estable del repositorio: commits raíz alcanzables desde `head` (comparten clones y worktrees).
+ * Sin commits, el directorio común de Git.
+ */
+export async function repoIdFor(info: RepoInfo, head: string | null): Promise<string> {
+  const roots = head ? (await gitText(info.toplevel, ['rev-list', '--max-parents=0', head])).split('\n').sort() : null;
+  return sha256(roots ? `foker.repo/1\n${roots.join('\n')}` : `foker.repo/1\nunborn\n${info.commonDir}`);
+}
+
+/** Identidad del worktree: directorio Git propio más raíz de trabajo. */
+export function worktreeIdFor(info: RepoInfo): string {
+  return sha256(`foker.worktree/1\n${info.gitDir}\n${info.toplevel}`);
+}
+
 /** Oid Git de un blob con los bytes dados (sin filtros), igual que `hash-object --no-filters`. */
 export function blobOid(bytes: Uint8Array, format: 'sha1' | 'sha256'): string {
   return createHash(format).update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
@@ -531,15 +545,12 @@ export async function captureCandidate(root: string, options: CaptureOptions = {
   }
   const all = [...entries, ...deleted].sort((a, b) => compareBytes(a.path, b.path));
   const sortedIssues = issues.sort((a, b) => compareBytes(a.path, b.path) || compareBytes(a.code, b.code));
-  const roots = before.head
-    ? (await gitText(info.toplevel, ['rev-list', '--max-parents=0', before.head])).split('\n').sort()
-    : null;
   const header: CandidateManifest['header'] = {
     schema: 'foker.manifest/1',
     hash_algorithm: 'sha256',
     object_format: info.objectFormat,
-    repo_id: sha256(roots ? `foker.repo/1\n${roots.join('\n')}` : `foker.repo/1\nunborn\n${info.commonDir}`),
-    worktree_id: sha256(`foker.worktree/1\n${info.gitDir}\n${info.toplevel}`),
+    repo_id: await repoIdFor(info, before.head),
+    worktree_id: worktreeIdFor(info),
     head: { commit: before.head, ref: before.ref },
     baseline: baseline ?? null,
     candidate_tree: tree,

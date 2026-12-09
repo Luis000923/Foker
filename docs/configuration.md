@@ -160,6 +160,13 @@ Los defaults de objetos resumen la configuración efectiva sin archivo. `<nombre
 | integrations.targets | array | [] | Anfitriones para generar integraciones mediante sync. Opcional. |
 | integrations.targets[] | "claude-code" / "opencode" / "antigravity" / "codex" | Sin default | Opcional. Valores: ["claude-code","opencode","antigravity","codex"]. |
 
+## authorization
+
+| Clave | Tipo | Default | Descripción |
+|---|---|---|---|
+| authorization | object | Sin default | FTIE-3. Raíz de confianza versionada del registro de autorización. Ruta protegida: la edita una persona. Con ancla, un registro ausente o distinto falla cerrado. Opcional. |
+| authorization.anchor | string | Sin default | Digest de la entrada génesis del registro (foker auth status). Opcional. Patrón: ^sha256:[0-9a-f]{64}$. |
+
 ## Fusión de política (REQ-POL-001)
 
 `secret_globs`, `protected_paths` y `approval_required.paths` se unen sin duplicados: una lista vacía no elimina protecciones. Los booleanos de aprobación se fusionan con OR. `env_allowlist` del proyecto reemplaza la lista por defecto; `tasks` se fusiona por clave. `policy.overrides` elimina coincidencias literales de las tres listas mediante `remove_secret_globs`, `remove_protected_paths` y `remove_approval_paths`; requiere justificación (10–1000 caracteres, al menos 10 tras trim). `doctor` muestra las relajaciones realmente aplicadas. Los overrides no permiten apagar los booleanos de aprobación.

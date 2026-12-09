@@ -110,6 +110,13 @@ suscripciones y contenido efectivo tras compactación.
     - `ftie-repro.ts` deja de reproducir R2, R6, R8 y R9.
     - **Sigue abierto:** se reproducen R1, R3, R3c, R4, R5 y R7. `approve`, `unblock`, `trust` y el
       commit siguen sin usar la evidencia sellada (FTIE-3 y FTIE-4).
+  - FTIE-3 ([ftie-3.md](ftie-3.md)), pendiente de cierre:
+    - Authorization Registry, desafío firmado con SSHSIG y trust v2.
+    - En modo `enforced` dejan de reproducirse R3, R3c, R4 y R7 (filas `/E` de `ftie-repro.ts`).
+    - R3 queda corregido también en `legacy`: se eliminó `--ci` de approve, reject y unblock.
+    - **Sigue abierto:** R1 y R5 (FTIE-4).
+    - Este repositorio sigue en `legacy` hasta que la persona active el registro (ftie-3.md §16). Mientras
+      tanto, R3c, R4 y R7 se reproducen aquí.
 - **FSDE-P1-09 · Locks y escrituras del ledger de tareas sin recuperación ni durabilidad** (abierto,
   FTIE-0, por inspección):
   - `withLock` (`packages/engine/src/tasks/storage.ts`) no detecta locks huérfanos. Un proceso que muere
@@ -142,6 +149,9 @@ suscripciones y contenido efectivo tras compactación.
     - que el script use tipos de `src/`, o se excluya de `typecheck`;
     - o declarar `build` como prerrequisito del perfil.
   - Sin corregir: requiere decidir el alcance del perfil.
+  - FTIE-3: reproducido en un worktree limpio. Los 14 errores salen de 4 scripts con import estático
+    de `../packages/*/dist/`.
+    - Propuesta mínima, sin tocar el build, en [ftie-3.md §18](ftie-3.md).
 - **FSDE-P3-05 · `generic-password-assignment` marca expresiones de código** (FTIE-1, pendiente de
   autorización):
   - La regla de `packages/policy/src/secrets/index.ts` marca `secret = <identificador o llamada>` si el
@@ -152,6 +162,10 @@ suscripciones y contenido efectivo tras compactación.
     expresión (`(`, `.`, `?`, `=>`). Sin excepciones globales, con fixtures propios del detector.
   - El archivo está bajo `**/secrets/**` y cambiar la detección es un cambio de policy: necesita
     autorización explícita.
+  - FTIE-3: medido con un corpus de 34 muestras (`scripts/eval-p3-05.ts`). La regla actual da 7 falsos
+    positivos sobre 18 negativos; la propuesta da 0, con el mismo recall (12 de 13).
+    - Diff propuesto en [ftie-3.md §17](ftie-3.md). Sin aplicar: sigue pendiente de autorización.
+    - Falso negativo anterior (`DB_PASSWORD=` en `.env`, `\b` tras `_`), para corregir por separado.
 - **FSDE-P3-03 · Falso hallazgo en el parser genérico de `task verify`** (anterior): `parseFindings`
   (`packages/engine/src/findings/index.ts`, rama `generic`) registra cualquier línea que contenga
   «error»; en un `test-ts` en verde anotó `✓ packages/mcp/test/errors.test.ts`. El resumidor de

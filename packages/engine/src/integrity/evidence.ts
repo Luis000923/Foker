@@ -118,7 +118,7 @@ export function verifySealedEvidence(value: unknown): EvidenceCheck {
   return { ok: problems.length === 0, problems };
 }
 
-async function fsyncDir(path: string) {
+export async function fsyncDir(path: string) {
   const handle = await open(path, constants.O_RDONLY | constants.O_DIRECTORY).catch(() => null);
   if (!handle) return;
   try {

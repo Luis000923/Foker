@@ -58,7 +58,7 @@ export type TaskState = ("PENDING" | "PLANNED" | "RUNNING" | "VALIDATING" | "REJ
  */
 export type Glob = string
 /**
- * mcp:<clientInfo.name> | cli:<usuario> | foker (transiciones automáticas).
+ * mcp:<clientInfo.name> | cli:<usuario> (declarativo) | id:<identidad> (autorización firmada verificada, FTIE-3) | foker (transiciones automáticas).
  */
 export type Actor = string
 /**
@@ -107,6 +107,10 @@ export type GitOid = string
  */
 export type CandidatePath = string
 export type GitMode = ("100644" | "100755" | "120000" | "160000")
+export type AuthzOperation = ("task.approve" | "task.reject" | "task.unblock" | "task.scope_expand" | "trust.grant" | "trust.revoke" | "policy.change" | "registry.genesis" | "registry.add" | "registry.update" | "registry.revoke" | "security.level")
+export type AuthzDigest = string
+export type AuthzIdentityId = string
+export type AuthzIdentityType = ("developer" | "approver" | "policy_admin" | "agent" | "ci" | "external_verifier")
 export type FokerCheckOutput = ({
 ok: boolean
 results: McpCheckResult[]
@@ -271,6 +275,11 @@ sealedEvidence?: SealedEvidence
 sealedTelemetry?: SealedTelemetry
 sealRecord?: SealRecord
 verifyRecord?: VerifyRecord
+authzChallenge?: AuthzChallengeDocument
+authzIdentity?: AuthzIdentityDocument
+authzRegistry?: AuthzRegistryDocument
+authzConsumed?: AuthzConsumedMarker
+trustEntryV2?: TrustEntryV2Document
 foker_check_input?: FokerCheckInput
 foker_check_output?: FokerCheckOutput
 foker_check_deps_input?: FokerCheckDepsInput
@@ -734,6 +743,22 @@ reason: (string | null)
 evidence_ref: (string | null)
 evidence_hash?: Hash
 prev_hash: (Hash | null)
+/**
+ * FTIE-3. Nivel de garantía de una acción humana: L0/L1 son declarativos y no distinguen persona de agente; L2 = desafío firmado verificado.
+ */
+assurance?: ("L0" | "L1" | "L2" | "L3")
+/**
+ * FTIE-3. Autorización firmada consumida en esta transición (solo L2). El desafío y la firma están en ref.
+ */
+authorization?: {
+challenge_digest: string
+signature_digest: string
+identity: string
+identity_type: ("developer" | "approver" | "policy_admin" | "agent" | "ci" | "external_verifier")
+fingerprint: string
+variant: ("L2a" | "L2b")
+ref: string
+}
 }
 /**
  * .foker/runs/<task_id>/<attempt>/evidence.json
@@ -835,6 +860,15 @@ disabled?: Name[]
 }
 integrations?: {
 targets?: ("claude-code" | "opencode" | "antigravity" | "codex")[]
+}
+/**
+ * FTIE-3. Raíz de confianza versionada del registro de autorización. Ruta protegida: la edita una persona. Con ancla, un registro ausente o distinto falla cerrado.
+ */
+authorization?: {
+/**
+ * Digest de la entrada génesis del registro (foker auth status).
+ */
+anchor?: string
 }
 }
 /**
@@ -1829,6 +1863,120 @@ differences: string[]
 }
 telemetry_differences: string[]
 matches: boolean
+}
+/**
+ * FTIE-3 · Desafío de autorización foker.authz/1. Se firma con SSHSIG (namespace foker-authz-v1) sobre su JSON canónico más LF. Otros documentos en $defs: identidad, registro, marcador de consumo y entrada de trust v2.
+ */
+export interface AuthzChallengeDocument {
+protocol: "foker.authz/1"
+domain: "foker.authz.challenge/1"
+operation: AuthzOperation
+profile: ("legacy" | "standard" | "high")
+repo_id: AuthzDigest
+worktree_id: (AuthzDigest | null)
+subject: {
+kind: ("task" | "trust" | "registry" | "policy")
+}
+params: {
+
+}
+/**
+ * Declarativo (L0): no prueba nada.
+ */
+requester: {
+actor: string
+identity: (string | null)
+}
+authorizer: {
+identity: AuthzIdentityId
+type: AuthzIdentityType
+}
+/**
+ * 128 bits en base64url.
+ */
+nonce: string
+issued_at: string
+expires_at: string
+}
+export interface AuthzIdentityDocument {
+id: AuthzIdentityId
+type: AuthzIdentityType
+/**
+ * Clave pública OpenSSH sin comentario.
+ */
+public_key: string
+fingerprint: string
+operations: AuthzOperation[]
+scope: {
+repos: ("*" | AuthzDigest)[]
+}
+assurance: ("L2" | "L3")
+key_options: {
+verify_required: boolean
+}
+status: ("active" | "suspended" | "revoked")
+valid_from: string
+valid_until: (string | null)
+revocation: (null | {
+at: string
+reason: string
+by: string
+})
+}
+/**
+ * foker.authz-registry/1: cadena de desafíos firmados. El digest de la entrada 0 es el ancla.
+ */
+export interface AuthzRegistryDocument {
+schema: "foker.authz-registry/1"
+repo_id: AuthzDigest
+/**
+ * @minItems 1
+ */
+entries: [{
+seq: number
+prev: (AuthzDigest | null)
+challenge: AuthzChallengeDocument
+signature: string
+}, ...({
+seq: number
+prev: (AuthzDigest | null)
+challenge: AuthzChallengeDocument
+signature: string
+})[]]
+}
+/**
+ * Marcador de consumo único (O_EXCL). consuming = interrumpido entre consumo y transición.
+ */
+export interface AuthzConsumedMarker {
+schema: "foker.authz-consumed/1"
+status: ("consuming" | "applied" | "aborted" | "invalidated")
+challenge_digest: AuthzDigest
+operation: string
+signer: (string | null)
+signature_digest: (AuthzDigest | null)
+at: string
+reason: (string | null)
+}
+/**
+ * foker.trust/2: confianza firmada. Se verifica al leer, no al escribir.
+ */
+export interface TrustEntryV2Document {
+schema: "foker.trust/2"
+root_realpath: string
+commands_hash: string
+approved_at: string
+approved_by: string
+repo_id: AuthzDigest
+worktree_id: AuthzDigest
+config_digest: AuthzDigest
+policy_digest: AuthzDigest
+identity: AuthzIdentityId
+assurance: "L2"
+variant: ("L2a" | "L2b")
+authorization: {
+challenge: AuthzChallengeDocument
+signature: string
+}
 }
 export interface FokerCheckInput {
 profile?: string

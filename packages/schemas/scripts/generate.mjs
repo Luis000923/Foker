@@ -30,6 +30,7 @@ const files = {
   'requirements-answers': 'requirements-answers.schema.json',
   'candidate-manifest': 'candidate-manifest.schema.json',
   'evidence-v2': 'evidence-v2.schema.json',
+  authz: 'authz.schema.json',
 };
 
 /** Nombres TypeScript de cada documento y de los $defs que chocarían con globales (File, Symbol, Event…). */
@@ -91,6 +92,17 @@ const TYPE_NAMES = {
     verifyRecord: 'VerifyRecord',
     stableFinding: 'StableFinding',
     result: 'SealedResult',
+  },
+  authz: {
+    '': 'AuthzChallengeDocument',
+    identity: 'AuthzIdentityDocument',
+    registry: 'AuthzRegistryDocument',
+    consumed: 'AuthzConsumedMarker',
+    trustEntry: 'TrustEntryV2Document',
+    digest: 'AuthzDigest',
+    operation: 'AuthzOperation',
+    identityId: 'AuthzIdentityId',
+    identityType: 'AuthzIdentityType',
   },
 };
 
@@ -162,6 +174,11 @@ const root = {
     sealedTelemetry: ref('evidence-v2', '#/$defs/telemetry'),
     sealRecord: ref('evidence-v2', '#/$defs/seal'),
     verifyRecord: ref('evidence-v2', '#/$defs/verifyRecord'),
+    authzChallenge: ref('authz'),
+    authzIdentity: ref('authz', '#/$defs/identity'),
+    authzRegistry: ref('authz', '#/$defs/registry'),
+    authzConsumed: ref('authz', '#/$defs/consumed'),
+    trustEntryV2: ref('authz', '#/$defs/trustEntry'),
     ...Object.fromEntries(
       mcp.tools.flatMap((/** @type {{name: string}} */ tool, /** @type {number} */ i) => [
         [`${tool.name}_input`, ref('mcp-tools', `#/tools/${i}/inputSchema`)],

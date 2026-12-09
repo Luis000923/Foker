@@ -10,7 +10,7 @@ import {
   openEngine,
   PACKAGE_VERSION,
 } from '@foker/core';
-import { DEFAULT_POLICY, scanAddedLines, TrustStore } from '@foker/policy';
+import { DEFAULT_POLICY, scanAddedLines } from '@foker/policy';
 import type {
   CheckResult,
   Finding,
@@ -21,6 +21,7 @@ import type {
   TaskEvidence,
   TaskRecord,
 } from '@foker/schemas';
+import { isTrustedAuthorized, trustOptions } from '../authz/trust.js';
 import { loadConfig } from '../config.js';
 import { dependencyGateFindings, runDependencyCheck } from '../dependencies.js';
 import { type FindingParser, runProfileCheck } from '../findings/index.js';
@@ -178,7 +179,7 @@ async function execute(
     loaded.config.validation.checks,
     names.map((name) => ({ name, origin: gate === 'skill' ? 'la skill de la tarea' : 'el perfil de validación' })),
   );
-  if (!(await new TrustStore(options.trustBaseDir).isTrusted(ctx.trustRoot ?? root, loaded.commandsHash)))
+  if (!(await isTrustedAuthorized(ctx.trustRoot ?? root, loaded.commandsHash, trustOptions(options))))
     return {
       gate,
       status: 'blocked',
@@ -550,7 +551,7 @@ export async function validateProfile(
   return locked(root, async () => {
     const loaded = await loadConfig(root, options.configPath ? { configPath: options.configPath } : {});
     const names = profileChecks(loaded, options.profile);
-    if (!(await new TrustStore(options.trustBaseDir).isTrusted(root, loaded.commandsHash)))
+    if (!(await isTrustedAuthorized(root, loaded.commandsHash, trustOptions(options))))
       throw new FokerError('FKR-POL-010', 'Workspace no confiado');
     let packages = options.packages ?? [];
     if (options.changed && !options.packages) {

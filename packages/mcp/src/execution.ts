@@ -1,4 +1,4 @@
-import { execCheck, execExitCode, FokerError, loadConfig, readLog, TrustStore } from '@foker/engine';
+import { execCheck, execExitCode, FokerError, isTrustedAuthorized, loadConfig, readLog } from '@foker/engine';
 
 import { responseBudget, responseBytes } from './budget.js';
 
@@ -66,7 +66,10 @@ export async function executionTool(
   const expectedRevision = issued.get(ref);
   if (!expectedRevision) throw new FokerError('FKR-POL-001', 'Referencia no emitida en esta conexión.');
   const { commandsHash } = await loadConfig(root);
-  if (commandsHash !== binding.hash || !(await new TrustStore(trustBaseDir).isTrusted(root, commandsHash)))
+  if (
+    commandsHash !== binding.hash ||
+    !(await isTrustedAuthorized(root, commandsHash, trustBaseDir ? { trustBaseDir } : {}))
+  )
     throw new FokerError('FKR-POL-010', 'Confianza obsoleta.');
   const from = Number(args['line'] ?? 1);
   const offset = Number(args['offset'] ?? 0);
