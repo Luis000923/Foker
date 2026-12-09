@@ -52,3 +52,11 @@ Qué mide cada columna:
 - **Objetivo de FTIE-0.** El objetivo de ≤ 150 ms por operación no se cumple en este repo mientras se
   rehashee todo. No se añade caché: una caché por `(dev, ino, size, mtime, ctime)` reintroduciría la
   confianza en timestamps. FTIE-6 decidirá con la medición del modo snapshot.
+
+## Tras FSDE-P3-04
+
+Tras retirar `bench/.exec-big.log`, la captura del repo baja a **160 ms** de mediana (176 ms p90). Se
+procesan 519 archivos y 3,4 MiB. Sin la segunda pasada serían 130 ms. Medido con
+`node scripts/bench-ftie.ts --runs 7 --skip-large`, misma máquina. El objetivo de 150 ms sigue sin
+cumplirse, pero queda cerca.
+

@@ -122,10 +122,18 @@ suscripciones y contenido efectivo tras compactación.
   (`packages/engine/src/findings/index.ts`, rama `generic`) registra cualquier línea que contenga
   «error»; en un `test-ts` en verde anotó `✓ packages/mcp/test/errors.test.ts`. El resumidor de
   `foker exec` no tiene este fallo (reconoce formatos anclados).
-- **FSDE-P3-04 · Artefacto de 52 MB versionado** (abierto, FTIE-1):
+- **FSDE-P3-04 · Artefacto de 52 MB versionado** (resuelto 2026-12-09, tarea `tsk_01M9DBN99ER0J5SMF1B98VNHPH`):
   - `bench/.exec-big.log` (52.669.577 bytes) se versionó en `1d1bdb0` (incremento 3). Ningún archivo lo
     referencia: `scripts/bench-exec.ts` usa `foker-bench-exec-big.log` en el directorio temporal.
   - Es el 93 % de los bytes que hashea cada captura FTIE (unos 100 de los 251 ms) y engorda cada clon.
   - Retirarlo del árbol requiere decisión humana. La historia no se reescribe.
+  - Resolución, autorizada por la persona:
+    - se retiró del árbol versionado sin reescribir la historia;
+    - `.gitignore` ignora `/bench/*.log`, así que el corpus de `bench/exec-corpus/` sigue versionado;
+    - `bench-exec.ts` ya generaba su log de 50 MiB en tmpdir, y ahora lo borra al terminar.
+  - Captura FTIE sobre el repo (7 ejecuciones, mediana):
+    - antes: 257 ms, 53,6 MiB y 520 archivos;
+    - después: 160 ms, 3,4 MiB y 519 archivos.
+    - Fase de hash: de 114 ms a 55 ms. Segunda pasada: de 62 ms a 28 ms. `git add -A` sin caché: de 199 ms a 36 ms.
 
 - **FSDE-P2-07 · Comparación de evidencia variable.** En 2.4, task verify reprodujo COMPLETED, gates y mapa sobre el árbol limpio, con matches=false. En tasks/gates.ts, verifyTask descarta duration_ms de cada check pero conserva output_tail y findings con horas, tiempos y orden de workers. Impacta la portabilidad y la atribución de diferencias. Propuesta futura: capturar árbol y hashes de contenido por ruta en el submit, separar telemetría y bytes originales de una vista semántica versionada (exit, estado y hallazgos normalizados); comparar esa vista sin sustituir ni sobrescribir la evidencia original. P1-07, P2-06 y P3-03 continúan abiertos. P3-02 queda delimitado por las mediciones de 2.5.

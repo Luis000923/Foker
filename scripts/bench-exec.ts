@@ -21,7 +21,7 @@
  * Uso: node scripts/bench-exec.ts [--rss archivo]  (con --rss mide la RSS máxima en streaming)
  */
 import { spawnSync } from 'node:child_process';
-import { createReadStream, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createReadStream, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -240,6 +240,7 @@ const t0 = performance.now();
 const rssBase = rss('-');
 const rssBig = rss(bigFile);
 const bigMs = performance.now() - t0;
+rmSync(bigFile, { force: true });
 const largest = [...rows].sort((a, b) => b.bytes.raw - a.bytes.raw)[0];
 const rssLargest = largest ? rss(join(corpus, `${largest.name}.log`)) : 0;
 
