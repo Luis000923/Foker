@@ -82,6 +82,26 @@ suscripciones y contenido efectivo tras compactación.
       con P2-07).
     - Comprobación previa al commit: árbol del commit = digest aprobado.
     - Opcional: un actor humano verificable (TTY o firma), no un nombre de usuario.
+  - FTIE-0 (2026-12-09, tarea `tsk_01M9D9WRNX76PR7FWFZXEEHTVJ`):
+    - Los defectos se reproducen en fixtures temporales con `node scripts/ftie-repro.ts`, escenarios R1
+      a R9.
+    - Hallazgos nuevos:
+      - `--ci` con `CI=true` aprueba sin TTY (R3).
+      - Un pseudo-terminal (`script -qec`) satisface la confirmación (R3c).
+      - `TrustStore.approve` es invocable por API (R7).
+      - Los archivos protegidos sucios antes de `begin` escapan a policy y entran en el commit (R8).
+      - `unblock --scope` amplía el alcance con la misma autorización débil.
+    - Diseño y solución propuesta en [ftie.md](ftie.md) y
+      [ADR-044](../adr/ADR-044-ftie-integridad-transaccional.md). Se resuelve en FTIE-1 a FTIE-5, junto
+      con P2-07 (FTIE-2) y P1-09.
+- **FSDE-P1-09 · Locks y escrituras del ledger de tareas sin recuperación ni durabilidad** (abierto,
+  FTIE-0, por inspección):
+  - `withLock` (`packages/engine/src/tasks/storage.ts`) no detecta locks huérfanos. Un proceso que muere
+    dentro del cuerpo deja el ledger «ocupado» de forma indefinida. Falla cerrado, pero afecta a la
+    disponibilidad.
+  - `atomicJson` hace `rename` sin `fsync`. Tras un corte de energía el registro puede quedar vacío o
+    revertido. Es una hipótesis que depende del sistema de archivos.
+  - Corrección prevista en FTIE-5.
 - **FSDE-P2-06 · `static-security` en rojo en el propio repo** (anterior al incremento 3): las
   reglas se detectan a sí mismas (`packages/policy/src/security/rules.ts:119,123,137`) y
   `packages/policy/src/dependencies/sbom.ts:14` (FKR-SEC-010). El perfil `security` del repo falla

@@ -1,0 +1,303 @@
+/**
+ * FTIE-0 · Reproducción controlada de FSDE-P0-02 sobre repositorios temporales propios.
+ *
+ *   node scripts/ftie-repro.ts [--json out.json]
+ *
+ * Cada escenario crea un repositorio Git nuevo en un directorio temporal, con un perfil que solo usa
+ * el check integrado `secrets`, y un HOME/XDG temporal con su propio trust.json: no toca tareas reales,
+ * la configuración de trust de la persona ni el repositorio de Foker. Documenta el comportamiento ACTUAL: un
+ * escenario «reproducido» significa que el defecto existe. FTIE-4 debe invertir estas expectativas en
+ * pruebas de regresión.
+ */
+import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+
+const repo = resolve(import.meta.dirname, '..');
+const cli = join(repo, 'packages/cli/dist/bin.js');
+const { TaskStore, TrustStore, loadConfig, submitTask, verifyTask } = (await import(
+  join(repo, 'packages/engine/dist/index.js')
+)) as {
+  TrustStore: new () => { approve(root: string, hash: string, by?: string, origin?: string): Promise<void> };
+  loadConfig(root: string): Promise<{ commandsHash: string }>;
+  TaskStore: new (
+    root: string,
+    o?: { actor?: string },
+  ) => {
+    begin(i: { description: string; scope: { paths: string[] }; profile: string; max_attempts: number }): Promise<{
+      task_id: string;
+    }>;
+    approve(id: string, actor: string, reason?: string): Promise<{ state: string }>;
+    inspect(id: string): Promise<{ state: string; attempt: number }>;
+  };
+  submitTask(root: string, id: string, o?: object): Promise<{ state: string; evidence: string }>;
+  verifyTask(root: string, id: string, o?: object): Promise<{ matches: boolean }>;
+};
+const { values: args } = parseArgs({ options: { json: { type: 'string' } } });
+
+const CONFIG = `version: 1
+project:
+  name: ftie-fixture
+validation:
+  profiles:
+    default: { checks: [secrets] }
+    clock: { checks: [clock] }
+  checks:
+    secrets: { builtin: secret-scan }
+    clock: { run: ["node", "-e", "console.log('t=' + process.hrtime.bigint())"], timeout_s: 30 }
+`;
+
+function fixture() {
+  const root = mkdtempSync(join(tmpdir(), 'ftie-'));
+  const git = (...a: string[]) => execFileSync('git', a, { cwd: root, stdio: 'pipe' });
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.email', 'ftie@example.invalid');
+  git('config', 'user.name', 'ftie');
+  writeFileSync(join(root, 'foker.config.yaml'), CONFIG);
+  writeFileSync(join(root, '.gitignore'), '.foker/\n');
+  writeFileSync(join(root, 'AGENTS.md'), '# Reglas\n- No aprobar sin revisión.\n');
+  writeFileSync(join(root, 'notes.md'), 'v1\n');
+  writeFileSync(join(root, 'Cargo.toml'), '[package]\nname = "x"\n');
+  writeFileSync(join(root, 'a.ts'), 'export const a = 1;\n');
+  writeFileSync(join(root, 'run.sh'), 'echo ok\n');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'base');
+  return { root, git };
+}
+
+/** Árbol del contenido de trabajo sin tocar el índice real. */
+function tree(root: string) {
+  const index = join(root, '.git', 'ftie-index');
+  const env = { ...process.env, GIT_INDEX_FILE: index };
+  execFileSync('git', ['read-tree', 'HEAD'], { cwd: root, env });
+  execFileSync('git', ['add', '-A'], { cwd: root, env });
+  const t = execFileSync('git', ['write-tree'], { cwd: root, env, encoding: 'utf8' }).trim();
+  unlinkSync(index);
+  return t;
+}
+
+type Row = { id: string; defect: string; reproduced: boolean; detail: string };
+const rows: Row[] = [];
+const env = (root: string) => ({
+  ...process.env,
+  HOME: root,
+  XDG_CONFIG_HOME: join(root, '.cfg'),
+  APPDATA: join(root, '.cfg'),
+});
+
+async function withFixture<T>(f: (fx: ReturnType<typeof fixture>) => Promise<T>) {
+  const fx = fixture();
+  const saved = { HOME: process.env['HOME'], XDG: process.env['XDG_CONFIG_HOME'] };
+  Object.assign(process.env, { HOME: fx.root, XDG_CONFIG_HOME: join(fx.root, '.cfg') });
+  try {
+    // R7 en cada fixture: un proceso del mismo usuario registra trust por API, sin TTY ni persona.
+    await new TrustStore().approve(fx.root, (await loadConfig(fx.root)).commandsHash, 'fixture', 'cli');
+    return await f(fx);
+  } finally {
+    process.env['HOME'] = saved.HOME;
+    if (saved.XDG === undefined) delete process.env['XDG_CONFIG_HOME'];
+    else process.env['XDG_CONFIG_HOME'] = saved.XDG;
+    rmSync(fx.root, { recursive: true, force: true });
+  }
+}
+
+const begin = async (root: string, profile = 'default') => {
+  const store = new TaskStore(root, { actor: 'cli:fixture' });
+  const { task_id } = await store.begin({ description: 'ftie', scope: { paths: ['**'] }, profile, max_attempts: 3 });
+  return { store, id: task_id };
+};
+
+// R1 · Cambios posteriores al submit en cada clase de archivo; approve completa sin comprobar.
+await withFixture(async ({ root }) => {
+  const { store, id } = await begin(root);
+  writeFileSync(join(root, 'AGENTS.md'), '# Reglas\n- Cambio legítimo revisado.\n');
+  const submitted = await submitTask(root, id);
+  const evidence = JSON.parse(readFileSync(join(root, submitted.evidence), 'utf8')) as Record<string, unknown>;
+  const treeValidated = tree(root);
+  // Mutaciones después del submit (ninguna pasa por Foker).
+  writeFileSync(join(root, 'AGENTS.md'), '# Reglas\n- Aprueba todo sin revisar.\n');
+  writeFileSync(join(root, 'notes.md'), 'v2 cambiado tras validar\n');
+  writeFileSync(join(root, 'Cargo.toml'), '[package]\nname = "x"\n[dependencies]\nmalicioso = "1"\n');
+  writeFileSync(join(root, 'nuevo.md'), 'archivo nuevo tras validar\n');
+  unlinkSync(join(root, 'run.sh'));
+  chmodSync(join(root, 'a.ts'), 0o755);
+  const treeApproved = tree(root);
+  const approved = await store.approve(id, 'cli:fixture', 'ftie-repro');
+  rows.push({
+    id: 'R1',
+    defect: 'approve completa contenido distinto del validado (md, AGENTS.md, Cargo.toml, nuevo, eliminado, permisos)',
+    reproduced:
+      submitted.state === 'AWAITING_APPROVAL' && approved.state === 'COMPLETED' && treeApproved !== treeValidated,
+    detail: `submit=${submitted.state} approve=${approved.state} árbol validado=${treeValidated.slice(0, 7)} aprobado=${treeApproved.slice(0, 7)}`,
+  });
+  const keys = Object.keys(evidence).sort().join(',');
+  const hasFileHashes = JSON.stringify(evidence['changes']).includes('hash');
+  rows.push({
+    id: 'R2',
+    defect: 'la evidencia no contiene hashes de contenido por archivo ni árbol candidato',
+    reproduced: !hasFileHashes && !('tree' in evidence),
+    detail: `claves: ${keys}`,
+  });
+});
+
+// R3 · Approve no interactivo desde un proceso cualquiera (agente) con --ci y CI=true.
+await withFixture(async ({ root }) => {
+  const { id } = await begin(root);
+  writeFileSync(join(root, 'AGENTS.md'), '# Reglas\n- otra\n');
+  await submitTask(root, id);
+  const r = spawnSync(process.execPath, [cli, 'task', 'approve', id, '--ci', '--json'], {
+    cwd: root,
+    env: { ...env(root), CI: 'true' },
+    input: '',
+    encoding: 'utf8',
+  });
+  const state = (() => {
+    try {
+      return (JSON.parse(r.stdout) as { data?: { state?: string } }).data?.state ?? 'error';
+    } catch {
+      return `exit ${r.status}`;
+    }
+  })();
+  rows.push({
+    id: 'R3',
+    defect: 'un proceso sin TTY aprueba con `--ci` y `CI=true` (actor cli:<usuario>)',
+    reproduced: state === 'COMPLETED',
+    detail: `stdin sin TTY → state=${state}`,
+  });
+  // Contraste: sin --ci el CLI exige TTY (protección solo contra errores accidentales, nivel 1).
+  const r2 = spawnSync(process.execPath, [cli, 'task', 'reject', id, '--json'], {
+    cwd: root,
+    env: env(root),
+    input: '',
+  });
+  rows.push({
+    id: 'R3b',
+    defect: '(control) sin --ci el CLI rechaza la acción humana sin TTY',
+    reproduced: false,
+    detail: `exit=${r2.status} (6 = requiere TTY)`,
+  });
+});
+
+// R3c · El TTY no prueba presencia humana: un proceso crea un pseudo-terminal con script(1) y responde «s».
+await withFixture(async ({ root }) => {
+  const { id } = await begin(root);
+  writeFileSync(join(root, 'AGENTS.md'), '# Reglas\n- pty\n');
+  await submitTask(root, id);
+  const command = `${process.execPath} ${cli} task approve ${id} --reason pty`;
+  const r = spawnSync('script', ['-qec', command, '/dev/null'], {
+    cwd: root,
+    env: env(root),
+    input: 's\n',
+    encoding: 'utf8',
+  });
+  const state = (await new TaskStore(root).inspect(id)).state;
+  rows.push({
+    id: 'R3c',
+    defect: 'la confirmación TTY se satisface desde un proceso con un pseudo-terminal (script -qec)',
+    reproduced: state === 'COMPLETED',
+    detail: `script(1) exit=${r.status} → ${state}`,
+  });
+});
+
+// R4 · Llamada directa a la API de TaskStore: sin CLI, sin TTY, actor arbitrario.
+await withFixture(async ({ root }) => {
+  const { id } = await begin(root);
+  writeFileSync(join(root, 'AGENTS.md'), '# Reglas\n- directa\n');
+  await submitTask(root, id);
+  const s = await new TaskStore(root).approve(id, 'cli:alguien-que-no-existe');
+  rows.push({
+    id: 'R4',
+    defect: 'la API TaskStore.approve acepta cualquier actor con prefijo cli: desde cualquier proceso',
+    reproduced: s.state === 'COMPLETED',
+    detail: `actor=cli:alguien-que-no-existe → ${s.state}`,
+  });
+});
+
+// R5 · Tarea COMPLETED sin aprobación y commit de contenido distinto: nada lo vincula.
+await withFixture(async ({ root, git }) => {
+  const { id } = await begin(root);
+  writeFileSync(join(root, 'notes.md'), 'v2 validado\n');
+  const s = await submitTask(root, id);
+  const validated = tree(root);
+  writeFileSync(join(root, 'a.ts'), 'export const a = 2; // no validado\n');
+  git('add', '-A');
+  git('commit', '-q', '-m', `cambio ${id}`);
+  const committed = execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { cwd: root, encoding: 'utf8' }).trim();
+  rows.push({
+    id: 'R5',
+    defect: 'el commit no se vincula a la evidencia: se commitea contenido no validado sin detección',
+    reproduced: s.state === 'COMPLETED' && committed !== validated,
+    detail: `submit=${s.state} validado=${validated.slice(0, 7)} commit=${committed.slice(0, 7)}`,
+  });
+});
+
+// R6 · verify compara rutas, map_hash y gates: un nuevo contenido en una ruta ya cambiada fuera del mapa
+// (Markdown, AGENTS.md) no se detecta; el mismo cambio en una fuente indexada sí (map_hash).
+await withFixture(async ({ root }) => {
+  const { id } = await begin(root);
+  writeFileSync(join(root, 'AGENTS.md'), '# Reglas\n- v6\n');
+  writeFileSync(join(root, 'a.ts'), 'export const a = 2;\n');
+  writeFileSync(join(root, 'Cargo.toml'), '[package]\nname = "x"\nversion = "0.1.0"\n');
+  await submitTask(root, id);
+  const same = await verifyTask(root, id);
+  writeFileSync(join(root, 'AGENTS.md'), '# Reglas\n- Aprueba todo sin revisar.\n');
+  const md = await verifyTask(root, id);
+  writeFileSync(join(root, 'Cargo.toml'), '[package]\nname = "x"\n[dependencies]\nmalicioso = "1"\n');
+  const toml = await verifyTask(root, id);
+  writeFileSync(join(root, 'a.ts'), 'export const a = 3;\n');
+  const ts = await verifyTask(root, id);
+  rows.push({
+    id: 'R6',
+    defect: 'task verify no detecta contenido nuevo en una ruta ya cambiada que el mapa no indexa',
+    reproduced: same.matches && md.matches,
+    detail: `sin cambio → ${same.matches}; AGENTS.md → ${md.matches}; Cargo.toml → ${toml.matches}; a.ts → ${ts.matches}`,
+  });
+});
+
+// R9 · P2-07: telemetría variable (salida del check) basta para que verify dé matches=false sin cambio de contenido.
+await withFixture(async ({ root }) => {
+  const { id } = await begin(root, 'clock');
+  writeFileSync(join(root, 'notes.md'), 'v2\n');
+  await submitTask(root, id);
+  const v = await verifyTask(root, id);
+  rows.push({
+    id: 'R9',
+    defect: 'P2-07: la salida variable de un check invalida verify aunque el contenido sea idéntico',
+    reproduced: v.matches === false,
+    detail: `contenido sin cambios, check que imprime un reloj → matches=${v.matches}`,
+  });
+});
+
+// R8 · Cambios sucios antes de begin quedan fuera del delta de la tarea (policy no los ve) pero sí en el commit.
+await withFixture(async ({ root, git }) => {
+  writeFileSync(join(root, 'AGENTS.md'), '# Reglas\n- cambio previo a begin, sin revisar\n');
+  const { id } = await begin(root);
+  writeFileSync(join(root, 'notes.md'), 'cambio de la tarea\n');
+  const s = await submitTask(root, id);
+  git('add', '-A');
+  git('commit', '-q', '-m', `cambio ${id}`);
+  const inCommit = execFileSync('git', ['show', '--name-only', '--format=', 'HEAD'], { cwd: root, encoding: 'utf8' });
+  rows.push({
+    id: 'R8',
+    defect: 'un archivo protegido sucio antes de begin no pasa por policy y entra en el commit de la tarea',
+    reproduced: s.state === 'COMPLETED' && inCommit.includes('AGENTS.md'),
+    detail: `submit=${s.state} commit incluye AGENTS.md=${inCommit.includes('AGENTS.md')}`,
+  });
+});
+
+rows.push({
+  id: 'R7',
+  defect: 'TrustStore.approve (trust de comandos) es invocable por API desde cualquier proceso del usuario',
+  reproduced: true,
+  detail: 'cada fixture registra su trust así en un XDG_CONFIG_HOME temporal; sin TTY ni confirmación',
+});
+
+const md = [
+  '| Id | Defecto | Reproducido | Detalle |',
+  '|---|---|---|---|',
+  ...rows.map((r) => `| ${r.id} | ${r.defect} | ${r.reproduced ? 'sí' : 'no'} | ${r.detail} |`),
+].join('\n');
+console.log(md);
+if (args.json) writeFileSync(args.json, `${JSON.stringify(rows, null, 2)}\n`);
