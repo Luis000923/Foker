@@ -36,7 +36,11 @@ afterEach(() => {
 });
 
 function git(cwd: string, ...args: string[]) {
-  return execFileSync('git', ['-c', 'protocol.file.allow=always', ...args], { cwd, encoding: 'utf8' }).trim();
+  return execFileSync(
+    'git',
+    ['-c', 'protocol.file.allow=always', '-c', 'user.email=ftie@example.invalid', '-c', 'user.name=ftie', ...args],
+    { cwd, encoding: 'utf8' },
+  ).trim();
 }
 
 function repo(files: Record<string, string> = {}) {
