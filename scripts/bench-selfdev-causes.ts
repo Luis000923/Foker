@@ -203,7 +203,11 @@ for (const line of log) {
     if (!inMap.has(g)) {
       miss = {
         file: g,
-        cause: lang(g) === 'rust' ? 'lenguaje_no_indexado' : 'fuera_del_mapa',
+        // Desde 6.1A el mapa indexa Rust: solo es «no indexado» si el mapa no tiene ningún .rs.
+        cause:
+          lang(g) === 'rust' && ![...inMap].some((id) => id.endsWith('.rs'))
+            ? 'lenguaje_no_indexado'
+            : 'fuera_del_mapa',
         query_signal: signal,
         class: cls,
       };

@@ -283,7 +283,7 @@ foker_task_submit_output?: FokerTaskSubmitOutput
  */
 export interface ProjectMap {
 $schema?: string
-schema_version: 1
+schema_version: 2
 foker_version: Semver
 generator: {
 engine: Semver
@@ -341,7 +341,7 @@ version?: (string | null)
 export interface MapFile {
 id: FileId
 package: (PackageId | null)
-language: ("typescript" | "tsx" | "javascript" | "jsx")
+language: ("typescript" | "tsx" | "javascript" | "jsx" | "rust")
 kind: ("source" | "test" | "declaration" | "config" | "generated")
 hash: Hash
 size_bytes: number
@@ -362,7 +362,7 @@ exports: SymbolId[]
 export interface MapSymbol {
 id: SymbolId
 name: string
-kind: ("function" | "class" | "method" | "property" | "interface" | "type_alias" | "enum" | "variable" | "namespace")
+kind: ("function" | "class" | "method" | "property" | "interface" | "type_alias" | "enum" | "variable" | "namespace" | "struct" | "trait" | "macro")
 /**
  * Heurísticas no normativas.
  */

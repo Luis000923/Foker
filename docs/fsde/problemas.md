@@ -47,12 +47,41 @@ suscripciones y contenido efectivo tras compactación.
 ## Pendientes registrados en la Fase 2
 
 - Seguimiento 2.6 de P1-07: [auditoría y causas](retrieval.md) · [v3](../benchmarks/retrieval-v3.md). Causas medidas en las 103 omisiones de v1: Rust sin indexar 38, sin término común con la consulta 35, tests sin relación código → test 24 (21 con su archivo ya en el pack), presupuesto 3. Con tests asociados en L0, v1 pasa de 0,325 a 0,355 (TS/JS 0,411 → 0,463); L1+ sin cambio. Frontera sin Rust ni historial: 0,748 TS/JS. Sigue abierto: indexar Rust y reducir el sesgo de concentradores.
+- Seguimiento 6.1A de P1-07: [indexación Rust](rust-index.md) · [resultados](../benchmarks/retrieval-v61.md). v1: global 0,355 → 0,482, TS/JS 0,463 → 0,473, Rust 0 → 0,446, L1+ 0,301 → 0,428, tokens +10,4 %. Regresión TS/JS a 1k/4k/16k y en `eval` a 8k (0,518 → 0,500) por competencia entre lenguajes: pendiente en 6.1C. Frontera global 0,786. P1-07 sigue abierto. P3-03 sin cambios.
 - **FSDE-P1-07 · Recall bajo del pack** (abierto, sin tocar en el incremento 3): `bench:selfdev` da
   recall global 0,32 y TS 0,41 (Rust 0,00, sin indexar). Falta separar cuatro causas posibles:
   limitaciones del benchmark (asunto del commit como consulta, oro = todos los archivos tocados),
   ranking, indexación incompleta (Rust y docs) o presupuesto de recuperación insuficiente. Primer
   paso: medir el recall con presupuestos de 2k, 4k y 8k y por tipo de archivo del oro antes de
   cambiar el algoritmo.
+- **FSDE-P0-02 · Integridad incompleta de la evidencia de validación** (antes FSDE-P1-08; abierto, 6.1A;
+  independiente de P2-07). **P0 provisional** por decisión de la persona responsable (2026-12-09), por una
+  vía de bypass confirmada en el código. Es la siguiente prioridad, antes de 6.1B y 6.1C:
+  - La evidencia del submit (`.foker/runs/ID/N/evidence.json`) guarda la lista de rutas cambiadas y
+    `map_hash`. No guarda hashes de los archivos fuera del mapa (Markdown, JSON, TOML, lockfiles,
+    `AGENTS.md`).
+  - `TaskStore.human()` (`packages/engine/src/tasks/index.ts`) pasa de `AWAITING_APPROVAL` a
+    `COMPLETED` sin volver a leer el árbol ni compararlo con la evidencia.
+  - Por tanto, un cambio posterior al submit puede aprobarse sin detección, en cualquier archivo, también
+    en fuentes del mapa. `task verify` lo detectaría solo si alguien lo ejecuta, y su `matches` mezcla
+    contenido con telemetría (P2-07).
+  - El actor humano es `cli:${username}` (`packages/cli/src/commands/tasks.ts`): cualquier proceso del
+    usuario, incluido un agente, puede ejecutar `task approve`.
+  - El commit tampoco se vincula a la evidencia.
+  - Detectado en 6.1A (tarea `tsk_01M9D70MWKNHNVGMKQN5QZ0HKP`, intento 1). Hubo ediciones posteriores al
+    submit en 3 archivos sin hash, restauradas después; no se pudo demostrar su igualdad byte a byte. La
+    persona rechazó ese intento.
+  - Solución futura, sin implementar:
+    - Digest del árbol candidato, `git write-tree` con índice temporal.
+    - Manifiesto completo ruta → SHA-256 o blake3, con estado (añadido, modificado o eliminado), dentro
+      de una evidencia inmutable por intento y encadenada en el ledger.
+    - Aprobación que firma el digest: `task approve ID --digest …`, rechazada si el árbol actual no
+      coincide.
+    - Invalidación automática de la aprobación si cambia el contenido.
+    - Vista de evidencia estable separada de la telemetría (duraciones, colas, marcas de tiempo; enlaza
+      con P2-07).
+    - Comprobación previa al commit: árbol del commit = digest aprobado.
+    - Opcional: un actor humano verificable (TTY o firma), no un nombre de usuario.
 - **FSDE-P2-06 · `static-security` en rojo en el propio repo** (anterior al incremento 3): las
   reglas se detectan a sí mismas (`packages/policy/src/security/rules.ts:119,123,137`) y
   `packages/policy/src/dependencies/sbom.ts:14` (FKR-SEC-010). El perfil `security` del repo falla

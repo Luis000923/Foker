@@ -23,9 +23,10 @@ use crate::parse::{
 };
 use crate::project::{Workspace, load_workspace};
 use crate::resolve::{Outcome, ResolverSet};
+use crate::rust::RustResolver;
 
 /// Versión del extractor: forma parte de la clave de caché de parseo.
-pub const EXTRACTOR_VERSION: u32 = 1;
+pub const EXTRACTOR_VERSION: u32 = 2;
 
 /// Resultado de parseo reutilizable mientras no cambie el contenido.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -449,9 +450,30 @@ pub fn build(
 
     // Resolución en paralelo por archivo.
     let resolver = ResolverSet::new(&root_real, &discovery, &workspace, config)?;
+    let source_ids: BTreeSet<String> = discovery.sources.iter().map(|c| c.id.clone()).collect();
+    let rust = RustResolver::new(&source_ids, &discovery.manifests, &parsed);
     let resolved: Vec<Vec<((String, String), Outcome)>> = parsed
         .par_iter()
         .map(|(id, file)| {
+            if Language::from_id(id) == Some(Language::Rust) {
+                // Un mismo especificador puede venir de un `use` y de una ruta calificada: manda
+                // el `use` (estricto, con diagnóstico si no resuelve).
+                let mut specifiers: BTreeMap<&str, ImportKind> = BTreeMap::new();
+                for import in &file.imports {
+                    specifiers
+                        .entry(import.specifier.as_str())
+                        .and_modify(|k| {
+                            if *k == ImportKind::Dynamic {
+                                *k = import.kind;
+                            }
+                        })
+                        .or_insert(import.kind);
+                }
+                return specifiers
+                    .into_iter()
+                    .map(|(s, kind)| ((id.clone(), s.to_owned()), rust.resolve(id, s, kind)))
+                    .collect();
+            }
             let specifiers: BTreeSet<&str> =
                 file.imports.iter().map(|i| i.specifier.as_str()).collect();
             specifiers

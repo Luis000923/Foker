@@ -27,6 +27,8 @@ pub enum Language {
     JavaScript,
     /// `.jsx`.
     Jsx,
+    /// `.rs`.
+    Rust,
 }
 
 impl Language {
@@ -38,6 +40,7 @@ impl Language {
             "tsx" => Some(Language::Tsx),
             "js" | "mjs" | "cjs" => Some(Language::JavaScript),
             "jsx" => Some(Language::Jsx),
+            "rs" => Some(Language::Rust),
             _ => None,
         }
     }
@@ -49,6 +52,7 @@ impl Language {
             Language::Tsx => "tsx",
             Language::JavaScript => "javascript",
             Language::Jsx => "jsx",
+            Language::Rust => "rust",
         }
     }
 }
@@ -126,6 +130,7 @@ impl DiscoveryError {
 fn is_manifest(id: &str) -> bool {
     let name = id.rsplit('/').next().unwrap_or(id);
     name == "package.json"
+        || name == "Cargo.toml"
         || name == "pnpm-workspace.yaml"
         || ((name.starts_with("tsconfig") || name.starts_with("jsconfig"))
             && name.ends_with(".json"))
