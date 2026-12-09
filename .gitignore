@@ -9,6 +9,7 @@ lcov.info
 
 # Estado local de Foker
 .foker/
+/.claude/worktrees/
 
 # Sistema
 .DS_Store
