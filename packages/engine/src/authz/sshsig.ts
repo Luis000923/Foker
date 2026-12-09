@@ -143,13 +143,34 @@ export interface SshRun {
 
 /** Entorno mínimo: sin agente SSH, sin variables del usuario que alteren `ssh-keygen`. */
 /** Variables que Windows necesita para arrancar procesos (sin ellas OpenSSH for Windows no funciona). */
-const WINDOWS_ENV = ['SystemRoot', 'SYSTEMROOT', 'windir', 'SystemDrive', 'ComSpec', 'PATHEXT', 'TEMP', 'TMP'];
+const WINDOWS_ENV = [
+  'SystemRoot',
+  'SYSTEMROOT',
+  'windir',
+  'SystemDrive',
+  'ComSpec',
+  'PATHEXT',
+  'TEMP',
+  'TMP',
+  'ProgramData',
+  'ProgramFiles',
+  'ProgramFiles(x86)',
+  'ProgramW6432',
+  'CommonProgramFiles',
+  'ALLUSERSPROFILE',
+  'OS',
+  'PROCESSOR_ARCHITECTURE',
+  'NUMBER_OF_PROCESSORS',
+  'USERNAME',
+  'COMPUTERNAME',
+];
 
 function minimalEnv(extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { PATH: process.env['PATH'] ?? '/usr/bin:/bin', LC_ALL: 'C', HOME: tmpdir() };
   if (process.platform === 'win32') {
     for (const name of WINDOWS_ENV) if (process.env[name] !== undefined) env[name] = process.env[name];
     env['USERPROFILE'] = tmpdir();
+    env['Path'] = env['PATH'] ?? '';
   }
   return { ...env, ...extra };
 }

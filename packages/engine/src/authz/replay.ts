@@ -89,8 +89,12 @@ export async function consume<T>(
 ): Promise<T> {
   const digest = challengeDigest(challenge);
   if (await readMarker(commonDir, digest)) throw new AuthorizationError('replay', 'Desafío ya consumido o invalidado');
-  if (!(await isPending(commonDir, challenge)))
+  if (!(await isPending(commonDir, challenge))) {
+    // Otro proceso pudo consumirlo y retirar el pendiente entre las dos comprobaciones: eso es un replay.
+    if (await readMarker(commonDir, digest))
+      throw new AuthorizationError('replay', 'Desafío ya consumido o invalidado');
     throw new AuthorizationError('challenge_not_issued', 'Desafío no emitido por este repositorio o ya retirado');
+  }
   const base: ConsumedMarker = {
     schema: CONSUMED_SCHEMA,
     status: 'consuming',

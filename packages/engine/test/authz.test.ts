@@ -172,7 +172,7 @@ describe('SSHSIG provider', () => {
   it('OpenSSH del sistema admite -Y verify', async () => {
     const caps = await sshCapabilities();
     if (!caps.supported) {
-      const probe = spawnSync('ssh', ['-V'], { encoding: 'utf8' });
+      const probe = spawnSync('ssh', ['-V'], { encoding: 'utf8', env: { PATH: process.env['PATH'], LC_ALL: 'C' } });
       const keygen = spawnSync('ssh-keygen', ['-Y', 'find-principals'], { encoding: 'utf8' });
       throw new Error(
         `OpenSSH no soportado: caps=${JSON.stringify(caps)} ssh-V=${JSON.stringify([probe.status, probe.stdout, probe.stderr, String(probe.error)])} keygen=${JSON.stringify([keygen.status, keygen.stderr?.slice(0, 200), String(keygen.error)])}`,
