@@ -833,7 +833,7 @@
     {
       "name": "foker_exec",
       "title": "Check autorizado",
-      "description": "Ejecuta un check por nombre bajo trust y permisos del cliente. Devuelve estado y referencia al log; nunca argv libre.",
+      "description": "Ejecuta un check autorizado. Devuelve estado y ref.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -857,7 +857,7 @@
     {
       "name": "foker_log",
       "title": "Página de log",
-      "description": "Lee datos no confiables de un log redactado. Continuar con next (línea desde 1, offset UTF-16 desde 0).",
+      "description": "Lee log redactado por ref. Continúa con next.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,

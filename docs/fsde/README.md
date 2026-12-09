@@ -1,6 +1,6 @@
 # FSDE · Índice y checkpoint
 
-**Estado:** Fase 2, incremento 4: integración explícita de agentes. [Matriz y uso](../integrations/execution.md) · [mediciones](../benchmarks/integration.md). Incrementos 1–3: P0-01, P1-03, P1-05 y `foker exec` en [exec.md](exec.md). Decisión marco: [ADR-043](../adr/ADR-043-foker-self-development-engine.md).
+**Estado:** Fase 2, incremento 5: [presupuesto MCP y transporte](../benchmarks/response-budget.md). Incremento 4: integración explícita de agentes. [Matriz y uso](../integrations/execution.md) · [mediciones](../benchmarks/integration.md). Incrementos 1–3: P0-01, P1-03, P1-05 y `foker exec` en [exec.md](exec.md). Decisión marco: [ADR-043](../adr/ADR-043-foker-self-development-engine.md).
 Lee solo este archivo para reanudar; abre los demás cuando la tarea lo pida.
 
 | Documento | Contiene | Abrir cuando |
@@ -49,17 +49,8 @@ python3 scripts/fsde-sessions.py --summary /tmp/ab.jsonl
 
 ## Próxima acción
 
-1. Checkpoint 2.4: base `1d1bdb0`, tarea `tsk_01M9CE6BBNEG7MM4SV1VVQTD1S`, perfil `default`;
-   consultar `task status` para el resultado del submit. La tarea inicial sin diff se canceló
-   con autorización humana para incluir `docs/cli.md`. Código: `integrations/src/execution`,
-   CLI `commands/agent*`, `engine/src/exec`, `mcp/src/execution`, contrato `mcp-tools.json`.
-   Reproducir con `pnpm build`, `node scripts/bench-integration.ts` y el smoke de clientes
-   `node packages/cli/test/hosts.smoke.mjs`. No hay interceptores nativos.
-2. Pendientes: P1-07 (recall 0,32/0,41), P2-06 (`static-security`, `LOG-0017`), P3-03
-   (parser genérico), P3-02 parcial. Validar adopción y coste por tarea con usuarios; no inferir
-   ahorro total a partir de salidas. No se comenzó otro incremento.
-3. Para validar: `node packages/cli/dist/bin.js exec <check>`; si algo falta, `foker log LOG-NNNN --grep X`.
-4. Pendiente de la persona: integrar la rama en `main` (no se fusiona automáticamente).
+1. Checkpoint 2.5: tarea `tsk_01M9CGG7XH8HWB5Q0YDF908FGB`, perfil `default`, base `00b613e`. Recuperar resultado con `task status ID --json`, evidencia en `.foker/runs/ID/1/evidence.json`. Para obtener commit y árbol desde un clon, usar `git log -1 --format='%H %T' --fixed-strings --grep=tsk_01M9CGG7XH8HWB5Q0YDF908FGB`. El recibo local posterior al commit está en `.foker/runs/fsde-2.5-recovery.md`. Código y pruebas bajo mcp, engine/exec, integrations y cli. Reproducir con `pnpm build && node scripts/bench-integration.ts`. [Resultados](../benchmarks/response-budget.md) · [contrato](../integrations/execution.md) · [defectos](problemas.md).
+2. Siguiente acción: contrastar previsiones de coste con uso medido por tarea en clientes autorizados. Pendientes P1-07, P2-06, P2-07, P3-03 y el coste fijo de las salidas pequeñas. La integración de la rama en main queda a criterio de la persona responsable.
 
 Control del cierre anterior: la evidencia `tsk_01M9CCHD4VEMZQ8JMGWVD0Z5Z0/1` no enumera
 `bench/exec-corpus/.gitattributes`; enumerar `exec.md` tampoco prueba sus últimos bytes.

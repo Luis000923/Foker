@@ -62,6 +62,32 @@ export interface RouteContext {
   published: readonly string[];
 }
 
+// Los importes incluyen solicitudes, respuestas y lecturas adicionales esperadas.
+// El adaptador omite el coste de cualquier transporte que no pueda autorizar.
+function cheapestRoute(input: unknown, published: boolean): string {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return 'native';
+  const c = input as Record<string, unknown>;
+  const keys = ['native', 'cli', 'mcp', 'operations', 'setup'];
+  if (
+    Object.entries(c).some(
+      ([key, value]) =>
+        !keys.includes(key) ||
+        typeof value !== 'number' ||
+        !Number.isSafeInteger(value) ||
+        value < 0 ||
+        value > 1_000_000_000,
+    )
+  )
+    return 'native';
+  const n = c['operations'];
+  if (typeof n !== 'number' || n < 1 || typeof c['native'] !== 'number') return 'native';
+  const cli = typeof c['cli'] === 'number' ? c['cli'] : Infinity;
+  const mcp =
+    published && typeof c['mcp'] === 'number' && typeof c['setup'] === 'number' ? c['mcp'] + c['setup'] / n : Infinity;
+  if (c['native'] <= Math.min(cli, mcp)) return 'native';
+  return cli <= mcp ? 'exec' : 'mcp';
+}
+
 /** Recomendación, nunca ejecución. Solo un adaptador que conoce AMBOS permisos y el contrato
  * efectivo de spawn puede presentar un argv. Texto de shell (incluso aparentemente simple) no lo es. */
 export function executionRoute(ctx: RouteContext, request: unknown): { route: string; check?: string } {
@@ -69,12 +95,32 @@ export function executionRoute(ctx: RouteContext, request: unknown): { route: st
   const r = request as Record<string, unknown>;
   if (r['original'] === 'deny') return { route: 'reject' };
   if (r['original'] === 'ask') return { route: 'authorize' };
+  // Recuperar un resultado solicitado explícitamente nunca vuelve a ejecutar el check.
+  if (r['intent'] === 'read-result') {
+    if (
+      r['original'] !== 'allow' ||
+      r['adapter'] === 'deny' ||
+      r['hash'] !== ctx.hash ||
+      Object.keys(r).some(
+        (key) => !['intent', 'original', 'adapter', 'hash', 'ref', 'available', 'connected', 'check'].includes(key),
+      ) ||
+      typeof r['ref'] !== 'string' ||
+      !/^LOG-[0-9]{4,9}$/.test(r['ref']) ||
+      typeof r['check'] !== 'string' ||
+      !ctx.published.includes(r['check'])
+    )
+      return { route: 'native' };
+    if (!ctx.trusted || r['adapter'] !== 'allow') return { route: 'authorize' };
+    if (r['connected'] !== true) return { route: 'native' };
+    if (r['available'] === true) return { route: 'existing' };
+    return { route: 'page' };
+  }
   if (
     r['original'] !== 'allow' ||
     r['contract'] !== 'foker-spawn/v1' ||
     r['hash'] !== ctx.hash ||
     Object.keys(r).some(
-      (k) => !['original', 'adapter', 'contract', 'hash', 'argv', 'cwd', 'timeout_s', 'transport'].includes(k),
+      (k) => !['original', 'adapter', 'contract', 'hash', 'argv', 'cwd', 'timeout_s', 'transport', 'costs'].includes(k),
     )
   )
     return { route: 'native' };
@@ -100,11 +146,15 @@ export function executionRoute(ctx: RouteContext, request: unknown): { route: st
   if (
     !name ||
     matches.length !== 1 ||
-    (r['transport'] !== 'cli' && r['transport'] !== 'mcp') ||
+    (r['transport'] !== 'auto' && r['transport'] !== 'cli' && r['transport'] !== 'mcp') ||
     (r['transport'] === 'mcp' && !ctx.published.includes(name)) ||
     r['adapter'] === 'deny'
   )
     return { route: 'native' };
   if (r['adapter'] !== 'allow' || !ctx.trusted) return { route: 'authorize' };
+  if (r['transport'] === 'auto') {
+    const route = cheapestRoute(r['costs'], ctx.published.includes(name));
+    return route === 'native' ? { route } : { route, check: name };
+  }
   return { route: r['transport'] === 'mcp' ? 'mcp' : 'exec', check: name };
 }

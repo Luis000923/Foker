@@ -51,6 +51,7 @@ import {
   type Tool,
 } from '@modelcontextprotocol/server';
 import { type ServeStdioOptions, serveStdio } from '@modelcontextprotocol/server/stdio';
+import { responseBudget } from './budget.js';
 import { type ExecutionBinding, executionTool } from './execution.js';
 import { Audit, limitOutput, sanitize, TokenBucket } from './safety.js';
 import { scopeSuggestions } from './scope.js';
@@ -158,6 +159,7 @@ export async function createFokerServer(options: FokerServerOptions): Promise<Mc
 }
 function serverFactory(options: FokerServerOptions) {
   const { root } = options;
+  if (options.execution) responseBudget(options.execution.budgetTokens);
   const profile = options.execution ? 'execution' : 'default';
   const definitions = mcpTools(profile);
   const wireDefinitions = mcpWireTools(profile).sort((a, b) => a.name.localeCompare(b.name));
@@ -169,7 +171,7 @@ function serverFactory(options: FokerServerOptions) {
       `${JSON.stringify({ ts: new Date(clock()).toISOString(), level: code ? 'error' : 'info', event, tool, duration_ms, code })}\n`,
     );
   return () => {
-    const issued = new Set<string>();
+    const issued = new Map<string, string>();
     const info = { name: 'foker', version, foker_mcp_api: mcpApiVersion() };
     const server = new McpServer(info, {
       capabilities: options.execution ? { tools: {} } : { tools: {}, resources: {} },
@@ -559,6 +561,14 @@ function serverFactory(options: FokerServerOptions) {
             ? { _meta: { diagnostics: [{ code: 'FKR-MCP-101', message: 'Mensaje de error truncado.' }] } }
             : {}),
         };
+      }
+      if (
+        options.execution &&
+        result.isError &&
+        Buffer.byteLength(JSON.stringify(result)) > Math.floor(responseBudget(options.execution.budgetTokens) * 3.2)
+      ) {
+        const data = { ...(result.structuredContent as Record<string, unknown>), message: 'Solicitud rechazada.' };
+        result = { isError: true, structuredContent: data, content: [{ type: 'text', text: JSON.stringify(data) }] };
       }
       await auditOrFail(
         actor(ctx),

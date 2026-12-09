@@ -25,7 +25,9 @@ export const mcpCommand: Command = {
     try {
       await runStdio({
         root,
-        ...(checks.length ? { execution: { checks, hash } } : {}),
+        ...(checks.length
+          ? { execution: { checks, hash, budgetTokens: Number(ctx.env['FOKER_MCP_RESPONSE_TOKENS'] ?? 600) } }
+          : {}),
         ...(ctx.trustBaseDir ? { trustBaseDir: ctx.trustBaseDir } : {}),
       });
     } catch (error) {

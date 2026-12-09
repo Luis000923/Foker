@@ -61,7 +61,7 @@ export interface ExecResult {
   };
   summary: Rendered & { budget_tokens: number; mode: ExecMode; estimator: 'bytes-lf/3.2@1' };
   digest: DigestSnapshot;
-  log: { bytes: number; dropped_bytes: number; pruned: string[] };
+  log: { bytes: number; dropped_bytes: number; pruned: string[]; revision?: string };
   /** Overhead del optimizador (resumen + escritura), medido. */
   optimizer: { overhead_ms: number };
   optimizer_error?: { code: string; message: string };
@@ -252,7 +252,12 @@ export async function execCheck(root: string, name: string, options: ExecOptions
     command,
     summary: { ...rendered, budget_tokens: budget, mode, estimator: 'bytes-lf/3.2@1' },
     digest: snapshot,
-    log: { bytes: snapshot.bytes, dropped_bytes: writer.truncatedBytes, pruned },
+    log: {
+      bytes: snapshot.bytes,
+      dropped_bytes: writer.truncatedBytes,
+      pruned,
+      ...(options.expectedCommandsHash && writer.revision ? { revision: writer.revision } : {}),
+    },
     optimizer: { overhead_ms: Math.round(overhead * 100) / 100 },
     ...(optimizerError ? { optimizer_error: optimizerError } : {}),
   };

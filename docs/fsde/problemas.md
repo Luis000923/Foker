@@ -65,3 +65,5 @@ suscripciones y contenido efectivo tras compactación.
   (`packages/engine/src/findings/index.ts`, rama `generic`) registra cualquier línea que contenga
   «error»; en un `test-ts` en verde anotó `✓ packages/mcp/test/errors.test.ts`. El resumidor de
   `foker exec` no tiene este fallo (reconoce formatos anclados).
+
+- **FSDE-P2-07 · Comparación de evidencia variable.** En 2.4, task verify reprodujo COMPLETED, gates y mapa sobre el árbol limpio, con matches=false. En tasks/gates.ts, verifyTask descarta duration_ms de cada check pero conserva output_tail y findings con horas, tiempos y orden de workers. Impacta la portabilidad y la atribución de diferencias. Propuesta futura: capturar árbol y hashes de contenido por ruta en el submit, separar telemetría y bytes originales de una vista semántica versionada (exit, estado y hallazgos normalizados); comparar esa vista sin sustituir ni sobrescribir la evidencia original. P1-07, P2-06 y P3-03 continúan abiertos. P3-02 queda delimitado por las mediciones de 2.5.

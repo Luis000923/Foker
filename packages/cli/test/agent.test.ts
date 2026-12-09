@@ -67,6 +67,26 @@ it('router: equivalencia exacta o fallback; no sustituye el permiso original', (
     timeout_s: 300,
   };
   const route = (extra: object) => executionRoute(ctx, { ...base, ...extra }).route;
+  const read = {
+    intent: 'read-result',
+    original: 'allow',
+    adapter: 'allow',
+    hash: 'rev',
+    ref: 'LOG-0001',
+    check: 'test-rust',
+    connected: true,
+  };
+  expect(executionRoute(ctx, read).route).toBe('page');
+  expect(executionRoute(ctx, { ...read, available: true }).route).toBe('existing');
+  expect(executionRoute(ctx, { ...read, original: 'ask' }).route).toBe('authorize');
+  const costs = { native: 50, cli: 48, mcp: 20, setup: 430, operations: 2 };
+  const auto = (extra: object) => route({ transport: 'auto', costs: { ...costs, ...extra } });
+  expect(auto({})).toBe('exec');
+  expect(auto({ operations: 19 })).toBe('mcp');
+  expect(auto({ native: 2 })).toBe('native');
+  expect(auto({ setup: -1 })).toBe('native');
+  expect(auto({ setup: 0 })).toBe('mcp');
+  expect(route({ transport: 'auto', costs, original: 'deny' })).toBe('reject');
   expect(route({})).toBe('mcp');
   expect(route({ transport: 'cli' })).toBe('exec');
   for (const extra of [

@@ -85,6 +85,7 @@ export class LogWriter {
   private written = 0;
   private dropped = 0;
   private closed = false;
+  revision?: string;
   private constructor(
     readonly id: string,
     readonly dir: string,
@@ -138,7 +139,11 @@ export class LogWriter {
     if (this.closed) return;
     await this.flush();
     this.closed = true;
-    await this.handle.close();
+    try {
+      this.revision = await revision(this.handle);
+    } finally {
+      await this.handle.close();
+    }
     const target = join(this.dir, `${this.id}.json`);
     const temp = join(this.dir, `${this.id}.json.tmp`);
     const handle = await open(temp, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NOFOLLOW, 0o600);
@@ -218,7 +223,13 @@ export async function readLogMeta(projectRoot: string, id: string): Promise<Reco
   }
 }
 
+async function revision(handle: Awaited<ReturnType<typeof open>>) {
+  const stat = await handle.stat({ bigint: true });
+  return [stat.dev, stat.ino, stat.size, stat.ctimeNs].join('/');
+}
+
 export interface ReadLogOptions {
+  expectedRevision?: string;
   /** Rango 1-based inclusivo de líneas del log. */
   from?: number;
   to?: number;
@@ -242,14 +253,19 @@ export async function readLog(
   onLine?: (line: LogLine) => void,
 ): Promise<{ lines: LogLine[]; matched: number; truncated: boolean }> {
   const handle = await openLog(projectRoot, id, '.log');
-  // El stream es dueño del descriptor: lo cierra al terminar o al destruirse.
-  const stream = handle.createReadStream({ encoding: 'utf8' });
+  // Mantener el descriptor hasta comprobar la revisión después de la lectura.
+  const stream = handle.createReadStream({ encoding: 'utf8', autoClose: false });
   const reader = createInterface({ input: stream, crlfDelay: Number.POSITIVE_INFINITY });
   const out: LogLine[] = [];
   const limit = options.limit ?? Number.POSITIVE_INFINITY;
   let n = 0;
   let matched = 0;
   try {
+    async function verifyRevision() {
+      if (options.expectedRevision !== undefined && options.expectedRevision !== (await revision(handle)))
+        throw new FokerError('FKR-POL-001', 'El log cambió desde su emisión.');
+    }
+    await verifyRevision();
     for await (const raw of reader) {
       n++;
       if (options.from !== undefined && n < options.from) continue;
@@ -261,9 +277,11 @@ export async function readLog(
       if (onLine) onLine(line);
       else if (out.length < limit) out.push(line);
     }
+    await verifyRevision();
   } finally {
     reader.close();
     stream.destroy();
+    await handle.close();
   }
   return { lines: out, matched, truncated: matched > out.length && !onLine };
 }
