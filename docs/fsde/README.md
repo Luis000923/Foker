@@ -1,6 +1,6 @@
 # FSDE · Índice y checkpoint
 
-**Estado:** Fase 2 en curso: incrementos 1 (P0-01) y 2 (P1-03, P1-05 parcial) hechos; incremento 3 en diseño ([exec.md](exec.md)). Decisión marco: [ADR-043](../adr/ADR-043-foker-self-development-engine.md).
+**Estado:** Fase 2 en curso: incrementos 1 (P0-01) y 2 (P1-03, P1-05) hechos y validados; incremento 3 en diseño ([exec.md](exec.md)). Decisión marco: [ADR-043](../adr/ADR-043-foker-self-development-engine.md).
 Lee solo este archivo para reanudar; abre los demás cuando la tarea lo pida.
 
 | Documento | Contiene | Abrir cuando |
@@ -48,8 +48,7 @@ python3 scripts/fsde-sessions.py --summary /tmp/ab.jsonl
 
 ## Próxima acción
 
-1. Persona: `node packages/cli/dist/bin.js trust` en este worktree y cerrar una tarea real con
-   `task submit` para validar P1-05 (ver [problemas.md](problemas.md#resueltos-en-la-fase-2)).
+1. ~~Validar P1-05~~ hecho: `foker trust` + tarea `tsk_01M9CCE2SFBTQFWQYRKEHKXAMR` en `COMPLETED`.
 2. Revisar el diseño de [exec.md](exec.md) y, aprobado, implementarlo como incremento propio.
 3. Pendiente de la persona: integrar la rama en `main` (no se fusiona automáticamente) y, si lo
    aprueba, marcar `spec/adr/` como instantánea congelada en `spec/RECONSTRUCCION.md`.
