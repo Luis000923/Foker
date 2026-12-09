@@ -101,6 +101,15 @@ suscripciones y contenido efectivo tras compactación.
     - **Sigue abierto:** `approve`, `verify`, el commit y policy todavía no usan esas primitivas, y
       `scripts/ftie-repro.ts` sigue reproduciendo R1 a R9. R8 no se declara corregido hasta integrarlo
       en el policy gate y demostrarlo.
+  - FTIE-2 (2026-12-09, tarea `tsk_01M9DBR32HF36F7GWPMV3HFRHR`), en [ftie-2.md](ftie-2.md):
+    - Hay transacción de validación con captura previa y posterior, falla cerrada sin identidad del
+      contenido y modo `snapshot`, que materializa los bytes del árbol fuera del repositorio.
+    - Hay evidencia v2 sellada (estable más telemetría, una revisión por ejecución) y `task verify` v2.
+    - R8 queda integrado en policy contra el commit de `begin`, con una policy que no puede bajar de la
+      del baseline.
+    - `ftie-repro.ts` deja de reproducir R2, R6, R8 y R9.
+    - **Sigue abierto:** se reproducen R1, R3, R3c, R4, R5 y R7. `approve`, `unblock`, `trust` y el
+      commit siguen sin usar la evidencia sellada (FTIE-3 y FTIE-4).
 - **FSDE-P1-09 · Locks y escrituras del ledger de tareas sin recuperación ni durabilidad** (abierto,
   FTIE-0, por inspección):
   - `withLock` (`packages/engine/src/tasks/storage.ts`) no detecta locks huérfanos. Un proceso que muere
@@ -109,6 +118,11 @@ suscripciones y contenido efectivo tras compactación.
   - `atomicJson` hace `rename` sin `fsync`. Tras un corte de energía el registro puede quedar vacío o
     revertido. Es una hipótesis que depende del sistema de archivos.
   - Corrección prevista en FTIE-5.
+  - FTIE-2 (parcial, sin cerrar):
+    - el lock de validación (`.foker/validate.lock`) guarda pid y host y recupera huérfanos;
+    - la evidencia v2 y los registros de verify se escriben con `wx` y `fsync`;
+    - `VALIDATING` interrumpido vuelve a `RUNNING`.
+    - `withLock` del ledger y `atomicJson` no cambian.
 - **FSDE-P2-06 · `static-security` en rojo en el propio repo** (anterior al incremento 3): las
   reglas se detectan a sí mismas (`packages/policy/src/security/rules.ts:119,123,137`) y
   `packages/policy/src/dependencies/sbom.ts:14` (FKR-SEC-010). El perfil `security` del repo falla
@@ -118,6 +132,26 @@ suscripciones y contenido efectivo tras compactación.
   en éxitos triviales. Incremento 4: `--mode adaptive` opcional, 499 → 404 tokens estimados en
   siete fixtures pequeños frente a 301 originales ([medición](../benchmarks/integration.md)).
   Mitigado, no cerrado: se conserva la referencia y no cambia el contrato por defecto.
+- **FSDE-P2-08 · En sitio, `typecheck` depende de artefactos ignorados** (FTIE-2, medido):
+  - En un clon limpio de HEAD, `pnpm typecheck` da 14 errores hasta ejecutar `pnpm build`:
+    `scripts/fsde-probe.mjs` importa `packages/cli/dist/main.js`.
+  - Una validación en sitio usa el `dist/` del working tree, que puede estar desfasado respecto del
+    candidato: es una entrada no identificada.
+  - El modo `snapshot` lo regenera en `prepare`.
+  - Opciones:
+    - que el script use tipos de `src/`, o se excluya de `typecheck`;
+    - o declarar `build` como prerrequisito del perfil.
+  - Sin corregir: requiere decidir el alcance del perfil.
+- **FSDE-P3-05 · `generic-password-assignment` marca expresiones de código** (FTIE-1, pendiente de
+  autorización):
+  - La regla de `packages/policy/src/secrets/index.ts` marca `secret = <identificador o llamada>` si el
+    texto tiene entropía alta. No exige un literal.
+  - En FTIE-1 obligó a renombrar una variable.
+  - La cabecera PEM fragmentada de aquel test se sustituyó en FTIE-2 por contenido ficticio.
+  - Corrección propuesta: clasificación contextual. Solo literales de cadena, o valores sin sintaxis de
+    expresión (`(`, `.`, `?`, `=>`). Sin excepciones globales, con fixtures propios del detector.
+  - El archivo está bajo `**/secrets/**` y cambiar la detección es un cambio de policy: necesita
+    autorización explícita.
 - **FSDE-P3-03 · Falso hallazgo en el parser genérico de `task verify`** (anterior): `parseFindings`
   (`packages/engine/src/findings/index.ts`, rama `generic`) registra cualquier línea que contenga
   «error»; en un `test-ts` en verde anotó `✓ packages/mcp/test/errors.test.ts`. El resumidor de
@@ -137,3 +171,11 @@ suscripciones y contenido efectivo tras compactación.
     - Fase de hash: de 114 ms a 55 ms. Segunda pasada: de 62 ms a 28 ms. `git add -A` sin caché: de 199 ms a 36 ms.
 
 - **FSDE-P2-07 · Comparación de evidencia variable.** En 2.4, task verify reprodujo COMPLETED, gates y mapa sobre el árbol limpio, con matches=false. En tasks/gates.ts, verifyTask descarta duration_ms de cada check pero conserva output_tail y findings con horas, tiempos y orden de workers. Impacta la portabilidad y la atribución de diferencias. Propuesta futura: capturar árbol y hashes de contenido por ruta en el submit, separar telemetría y bytes originales de una vista semántica versionada (exit, estado y hallazgos normalizados); comparar esa vista sin sustituir ni sobrescribir la evidencia original. P1-07, P2-06 y P3-03 continúan abiertos. P3-02 queda delimitado por las mediciones de 2.5.
+  - **FTIE-2** (2026-12-09): resuelto para la evidencia sellada.
+    - `task verify` separa integridad del candidato, integridad de la evidencia, equivalencia de
+      resultados, entorno y configuración, y telemetría.
+    - Las diferencias de duración, salida u hora no dan `matches=false`.
+    - Los cambios de contenido, policy o configuración sí.
+    - Escribe `verify-<n>.json` sin tocar la evidencia del submit.
+    - Las evidencias v1 se comparan en modo `legacy` normalizado, sin garantías de contenido.
+    - `ftie-repro.ts` deja de reproducir R9. Detalle en [ftie-2.md](ftie-2.md) §7. P3-03 sigue abierto.

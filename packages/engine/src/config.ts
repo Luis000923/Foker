@@ -34,6 +34,8 @@ export function resolveConfig(project: FokerConfig, source: string | null = null
         check && { timeout_s: 300, ...('run' in check ? { network: false, parser: 'generic' } : {}), ...check },
       ]),
     ),
+    // FTIE-2: solo presente si se configura, para no cambiar el hash de comandos de quien no la usa.
+    ...(project.validation?.isolation ? { isolation: project.validation.isolation } : {}),
   };
   const config = {
     ...project,

@@ -122,6 +122,7 @@ Tareas: begin
 | --skill | string | "" | Skill |
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
 | --yes | boolean | false | Confirma en CI explícito |
 
 ## foker task submit
@@ -135,6 +136,7 @@ Tareas: submit
 | --skill | string | "" | Skill |
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
 | --yes | boolean | false | Confirma en CI explícito |
 
 ## foker task status
@@ -148,6 +150,7 @@ Tareas: status
 | --skill | string | "" | Skill |
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
 | --yes | boolean | false | Confirma en CI explícito |
 
 ## foker task list
@@ -161,6 +164,7 @@ Tareas: list
 | --skill | string | "" | Skill |
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
 | --yes | boolean | false | Confirma en CI explícito |
 
 ## foker task approve
@@ -174,6 +178,7 @@ Tareas: approve
 | --skill | string | "" | Skill |
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
 | --yes | boolean | false | Confirma en CI explícito |
 
 ## foker task reject
@@ -187,6 +192,7 @@ Tareas: reject
 | --skill | string | "" | Skill |
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
 | --yes | boolean | false | Confirma en CI explícito |
 
 ## foker task unblock
@@ -200,6 +206,7 @@ Tareas: unblock
 | --skill | string | "" | Skill |
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
 | --yes | boolean | false | Confirma en CI explícito |
 
 ## foker task cancel
@@ -213,6 +220,7 @@ Tareas: cancel
 | --skill | string | "" | Skill |
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
 | --yes | boolean | false | Confirma en CI explícito |
 
 ## foker task verify
@@ -226,6 +234,7 @@ Tareas: verify
 | --skill | string | "" | Skill |
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
 | --yes | boolean | false | Confirma en CI explícito |
 
 ## foker skill list

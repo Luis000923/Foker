@@ -4,7 +4,8 @@ export const TRANSITIONS: Record<TaskState, readonly TaskState[]> = {
   PENDING: ['PLANNED', 'CANCELLED'],
   PLANNED: ['RUNNING', 'CANCELLED'],
   RUNNING: ['VALIDATING', 'CANCELLED'],
-  VALIDATING: ['COMPLETED', 'REJECTED', 'AWAITING_APPROVAL', 'BLOCKED'],
+  // RUNNING: evidencia invalidada (el contenido cambió durante la validación) o validación interrumpida (FTIE-2).
+  VALIDATING: ['COMPLETED', 'REJECTED', 'AWAITING_APPROVAL', 'BLOCKED', 'RUNNING'],
   REJECTED: ['RUNNING', 'FAILED', 'CANCELLED'],
   AWAITING_APPROVAL: ['COMPLETED', 'REJECTED', 'CANCELLED'],
   BLOCKED: ['RUNNING', 'CANCELLED'],

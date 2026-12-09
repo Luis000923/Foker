@@ -168,7 +168,19 @@
         "map_hash": { "$ref": "../common/v1.json#/$defs/hash" },
         "changes": { "type": "array", "items": { "$ref": "#/$defs/change" } },
         "gates": { "type": "array", "items": { "$ref": "../common/v1.json#/$defs/gateResult" } },
-        "result": { "$ref": "#/$defs/state" }
+        "result": { "$ref": "#/$defs/state" },
+        "sealed": {
+          "description": "FTIE-2: referencia a la evidencia v2 sellada de la misma validación. Ausente en evidencia legacy, que no gana garantías nuevas.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["schema", "ref", "evidence_digest", "result"],
+          "properties": {
+            "schema": { "const": "foker.evidence/2" },
+            "ref": { "type": "string" },
+            "evidence_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+            "result": { "enum": ["COMPLETED", "REJECTED", "BLOCKED", "AWAITING_APPROVAL", "INVALIDATED"] }
+          }
+        }
       }
     }
   }

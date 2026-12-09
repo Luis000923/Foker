@@ -1,0 +1,744 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foker.dev/schemas/evidence-v2/v1.json",
+  "title": "Sealed Evidence v2",
+  "description": "Evidencia sellada de una transacción de validación (FTIE-2, ADR-044). `evidence.json` es la parte estable: JSON canónico; `evidence_digest` = SHA-256 del JSON canónico de todos los demás campos. La telemetría (horas, duraciones, salida, mensajes) va aparte y no entra en la equivalencia. `seal.json` se escribe el último: sin sello el registro está incompleto. Estos archivos no son inmutables frente a un proceso con permisos sobre `.foker/`; su integridad se comprueba contra un ancla externa.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task_id",
+    "attempt",
+    "revision",
+    "purpose",
+    "mode",
+    "repo_id",
+    "worktree_id",
+    "head",
+    "baseline",
+    "candidate",
+    "post",
+    "snapshot",
+    "scope_digest",
+    "policy",
+    "config",
+    "profile",
+    "skill",
+    "environment",
+    "protected",
+    "gates",
+    "checks",
+    "integrity",
+    "verifier",
+    "result",
+    "evidence_digest"
+  ],
+  "properties": {
+    "schema": {
+      "const": "foker.evidence/2"
+    },
+    "task_id": {
+      "$ref": "../common/v1.json#/$defs/taskId"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "purpose": {
+      "description": "`submit` (evidencia del intento) o `verify` (re-ejecución de task verify; nunca sustituye a la del submit).",
+      "enum": ["submit", "verify"]
+    },
+    "mode": {
+      "description": "`in_place`: los checks leen el working tree (detecta cambios presentes al final, no cambios temporales restaurados). `snapshot`: los checks leen un directorio materializado desde el árbol candidato.",
+      "enum": ["in_place", "snapshot"]
+    },
+    "repo_id": {
+      "anyOf": [
+        {
+          "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "worktree_id": {
+      "anyOf": [
+        {
+          "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "head": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["commit", "ref"],
+          "properties": {
+            "commit": {
+              "anyOf": [
+                {
+                  "$ref": "../candidate-manifest/v1.json#/$defs/oid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "ref": {
+              "type": ["string", "null"]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["git_head", "snapshot_hash"],
+      "properties": {
+        "git_head": {
+          "anyOf": [
+            {
+              "$ref": "../candidate-manifest/v1.json#/$defs/oid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "snapshot_hash": {
+          "type": "string"
+        }
+      }
+    },
+    "candidate": {
+      "anyOf": [
+        {
+          "description": "Captura previa a la validación: lo que se valida.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tree", "manifest_digest", "inputs_digest", "issues_digest", "issues"],
+          "properties": {
+            "tree": {
+              "$ref": "../candidate-manifest/v1.json#/$defs/oid"
+            },
+            "manifest_digest": {
+              "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+            },
+            "inputs_digest": {
+              "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+            },
+            "issues_digest": {
+              "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+            },
+            "issues": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "post": {
+      "anyOf": [
+        {
+          "description": "Captura del working tree al terminar.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tree", "manifest_digest"],
+          "properties": {
+            "tree": {
+              "$ref": "../candidate-manifest/v1.json#/$defs/oid"
+            },
+            "manifest_digest": {
+              "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "snapshot": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tree", "verified_before", "drift_after", "prepare"],
+          "properties": {
+            "tree": {
+              "$ref": "../candidate-manifest/v1.json#/$defs/oid"
+            },
+            "verified_before": {
+              "type": "boolean"
+            },
+            "drift_after": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["modified", "missing", "type_changed", "extra"],
+              "properties": {
+                "modified": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "missing": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "type_changed": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "extra": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "prepare": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["check", "command_digest", "status", "exit_code"],
+                "properties": {
+                  "check": {
+                    "type": "string"
+                  },
+                  "command_digest": {
+                    "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "exit_code": {
+                    "type": ["integer", "null"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "scope_digest": {
+      "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+    },
+    "policy": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["digest", "floor_digest"],
+          "properties": {
+            "digest": {
+              "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+            },
+            "floor_digest": {
+              "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "config": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["digest", "commands_hash", "source_sha256"],
+          "properties": {
+            "digest": {
+              "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+            },
+            "commands_hash": {
+              "type": "string"
+            },
+            "source_sha256": {
+              "anyOf": [
+                {
+                  "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "profile": {
+      "type": "string"
+    },
+    "skill": {
+      "type": ["string", "null"]
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["digest", "env", "node", "git", "platform"],
+      "properties": {
+        "digest": {
+          "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "sha256"],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "sha256": {
+                "anyOf": [
+                  {
+                    "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "node": {
+          "type": "string"
+        },
+        "git": {
+          "type": ["string", "null"]
+        },
+        "platform": {
+          "type": "string"
+        }
+      }
+    },
+    "protected": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "class"],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "gates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["gate", "status", "findings"],
+        "properties": {
+          "gate": {
+            "enum": ["scope", "policy", "map", "checks", "skill"]
+          },
+          "status": {
+            "type": "string"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/stableFinding"
+            }
+          }
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["gate", "check", "command_digest", "status", "exit_code", "findings_digest"],
+        "properties": {
+          "gate": {
+            "enum": ["scope", "policy", "map", "checks", "skill"]
+          },
+          "check": {
+            "type": "string"
+          },
+          "command_digest": {
+            "anyOf": [
+              {
+                "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "exit_code": {
+            "type": ["integer", "null"]
+          },
+          "findings_digest": {
+            "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+          }
+        }
+      }
+    },
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "reasons"],
+      "properties": {
+        "status": {
+          "enum": ["sealed", "invalidated", "identity_unavailable"]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "verifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "build_digest"],
+      "properties": {
+        "name": {
+          "const": "foker"
+        },
+        "version": {
+          "type": "string"
+        },
+        "build_digest": {
+          "anyOf": [
+            {
+              "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "result": {
+      "enum": ["COMPLETED", "REJECTED", "BLOCKED", "AWAITING_APPROVAL", "INVALIDATED"]
+    },
+    "evidence_digest": {
+      "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+    }
+  },
+  "$defs": {
+    "stableFinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule", "code", "file", "line", "severity"],
+      "properties": {
+        "rule": {
+          "type": ["string", "null"]
+        },
+        "code": {
+          "type": ["string", "null"]
+        },
+        "file": {
+          "type": ["string", "null"]
+        },
+        "line": {
+          "type": ["integer", "null"]
+        },
+        "severity": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "result": {
+      "enum": ["COMPLETED", "REJECTED", "BLOCKED", "AWAITING_APPROVAL", "INVALIDATED"]
+    },
+    "telemetry": {
+      "description": "telemetry.json: datos variables de una revisión.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "evidence_digest", "started_at", "finished_at", "durations_ms", "checks", "messages"],
+      "properties": {
+        "schema": {
+          "const": "foker.telemetry/1"
+        },
+        "evidence_digest": {
+          "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+        },
+        "started_at": {
+          "type": "string"
+        },
+        "finished_at": {
+          "type": "string"
+        },
+        "durations_ms": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "snapshot_dir": {
+          "type": "string"
+        },
+        "stats": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["gate", "check", "duration_ms", "output_tail"],
+            "properties": {
+              "gate": {
+                "type": "string"
+              },
+              "check": {
+                "type": "string"
+              },
+              "duration_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "output_tail": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["gate", "rule", "code", "file", "line", "severity", "message"],
+            "properties": {
+              "gate": {
+                "type": "string"
+              },
+              "rule": {
+                "type": ["string", "null"]
+              },
+              "code": {
+                "type": ["string", "null"]
+              },
+              "file": {
+                "type": ["string", "null"]
+              },
+              "line": {
+                "type": ["integer", "null"]
+              },
+              "severity": {
+                "type": ["string", "null"]
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "seal": {
+      "description": "seal.json: cierre de una revisión.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "evidence_digest", "telemetry_digest", "result"],
+      "properties": {
+        "schema": {
+          "const": "foker.seal/1"
+        },
+        "evidence_digest": {
+          "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+        },
+        "telemetry_digest": {
+          "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+        },
+        "result": {
+          "enum": ["COMPLETED", "REJECTED", "BLOCKED", "AWAITING_APPROVAL", "INVALIDATED"]
+        }
+      }
+    },
+    "verifyRecord": {
+      "description": "verify-<n>.json: resultado de task verify. Nunca sustituye a la evidencia del submit.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "task_id",
+        "attempt",
+        "evidence_ref",
+        "integrity",
+        "candidate",
+        "evidence",
+        "results",
+        "environment",
+        "telemetry_differences",
+        "matches"
+      ],
+      "properties": {
+        "schema": {
+          "const": "foker.verify/1"
+        },
+        "task_id": {
+          "$ref": "../common/v1.json#/$defs/taskId"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "evidence_ref": {
+          "type": ["string", "null"]
+        },
+        "integrity": {
+          "enum": ["sealed", "legacy", "missing"]
+        },
+        "candidate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["equal", "tree", "manifest_digest", "changed"],
+          "properties": {
+            "equal": {
+              "type": ["boolean", "null"]
+            },
+            "tree": {
+              "anyOf": [
+                {
+                  "$ref": "../candidate-manifest/v1.json#/$defs/oid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "manifest_digest": {
+              "anyOf": [
+                {
+                  "$ref": "../candidate-manifest/v1.json#/$defs/digest"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "changed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ok", "problems"],
+          "properties": {
+            "ok": {
+              "type": ["boolean", "null"]
+            },
+            "problems": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "results": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["equal", "rerun", "differences", "rerun_evidence"],
+          "properties": {
+            "equal": {
+              "type": ["boolean", "null"]
+            },
+            "rerun": {
+              "type": "boolean"
+            },
+            "differences": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "rerun_evidence": {
+              "type": ["string", "null"]
+            }
+          }
+        },
+        "environment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["equal", "differences"],
+          "properties": {
+            "equal": {
+              "type": ["boolean", "null"]
+            },
+            "differences": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "telemetry_differences": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "matches": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

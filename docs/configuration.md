@@ -65,6 +65,12 @@ Los defaults de objetos resumen la configuración efectiva sin archivo. `<nombre
 | Clave | Tipo | Default | Descripción |
 |---|---|---|---|
 | validation | object | {"profiles":{},"checks":{}} | Opcional. |
+| validation.isolation | object | Sin default | FTIE-2: aislamiento del contenido validado. `snapshot` ejecuta los checks en un directorio materializado desde el árbol candidato, fuera del repositorio. `prepare` son checks con `run` que preparan dependencias en ese directorio antes de validar. `pass_env` son variables que se pasan a prepare y checks y quedan registradas por nombre y digest (p. ej. CARGO_TARGET_DIR para reutilizar dependencias compiladas). Forma parte del hash de comandos: cambiarla exige «foker trust». Opcional. |
+| validation.isolation.mode | "in_place" / "snapshot" | Sin default | Opcional. Valores: ["in_place","snapshot"]. |
+| validation.isolation.prepare | array | Sin default | Opcional. |
+| validation.isolation.prepare[] | string | Sin default | Opcional. Patrón: ^[a-z][a-z0-9-]{0,63}$. |
+| validation.isolation.pass_env | array | Sin default | Opcional. |
+| validation.isolation.pass_env[] | string | Sin default | Opcional. Patrón: ^[A-Za-z_][A-Za-z0-9_]*$. |
 | validation.profiles | object | {} | Perfiles nombrados; no se crean perfiles implícitos. Opcional. |
 | validation.profiles.<nombre> | object | Sin default | Opcional. |
 | validation.profiles.<nombre>.checks | array | Sin default | Nombres de checks que debe ejecutar el perfil. Obligatoria si existe el objeto padre. |

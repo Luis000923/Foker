@@ -17,7 +17,7 @@ import { parseArgs } from 'node:util';
 
 const repo = resolve(import.meta.dirname, '..');
 const cli = join(repo, 'packages/cli/dist/bin.js');
-const { TaskStore, TrustStore, loadConfig, submitTask, verifyTask } = (await import(
+const { TaskStore, TrustStore, loadConfig, loadManifest, loadSealed, submitTask, verifyTask } = (await import(
   join(repo, 'packages/engine/dist/index.js')
 )) as {
   TrustStore: new () => { approve(root: string, hash: string, by?: string, origin?: string): Promise<void> };
@@ -34,6 +34,8 @@ const { TaskStore, TrustStore, loadConfig, submitTask, verifyTask } = (await imp
   };
   submitTask(root: string, id: string, o?: object): Promise<{ state: string; evidence: string }>;
   verifyTask(root: string, id: string, o?: object): Promise<{ matches: boolean }>;
+  loadSealed(dir: string): Promise<{ evidence: { candidate: { tree: string; manifest_digest: string } | null } }>;
+  loadManifest(root: string, digest: string): Promise<{ entries: { sha256: string | null }[] }>;
 };
 const { values: args } = parseArgs({ options: { json: { type: 'string' } } });
 
@@ -133,12 +135,26 @@ await withFixture(async ({ root }) => {
     detail: `submit=${submitted.state} approve=${approved.state} árbol validado=${treeValidated.slice(0, 7)} aprobado=${treeApproved.slice(0, 7)}`,
   });
   const keys = Object.keys(evidence).sort().join(',');
-  const hasFileHashes = JSON.stringify(evidence['changes']).includes('hash');
+  // FTIE-2: la evidencia v1 enlaza la v2 sellada, que fija árbol y manifiesto (SHA-256 por archivo).
+  const sealedRef = (evidence['sealed'] as { ref?: string } | undefined)?.ref;
+  let sealedTree: string | null = null;
+  let manifestHashes = 0;
+  if (sealedRef) {
+    const { evidence: sealed } = await loadSealed(join(root, sealedRef, '..'));
+    sealedTree = sealed.candidate?.tree ?? null;
+    if (sealed.candidate)
+      manifestHashes = (await loadManifest(root, sealed.candidate.manifest_digest)).entries.filter(
+        (e) => e.sha256,
+      ).length;
+  }
+  const hasFileHashes = JSON.stringify(evidence['changes']).includes('hash') || manifestHashes > 0;
   rows.push({
     id: 'R2',
     defect: 'la evidencia no contiene hashes de contenido por archivo ni árbol candidato',
-    reproduced: !hasFileHashes && !('tree' in evidence),
-    detail: `claves: ${keys}`,
+    reproduced: !hasFileHashes && !('tree' in evidence) && sealedTree === null,
+    detail: sealedRef
+      ? `v2 sellada: árbol ${sealedTree?.slice(0, 7)} = validado ${treeValidated.slice(0, 7)}: ${sealedTree === treeValidated}; ${manifestHashes} SHA-256 en el manifiesto`
+      : `claves: ${keys}`,
   });
 });
 

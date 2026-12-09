@@ -34,6 +34,24 @@ export interface GitLimits {
 const DEFAULT_LIMITS: GitLimits = { timeoutMs: 5000, maxBufferBytes: 16 * 1024 * 1024 };
 
 /**
+ * Snapshots de validación (FTIE-2): en sus raíces Git corre sin configuración global ni de sistema,
+ * para que filtros, fsmonitor o hooks configurados por la persona no se ejecuten sobre el candidato.
+ */
+const isolatedRoots = new Set<string>();
+export function registerIsolatedGitRoot(root: string): void {
+  isolatedRoots.add(root);
+}
+export function unregisterIsolatedGitRoot(root: string): void {
+  isolatedRoots.delete(root);
+}
+const ISOLATED_ENV = { GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0' };
+function gitEnv(root: string): NodeJS.ProcessEnv | undefined {
+  for (const isolated of isolatedRoots)
+    if (root === isolated || root.startsWith(`${isolated}/`)) return { ...process.env, ...ISOLATED_ENV };
+  return undefined;
+}
+
+/**
  * Ejecuta Git de solo lectura.
  * - Salida 1 o 128 (resultado negativo de Git): `null`.
  * - `git` ausente (ENOENT con el directorio existente): modo degradado explícito: `null` y un aviso en
@@ -46,7 +64,10 @@ export async function gitRead(
   limits: GitLimits = DEFAULT_LIMITS,
 ): Promise<string | null> {
   try {
-    return (await exec('git', args, { cwd: root, timeout: limits.timeoutMs, maxBuffer: limits.maxBufferBytes })).stdout;
+    // GIT_OPTIONAL_LOCKS=0: `git status` y similares no reescriben el índice de la persona (FTIE-2).
+    const env = gitEnv(root) ?? { ...process.env, GIT_OPTIONAL_LOCKS: '0' };
+    return (await exec('git', args, { cwd: root, timeout: limits.timeoutMs, maxBuffer: limits.maxBufferBytes, env }))
+      .stdout;
   } catch (error) {
     if (isExpectedGitFailure(error)) return null;
     const { code, killed } = (error ?? {}) as { code?: unknown; killed?: boolean };

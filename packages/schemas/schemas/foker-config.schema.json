@@ -67,6 +67,20 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "isolation": {
+          "description": "FTIE-2: aislamiento del contenido validado. `snapshot` ejecuta los checks en un directorio materializado desde el árbol candidato, fuera del repositorio. `prepare` son checks con `run` que preparan dependencias en ese directorio antes de validar. `pass_env` son variables que se pasan a prepare y checks y quedan registradas por nombre y digest (p. ej. CARGO_TARGET_DIR para reutilizar dependencias compiladas). Forma parte del hash de comandos: cambiarla exige «foker trust».",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": { "enum": ["in_place", "snapshot"] },
+            "prepare": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/name" } },
+            "pass_env": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" }
+            }
+          }
+        },
         "profiles": {
           "type": "object",
           "propertyNames": { "$ref": "#/$defs/name" },

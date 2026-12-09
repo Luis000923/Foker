@@ -1,10 +1,11 @@
 # FSDE · Índice y checkpoint
 
-**Estado:** Fase 2, incremento 6.1A: [indexación Rust](rust-index.md) · [resultados](../benchmarks/retrieval-v61.md). Incremento 6: [auditoría y checkpoint](retrieval.md) · [resultados](../benchmarks/retrieval-v2.md). Incremento 5: [presupuesto MCP y transporte](../benchmarks/response-budget.md). Incremento 4: integración explícita de agentes. [Matriz y uso](../integrations/execution.md) · [mediciones](../benchmarks/integration.md). Incrementos 1–3: P0-01, P1-03, P1-05 y `foker exec` en [exec.md](exec.md). Decisión marco: [ADR-043](../adr/ADR-043-foker-self-development-engine.md).
+**Estado:** FTIE-2: [transacción de validación y evidencia sellada](ftie-2.md) · [benchmark](../benchmarks/ftie-2.md). FTIE-1: [snapshot y manifiesto](ftie-1.md). Diseño: [ftie.md](ftie.md). Fase 2, incremento 6.1A: [indexación Rust](rust-index.md) · [resultados](../benchmarks/retrieval-v61.md). Incremento 6: [auditoría y checkpoint](retrieval.md) · [resultados](../benchmarks/retrieval-v2.md). Incremento 5: [presupuesto MCP y transporte](../benchmarks/response-budget.md). Incremento 4: integración explícita de agentes. [Matriz y uso](../integrations/execution.md) · [mediciones](../benchmarks/integration.md). Incrementos 1–3: P0-01, P1-03, P1-05 y `foker exec` en [exec.md](exec.md). Decisión marco: [ADR-043](../adr/ADR-043-foker-self-development-engine.md).
 Lee solo este archivo para reanudar; abre los demás cuando la tarea lo pida.
 
 | Documento | Contiene | Abrir cuando |
 |---|---|---|
+| [ftie-2.md](ftie-2.md) | FTIE-2: transacción, snapshot, evidencia v2, verify, TOCTOU y límites | Tocar validación, evidencia o verify |
 | [problemas.md](problemas.md) | Registro P0–P3 con causa, solución, coste y validación | Elegir el siguiente incremento |
 | [exec.md](exec.md) | `foker exec`: diseño, resultados, dogfooding y vías del incremento 4 | Usar o ampliar el optimizador |
 | [../benchmarks/exec.md](../benchmarks/exec.md) | Benchmark determinista del optimizador (19 salidas reales) | Cambiar el resumidor |
@@ -49,6 +50,17 @@ python3 scripts/fsde-sessions.py --summary /tmp/ab.jsonl
 
 ## Próxima acción
 
+- Checkpoint FTIE-2: tarea `tsk_01M9DBR32HF36F7GWPMV3HFRHR`, base `d585300` (P3-04; FTIE-1 en `adbec20`), perfil default. Localizar commit con `git log -1 --format='%H %T' --fixed-strings --grep=tsk_01M9DBR32HF36F7GWPMV3HFRHR`.
+  - Hecho:
+    - Validation Transaction Engine y Snapshot Validation Environment;
+    - evidencia v2 sellada (`evidence-v2.schema.json`) y `task verify` v2 con modo legacy (P2-07);
+    - R8 integrado en policy; pruebas TOCTOU en `packages/engine/test/transaction.test.ts`.
+    - Todo en [ftie-2.md](ftie-2.md); benchmark en [../benchmarks/ftie-2.md](../benchmarks/ftie-2.md) (`node scripts/bench-ftie2.ts`).
+  - `ftie-repro.ts`: R2, R6, R8 y R9 ya no se reproducen; R1, R3, R3c, R4, R5 y R7 sí. FSDE-P0-02 sigue abierto.
+  - P1-09 parcial; nuevos P2-08 y P3-05 (este con autorización pendiente para tocar el escáner).
+  - Siguiente: FTIE-3 (autorización humana verificable), solo con autorización humana, siguiendo el diseño de integración de ftie-2.md §14.
+  - El modo snapshot por defecto en este repo requiere que la persona edite `foker.config.yaml` (ftie-2.md §13).
+  - 6.1B y 6.1C siguen suspendidos. Cierre con ftie.md §8.
 - Checkpoint FTIE-1: tarea `tsk_01M9DAKMP0EVZH05CE7FRD18RH`, base `a4666a2` (FTIE-0, árbol `bc93d15`), perfil default. Localizar commit con `git log -1 --format='%H %T' --fixed-strings --grep=tsk_01M9DAKMP0EVZH05CE7FRD18RH`. Hecho: Candidate Snapshot y Manifest Engine (`packages/engine/src/integrity/`, `candidate-manifest/v1`, `foker snapshot`) y clasificación de protegidos para R8 ([ftie-1.md](ftie-1.md), [benchmark](../benchmarks/ftie-1.md)). [ADR-044](../adr/ADR-044-ftie-integridad-transaccional.md) aceptado con las decisiones 1 a 9. FSDE-P0-02 sigue abierto. Siguiente: FTIE-2 (transacción de validación, evidencia v2 y P2-07), solo con autorización humana. 6.1B y 6.1C siguen suspendidos. Cierre con el procedimiento manual de ftie.md §8.
 - Checkpoint FTIE-0: tarea `tsk_01M9D9WRNX76PR7FWFZXEEHTVJ`, base `7645f51`, perfil default. Localizar commit con `git log -1 --format='%H %T' --fixed-strings --grep=tsk_01M9D9WRNX76PR7FWFZXEEHTVJ`. Hecho: auditoría y reproducción de FSDE-P0-02 (`node scripts/ftie-repro.ts`), modelo de amenazas y diseño de FTIE-1 a FTIE-7 en [ftie.md](ftie.md) y [ADR-044](../adr/ADR-044-ftie-integridad-transaccional.md), con estado Propuesta. Siguiente: autorización humana de la arquitectura y del modelo de amenazas (decisiones en ftie.md §9). Sin ella no empieza FTIE-1. 6.1B y 6.1C siguen suspendidos. Cada etapa FTIE se cierra con el procedimiento manual de ftie.md §8.
 - Checkpoint 6.1A: tarea `tsk_01M9D70MWKNHNVGMKQN5QZ0HKP`, base `f4f0ad8`, perfil default. Localizar commit con `git log -1 --format='%H %T' --fixed-strings --grep=tsk_01M9D70MWKNHNVGMKQN5QZ0HKP`. Hecho: indexación Rust ([diseño](rust-index.md), [resultados](../benchmarks/retrieval-v61.md)), esquema del mapa v2. 6.1B y 6.1C quedan suspendidos. Siguiente prioridad: incremento correctivo de integridad transaccional y autorización humana (FSDE-P0-02 en [problemas.md](problemas.md)). Después se retoma 6.1C, que debe corregir la regresión TS/JS por competencia entre lenguajes, y luego 6.1B, 6.1D y 6.1E. No empezar el incremento 7.

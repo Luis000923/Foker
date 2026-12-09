@@ -50,7 +50,7 @@ export interface CandidateSnapshot {
   };
 }
 
-interface RepoInfo {
+export interface RepoInfo {
   toplevel: string;
   gitDir: string;
   commonDir: string;
@@ -80,6 +80,8 @@ interface Item {
 
 const BINARY_PROBE = 8000;
 const TEMP_PREFIX = 'foker-candidate-';
+/** El estado interno de Foker (tareas, evidencia, mapa) nunca forma parte del candidato, aunque no esté ignorado. */
+const INTERNAL_EXCLUDE = '--exclude=/.foker/';
 
 export async function repoInfo(root: string): Promise<RepoInfo> {
   const toplevel = await realpath(await gitText(root, ['rev-parse', '--show-toplevel']));
@@ -131,8 +133,9 @@ async function gitState(info: RepoInfo): Promise<GitState> {
   const ref = await gitOptional(info.toplevel, ['symbolic-ref', '-q', 'HEAD']);
   const index = await fileDigest(join(info.gitDir, 'index'));
   const tracked = (await gitRaw(info.toplevel, ['ls-files', '-z', '-s', '--full-name'])).stdout;
-  const others = (await gitRaw(info.toplevel, ['ls-files', '-z', '--others', '--exclude-standard', '--full-name']))
-    .stdout;
+  const others = (
+    await gitRaw(info.toplevel, ['ls-files', '-z', '--others', '--exclude-standard', INTERNAL_EXCLUDE, '--full-name'])
+  ).stdout;
   return { head, ref, index, listing: sha256(Buffer.concat([tracked, Buffer.from([1]), others])) };
 }
 
@@ -224,7 +227,7 @@ async function captureOnce(info: RepoInfo, options: CaptureOptions, stats: Candi
     if (stage === '0' || !staged.has(path)) staged.set(path, { mode: mode as string, oid: oid as string });
   }
   const others = splitZ(
-    (await gitRaw(root, ['ls-files', '-z', '--others', '--exclude-standard', '--full-name'])).stdout,
+    (await gitRaw(root, ['ls-files', '-z', '--others', '--exclude-standard', INTERNAL_EXCLUDE, '--full-name'])).stdout,
   );
   const issues: ManifestIssue[] = [];
   const secretGlobs = options.secretGlobs ?? [];

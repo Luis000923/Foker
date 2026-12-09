@@ -29,6 +29,7 @@ const files = {
   'dependency-security': 'dependency-security.schema.json',
   'requirements-answers': 'requirements-answers.schema.json',
   'candidate-manifest': 'candidate-manifest.schema.json',
+  'evidence-v2': 'evidence-v2.schema.json',
 };
 
 /** Nombres TypeScript de cada documento y de los $defs que chocarían con globales (File, Symbol, Event…). */
@@ -83,6 +84,14 @@ const TYPE_NAMES = {
     path: 'CandidatePath',
     mode: 'GitMode',
   },
+  'evidence-v2': {
+    '': 'SealedEvidence',
+    telemetry: 'SealedTelemetry',
+    seal: 'SealRecord',
+    verifyRecord: 'VerifyRecord',
+    stableFinding: 'StableFinding',
+    result: 'SealedResult',
+  },
 };
 
 const pascal = (/** @type {string} */ key) => key.replace(/(^|[-_])([a-z])/g, (_, __, c) => c.toUpperCase());
@@ -110,7 +119,7 @@ function prepare(name, schema) {
 
 /** @param {string} url */
 function readById(url) {
-  const match = /^https:\/\/foker\.dev\/schemas\/([a-z-]+)\/v1\.json$/.exec(url.split('#')[0] ?? '');
+  const match = /^https:\/\/foker\.dev\/schemas\/([a-z0-9-]+)\/v1\.json$/.exec(url.split('#')[0] ?? '');
   const name = /** @type {keyof typeof files | undefined} */ (match?.[1]);
   const file = name ? files[name] : undefined;
   if (!name || !file) throw new Error(`esquema desconocido: ${url}`);
@@ -149,6 +158,10 @@ const root = {
     candidateManifest: ref('candidate-manifest'),
     candidateInputs: ref('candidate-manifest', '#/$defs/inputs'),
     protectedClassification: ref('candidate-manifest', '#/$defs/protectedClass'),
+    sealedEvidence: ref('evidence-v2'),
+    sealedTelemetry: ref('evidence-v2', '#/$defs/telemetry'),
+    sealRecord: ref('evidence-v2', '#/$defs/seal'),
+    verifyRecord: ref('evidence-v2', '#/$defs/verifyRecord'),
     ...Object.fromEntries(
       mcp.tools.flatMap((/** @type {{name: string}} */ tool, /** @type {number} */ i) => [
         [`${tool.name}_input`, ref('mcp-tools', `#/tools/${i}/inputSchema`)],

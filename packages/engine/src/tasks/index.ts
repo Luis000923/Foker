@@ -262,6 +262,10 @@ export class TaskStore {
         );
       if ((evidence.result === 'COMPLETED' && !ok) || (evidence.result === 'AWAITING_APPROVAL' && !approvalOk))
         throw new FokerError('FKR-TSK-002', 'Gates no permiten el resultado');
+      // FTIE-2: el resultado sellado manda. RUNNING solo como evidencia invalidada.
+      const sealedResult = evidence.result === 'RUNNING' ? 'INVALIDATED' : evidence.result;
+      if (evidence.sealed ? evidence.sealed.result !== sealedResult : evidence.result === 'RUNNING')
+        throw new FokerError('FKR-TSK-002', 'La evidencia sellada no corresponde al resultado');
       const directory = `.foker/runs/${id}/${task.attempt}`;
       await mkdir(join(this.root, directory), { recursive: true });
       let ref: string;
@@ -275,11 +279,23 @@ export class TaskStore {
         }
       }
       task.last_gates = evidence.gates;
-      await this.move(task, evidence.result, 'foker', evidence.result === 'BLOCKED' ? blockedReason : null, {
+      const reason =
+        evidence.result === 'BLOCKED' ? blockedReason : evidence.result === 'RUNNING' ? 'evidence_invalidated' : null;
+      await this.move(task, evidence.result, 'foker', reason, {
         ref,
         hash: hash(evidence),
       });
       await this.retry(task);
+    });
+  }
+  /**
+   * Validación interrumpida (FTIE-2): la tarea quedó en VALIDATING sin proceso vivo que la termine.
+   * Vuelve a RUNNING sin evidencia; nunca a COMPLETED.
+   */
+  async recoverInterrupted(id: string): Promise<TaskRecord> {
+    return this.mutate(id, async (task) => {
+      if (task.state !== 'VALIDATING') throw new FokerError('FKR-TSK-002', 'La tarea no está en VALIDATING');
+      await this.move(task, 'RUNNING', 'foker', 'validation_interrupted');
     });
   }
   private async retry(task: TaskRecord) {
@@ -376,4 +392,5 @@ export class TaskStore {
   }
 }
 
-export { assertChecksExist, assertProfileExists, submitTask, validateProfile, verifyTask } from './gates.js';
+export { assertChecksExist, assertProfileExists, validateProfile } from './gates.js';
+export { submitTask, verifyTask } from './transaction.js';

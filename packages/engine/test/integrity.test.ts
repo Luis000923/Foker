@@ -258,8 +258,9 @@ describe('Candidate Snapshot Engine', () => {
 
   it('excluye secretos no rastreados y redacta los rastreados', async () => {
     const root = repo({ 'config/.npmrc': 'token=abc\n' });
-    // Cabecera PEM partida para no disparar el escáner de secretos del propio repo.
-    writeFileSync(join(root, 'keys.pem'), `${['-----BEGIN', 'PRIVATE', 'KEY-----'].join(' ')}\n`);
+    // La exclusión depende de la ruta (secret_globs), no del contenido: basta un contenido ficticio
+    // que no tenga forma de secreto.
+    writeFileSync(join(root, 'keys.pem'), 'contenido ficticio de prueba\n');
     const s = await captureCandidate(root, { secretGlobs: ['**/*.pem', '**/.npmrc'] });
     expect(entry(s, 'keys.pem')).toBeUndefined();
     expect(s.manifest.issues).toContainEqual({ code: 'secret_untracked_excluded', path: 'keys.pem' });

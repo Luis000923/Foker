@@ -267,6 +267,10 @@ requirementsAnswers?: RequirementsAnswers
 candidateManifest?: CandidateManifest
 candidateInputs?: CandidateInputs
 protectedClassification?: ProtectedClassification
+sealedEvidence?: SealedEvidence
+sealedTelemetry?: SealedTelemetry
+sealRecord?: SealRecord
+verifyRecord?: VerifyRecord
 foker_check_input?: FokerCheckInput
 foker_check_output?: FokerCheckOutput
 foker_check_deps_input?: FokerCheckDepsInput
@@ -745,6 +749,15 @@ map_hash: Hash
 changes: TaskChange[]
 gates: GateResult[]
 result: TaskState
+/**
+ * FTIE-2: referencia a la evidencia v2 sellada de la misma validación. Ausente en evidencia legacy, que no gana garantías nuevas.
+ */
+sealed?: {
+schema: "foker.evidence/2"
+ref: string
+evidence_digest: string
+result: ("COMPLETED" | "REJECTED" | "BLOCKED" | "AWAITING_APPROVAL" | "INVALIDATED")
+}
 }
 export interface TaskChange {
 path: FileId
@@ -793,6 +806,14 @@ default_budget_tokens?: number
 core_files?: number
 }
 validation?: {
+/**
+ * FTIE-2: aislamiento del contenido validado. `snapshot` ejecuta los checks en un directorio materializado desde el árbol candidato, fuera del repositorio. `prepare` son checks con `run` que preparan dependencias en ese directorio antes de validar. `pass_env` son variables que se pasan a prepare y checks y quedan registradas por nombre y digest (p. ej. CARGO_TARGET_DIR para reutilizar dependencias compiladas). Forma parte del hash de comandos: cambiarla exige «foker trust».
+ */
+isolation?: {
+mode?: ("in_place" | "snapshot")
+prepare?: Name[]
+pass_env?: string[]
+}
 profiles?: {
 [k: string]: {
 /**
@@ -1625,6 +1646,189 @@ path: CandidatePath
 class: ("trusted" | "authorized" | "pending_before_begin" | "pending_task" | "deleted_pending")
 sha256: (Sha256Digest | null)
 trusted_oid: (GitOid | null)
+}
+/**
+ * Evidencia sellada de una transacción de validación (FTIE-2, ADR-044). `evidence.json` es la parte estable: JSON canónico; `evidence_digest` = SHA-256 del JSON canónico de todos los demás campos. La telemetría (horas, duraciones, salida, mensajes) va aparte y no entra en la equivalencia. `seal.json` se escribe el último: sin sello el registro está incompleto. Estos archivos no son inmutables frente a un proceso con permisos sobre `.foker/`; su integridad se comprueba contra un ancla externa.
+ */
+export interface SealedEvidence {
+schema: "foker.evidence/2"
+task_id: TaskId
+attempt: number
+revision: number
+/**
+ * `submit` (evidencia del intento) o `verify` (re-ejecución de task verify; nunca sustituye a la del submit).
+ */
+purpose: ("submit" | "verify")
+/**
+ * `in_place`: los checks leen el working tree (detecta cambios presentes al final, no cambios temporales restaurados). `snapshot`: los checks leen un directorio materializado desde el árbol candidato.
+ */
+mode: ("in_place" | "snapshot")
+repo_id: (Sha256Digest | null)
+worktree_id: (Sha256Digest | null)
+head: ({
+commit: (GitOid | null)
+ref: (string | null)
+} | null)
+baseline: {
+git_head: (GitOid | null)
+snapshot_hash: string
+}
+candidate: ({
+tree: GitOid
+manifest_digest: Sha256Digest
+inputs_digest: Sha256Digest
+issues_digest: Sha256Digest
+issues: string[]
+} | null)
+post: ({
+tree: GitOid
+manifest_digest: Sha256Digest
+} | null)
+snapshot: ({
+tree: GitOid
+verified_before: boolean
+drift_after: {
+modified: string[]
+missing: string[]
+type_changed: string[]
+extra: number
+}
+prepare: {
+check: string
+command_digest: Sha256Digest
+status: string
+exit_code: (number | null)
+}[]
+} | null)
+scope_digest: Sha256Digest
+policy: ({
+digest: Sha256Digest
+floor_digest: Sha256Digest
+} | null)
+config: ({
+digest: Sha256Digest
+commands_hash: string
+source_sha256: (Sha256Digest | null)
+} | null)
+profile: string
+skill: (string | null)
+environment: {
+digest: Sha256Digest
+env: {
+name: string
+sha256: (Sha256Digest | null)
+}[]
+node: string
+git: (string | null)
+platform: string
+}
+protected: {
+path: string
+class: string
+}[]
+gates: {
+gate: ("scope" | "policy" | "map" | "checks" | "skill")
+status: string
+findings: StableFinding[]
+}[]
+checks: {
+gate: ("scope" | "policy" | "map" | "checks" | "skill")
+check: string
+command_digest: (Sha256Digest | null)
+status: string
+exit_code: (number | null)
+findings_digest: Sha256Digest
+}[]
+integrity: {
+status: ("sealed" | "invalidated" | "identity_unavailable")
+reasons: string[]
+}
+verifier: {
+name: "foker"
+version: string
+build_digest: (Sha256Digest | null)
+}
+result: ("COMPLETED" | "REJECTED" | "BLOCKED" | "AWAITING_APPROVAL" | "INVALIDATED")
+evidence_digest: Sha256Digest
+}
+export interface StableFinding {
+rule: (string | null)
+code: (string | null)
+file: (string | null)
+line: (number | null)
+severity: (string | null)
+}
+/**
+ * telemetry.json: datos variables de una revisión.
+ */
+export interface SealedTelemetry {
+schema: "foker.telemetry/1"
+evidence_digest: Sha256Digest
+started_at: string
+finished_at: string
+durations_ms: {
+[k: string]: number | undefined
+}
+snapshot_dir?: string
+stats?: {
+[k: string]: number | undefined
+}
+checks: {
+gate: string
+check: string
+duration_ms: number
+output_tail: string
+}[]
+messages: {
+gate: string
+rule: (string | null)
+code: (string | null)
+file: (string | null)
+line: (number | null)
+severity: (string | null)
+message: string
+}[]
+}
+/**
+ * seal.json: cierre de una revisión.
+ */
+export interface SealRecord {
+schema: "foker.seal/1"
+evidence_digest: Sha256Digest
+telemetry_digest: Sha256Digest
+result: ("COMPLETED" | "REJECTED" | "BLOCKED" | "AWAITING_APPROVAL" | "INVALIDATED")
+}
+/**
+ * verify-<n>.json: resultado de task verify. Nunca sustituye a la evidencia del submit.
+ */
+export interface VerifyRecord {
+schema: "foker.verify/1"
+task_id: TaskId
+attempt: number
+evidence_ref: (string | null)
+integrity: ("sealed" | "legacy" | "missing")
+candidate: {
+equal: (boolean | null)
+tree: (GitOid | null)
+manifest_digest: (Sha256Digest | null)
+changed: string[]
+}
+evidence: {
+ok: (boolean | null)
+problems: string[]
+}
+results: {
+equal: (boolean | null)
+rerun: boolean
+differences: string[]
+rerun_evidence: (string | null)
+}
+environment: {
+equal: (boolean | null)
+differences: string[]
+}
+telemetry_differences: string[]
+matches: boolean
 }
 export interface FokerCheckInput {
 profile?: string

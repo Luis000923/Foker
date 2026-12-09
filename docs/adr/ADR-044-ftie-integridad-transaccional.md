@@ -2,7 +2,8 @@
 
 - **Estado**: Aceptada (2026-12-09). La persona autorizó la arquitectura y el modelo de amenazas, con
   las decisiones 1 a 9 de «Decisiones autorizadas». Se implementa por etapas: FTIE-1 hecha
-  ([ftie-1.md](../fsde/ftie-1.md)); FTIE-2 a FTIE-7 pendientes.
+  ([ftie-1.md](../fsde/ftie-1.md)); FTIE-2 hecha ([ftie-2.md](../fsde/ftie-2.md)); FTIE-3 a FTIE-7
+  pendientes.
 - **Relacionada**: ADR-043 (FSDE). Defectos FSDE-P0-02 y P2-07. Diseño completo en
   [docs/fsde/ftie.md](../fsde/ftie.md).
 
@@ -100,4 +101,26 @@ contenido se validó ni quién autorizó la operación. FTIE-0 reprodujo en repo
   índice (timestamps).
 - Las diferencias con lo que guardaría `git add` (EOL, `filter`, `working-tree-encoding`) se detectan
   y se registran como avisos del manifiesto. Detalle en [ftie-1.md](../fsde/ftie-1.md).
+
+### Ajustes de FTIE-2 (Validation Transaction y Sealed Evidence)
+
+- **Mecanismo del snapshot.** No se usa `git worktree add` dentro de `.foker/`.
+  - El árbol se materializa con `cat-file --batch` en un temporal fuera del repositorio, con un
+    repositorio propio que toma los objetos por `alternates`.
+  - Motivos: el checkout ejecutaría filtros y atributos; el worktree quedaría registrado en el
+    repositorio de la persona; y dentro del proyecto la resolución de módulos podría subir al working
+    tree.
+  - Es aislamiento de contenido, no de procesos.
+- **Decisión 5 (snapshot por defecto en operaciones protegidas).** FTIE-2 implementa el modo y lo
+  declara en la evidencia. Sin `validation.isolation`, el modo por defecto sigue siendo `in_place`.
+  - Las operaciones protegidas, aprobación y commit, llegan con FTIE-4.
+  - Activar el snapshot en este repositorio requiere editar `foker.config.yaml` (configuración
+    protegida, persona y `foker trust`). La propuesta está en ftie-2.md §13.
+  - Medido: 2,3× el submit en sitio con un perfil corto. Según ftie.md §5.3 eso lo deja opcional
+    mientras no se decida otra cosa.
+- **`VALIDATED`** se aplaza al protocolo de tareas 2 (FTIE-4/5): sin gates de aprobación y commit no
+  tiene consumidor.
+  - FTIE-2 añade solo `VALIDATING → RUNNING` (evidencia invalidada o validación interrumpida).
+- **Policy efectiva:** la del candidato unida a la del commit de `begin`. El candidato no puede relajar
+  la obligación de aprobar ni de proteger una ruta.
 

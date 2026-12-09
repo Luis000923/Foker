@@ -60,6 +60,7 @@ const flags = [
   flag('skill', 'string', 'Skill'),
   flag('reason', 'string', 'Razón'),
   flag('summary', 'string', 'Resumen del intento'),
+  flag('isolation', 'string', 'submit: in_place o snapshot (por defecto validation.isolation.mode o in_place)'),
   flag('yes', 'boolean', 'Confirma en CI explícito'),
 ];
 export const taskCommands: Command[] = [
@@ -122,15 +123,19 @@ export const taskCommands: Command[] = [
         max_attempts: loaded.policy.tasks.max_attempts_default ?? 3,
       });
     } else if (action === 'submit') {
+      const isolation = ctx.flags['isolation'] ? String(ctx.flags['isolation']) : undefined;
+      if (isolation !== undefined && isolation !== 'in_place' && isolation !== 'snapshot')
+        throw new FokerError('FKR-INP-001', '--isolation admite in_place o snapshot');
       data = await submitTask(ctx.cwd, id as string, {
         ...options(ctx),
+        ...(isolation ? { mode: isolation } : {}),
         ...(ctx.flags['summary'] ? { summary: String(ctx.flags['summary']) } : {}),
       });
       code = exit((data as { state: string }).state);
     } else if (action === 'verify') {
       const verified = await verifyTask(ctx.cwd, id as string, options(ctx));
       data = verified;
-      code = verified.matches ? exit(verified.evidence.result) : 1;
+      code = verified.matches && verified.submitted ? exit(verified.submitted.result) : 1;
     } else if (action === 'cancel') data = await store.cancel(id as string);
     else {
       data = id ? await store.get(id) : await store.list();
