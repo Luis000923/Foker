@@ -12,6 +12,10 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { TrustStore } from '@foker/policy';
 import { afterEach, describe, expect, it } from 'vitest';
+
+/** La inyección de fallos mata el proceso con SIGKILL; Windows no tiene esa señal (el proceso termina con signal null). */
+const KILLABLE = process.platform !== 'win32';
+
 import { builtPath } from '../../../scripts/lib/built.mjs';
 import { challengeDigest } from '../src/authz/challenge.js';
 import { authzDir } from '../src/authz/registry.js';
@@ -139,7 +143,7 @@ const recoverTwice = async (root: string, store: TaskStore) => {
   return { first, second };
 };
 
-describe('FTIE-5 · journal del ledger (inyección de fallos)', () => {
+describe.skipIf(!KILLABLE)('FTIE-5 · journal del ledger (inyección de fallos)', () => {
   const points = [
     'task.after-intent',
     'task.after-append',
@@ -262,7 +266,7 @@ describe('FTIE-5 · Lock Manager', () => {
     await expect(acquireLock(lockPath(d), { waitMs: 20 })).rejects.toThrow(/FKR-VAL-003|activo/);
   });
 
-  it('un proceso que muere con el lock del ledger tomado no bloquea la tarea', async () => {
+  it.skipIf(!KILLABLE)('un proceso que muere con el lock del ledger tomado no bloquea la tarea', async () => {
     const r = await repo();
     const id = await r.awaiting();
     const run = await child(r.root, ['approve', r.root, id], 'lock.acquired');
@@ -310,40 +314,46 @@ describe('FTIE-5 · concurrencia', () => {
 });
 
 describe('FTIE-5 · commits interrumpidos', () => {
-  it('muerte tras commit-tree o tras la nota: la rama no avanza, la tarea sigue VALIDATED y el commit posterior es único', async () => {
-    for (const point of ['commit.after-commit-tree', 'commit.after-note']) {
+  it.skipIf(!KILLABLE)(
+    'muerte tras commit-tree o tras la nota: la rama no avanza, la tarea sigue VALIDATED y el commit posterior es único',
+    async () => {
+      for (const point of ['commit.after-commit-tree', 'commit.after-note']) {
+        const r = await repo();
+        const id = await r.validated();
+        const parent = git(r.root, 'rev-parse', 'HEAD');
+        expect((await child(r.root, ['commit', r.root, id], point)).signal).toBe('SIGKILL');
+        const report = await recoverRepository(r.root, r.store);
+        expect(git(r.root, 'rev-parse', 'HEAD')).toBe(parent);
+        expect((await r.store.inspect(id)).state).toBe('VALIDATED');
+        if (point === 'commit.after-note') expect(report.orphan_attestations.map((o) => o.task_id)).toContain(id);
+        await r.store.commit(id, { message: 'ftie5' });
+        expect(git(r.root, 'rev-list', '--count', `${parent}..HEAD`)).toBe('1');
+        expect((await verifyCommit(r.root, 'HEAD', { require: true })).status).toBe('verified');
+      }
+    },
+  );
+
+  it.skipIf(!KILLABLE)(
+    'muerte tras update-ref: recover completa sin crear otro commit y el ledger registra el commit',
+    async () => {
       const r = await repo();
       const id = await r.validated();
       const parent = git(r.root, 'rev-parse', 'HEAD');
-      expect((await child(r.root, ['commit', r.root, id], point)).signal).toBe('SIGKILL');
-      const report = await recoverRepository(r.root, r.store);
-      expect(git(r.root, 'rev-parse', 'HEAD')).toBe(parent);
+      expect((await child(r.root, ['commit', r.root, id], 'commit.after-update-ref')).signal).toBe('SIGKILL');
+      const published = git(r.root, 'rev-parse', 'HEAD');
+      expect(published).not.toBe(parent);
       expect((await r.store.inspect(id)).state).toBe('VALIDATED');
-      if (point === 'commit.after-note') expect(report.orphan_attestations.map((o) => o.task_id)).toContain(id);
-      await r.store.commit(id, { message: 'ftie5' });
-      expect(git(r.root, 'rev-list', '--count', `${parent}..HEAD`)).toBe('1');
-      expect((await verifyCommit(r.root, 'HEAD', { require: true })).status).toBe('verified');
-    }
-  });
-
-  it('muerte tras update-ref: recover completa sin crear otro commit y el ledger registra el commit', async () => {
-    const r = await repo();
-    const id = await r.validated();
-    const parent = git(r.root, 'rev-parse', 'HEAD');
-    expect((await child(r.root, ['commit', r.root, id], 'commit.after-update-ref')).signal).toBe('SIGKILL');
-    const published = git(r.root, 'rev-parse', 'HEAD');
-    expect(published).not.toBe(parent);
-    expect((await r.store.inspect(id)).state).toBe('VALIDATED');
-    const { first, second } = await recoverTwice(r.root, r.store);
-    expect(first.tasks.find((t) => t.task_id === id)?.commit).toBe('completed');
-    expect(second.tasks.find((t) => t.task_id === id)?.commit).toBe('none');
-    expect(git(r.root, 'rev-parse', 'HEAD')).toBe(published);
-    const last = (await r.store.ledger(id)).at(-1);
-    expect(last?.to).toBe('COMPLETED');
-    expect(last?.reason).toBe('committed_recovered');
-    expect(last?.commit?.sha).toBe(published);
-    expect(await r.store.verifyLedger(id)).toBe(true);
-  });
+      const { first, second } = await recoverTwice(r.root, r.store);
+      expect(first.tasks.find((t) => t.task_id === id)?.commit).toBe('completed');
+      expect(second.tasks.find((t) => t.task_id === id)?.commit).toBe('none');
+      expect(git(r.root, 'rev-parse', 'HEAD')).toBe(published);
+      const last = (await r.store.ledger(id)).at(-1);
+      expect(last?.to).toBe('COMPLETED');
+      expect(last?.reason).toBe('committed_recovered');
+      expect(last?.commit?.sha).toBe(published);
+      expect(await r.store.verifyLedger(id)).toBe(true);
+    },
+  );
 
   it('la rama avanzó después del commit interrumpido: se localiza el commit atestado', async () => {
     const r = await repo();
@@ -376,35 +386,38 @@ describe('FTIE-5 · commits interrumpidos', () => {
 });
 
 describe('FTIE-5 · consumo de autorizaciones interrumpido', () => {
-  it('marcador consuming sin transición en el ledger: aborted, y el desafío no puede reutilizarse', async () => {
-    const r = await repo();
-    const id = await r.awaiting();
-    const task = await r.store.inspect(id);
-    const common =
-      git(r.root, 'rev-parse', 'HEAD') && git(r.root, 'rev-parse', '--path-format=absolute', '--git-common-dir');
-    const challenge = {
-      schema: 'synthetic',
-      operation: 'task.approve',
-      nonce: 'n1',
-      subject: { kind: 'task', task_id: id, attempt: task.attempt },
-    };
-    // biome-ignore lint/suspicious/noExplicitAny: desafío sintético mínimo.
-    await recordPending(common, challenge as any);
-    const run = await child(r.root, ['consume', common, common, JSON.stringify(challenge)], 'authz.after-marker');
-    expect(run.signal).toBe('SIGKILL');
-    // biome-ignore lint/suspicious/noExplicitAny: idem.
-    const digest = challengeDigest(challenge as any);
-    expect((await readMarker(common, digest))?.status).toBe('consuming');
-    const report = await recoverRepository(r.root, r.store);
-    expect(report.authorizations).toEqual([
-      { challenge_digest: digest, operation: 'task.approve', task_id: id, result: 'aborted' },
-    ]);
-    expect((await readMarker(common, digest))?.status).toBe('aborted');
-    expect(existsSync(join(authzDir(common), 'consumed', `${digest.slice(7)}.json`))).toBe(true);
-    const again = await child(r.root, ['consume', common, common, JSON.stringify(challenge)]);
-    expect(again.out).toBe('error:replay');
-    expect((await r.store.inspect(id)).state).toBe('AWAITING_APPROVAL');
-  });
+  it.skipIf(!KILLABLE)(
+    'marcador consuming sin transición en el ledger: aborted, y el desafío no puede reutilizarse',
+    async () => {
+      const r = await repo();
+      const id = await r.awaiting();
+      const task = await r.store.inspect(id);
+      const common =
+        git(r.root, 'rev-parse', 'HEAD') && git(r.root, 'rev-parse', '--path-format=absolute', '--git-common-dir');
+      const challenge = {
+        schema: 'synthetic',
+        operation: 'task.approve',
+        nonce: 'n1',
+        subject: { kind: 'task', task_id: id, attempt: task.attempt },
+      };
+      // biome-ignore lint/suspicious/noExplicitAny: desafío sintético mínimo.
+      await recordPending(common, challenge as any);
+      const run = await child(r.root, ['consume', common, common, JSON.stringify(challenge)], 'authz.after-marker');
+      expect(run.signal).toBe('SIGKILL');
+      // biome-ignore lint/suspicious/noExplicitAny: idem.
+      const digest = challengeDigest(challenge as any);
+      expect((await readMarker(common, digest))?.status).toBe('consuming');
+      const report = await recoverRepository(r.root, r.store);
+      expect(report.authorizations).toEqual([
+        { challenge_digest: digest, operation: 'task.approve', task_id: id, result: 'aborted' },
+      ]);
+      expect((await readMarker(common, digest))?.status).toBe('aborted');
+      expect(existsSync(join(authzDir(common), 'consumed', `${digest.slice(7)}.json`))).toBe(true);
+      const again = await child(r.root, ['consume', common, common, JSON.stringify(challenge)]);
+      expect(again.out).toBe('error:replay');
+      expect((await r.store.inspect(id)).state).toBe('AWAITING_APPROVAL');
+    },
+  );
 
   it('consumo interrumpido sin tarea verificable: queda gastado e indeterminado (intervención humana)', async () => {
     const r = await repo();

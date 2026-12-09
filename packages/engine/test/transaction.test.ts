@@ -212,7 +212,9 @@ describe('Validation Transaction y Sealed Evidence v2', () => {
     ],
     ['archivo nuevo', (f: Fixture) => f.write('nuevo.md', 'x\n'), 'nuevo.md'],
     ['archivo borrado', (f: Fixture) => unlinkSync(join(f.root, 'docs/rules.md')), 'docs/rules.md'],
-  ])('verify detecta un cambio posterior de %s', async (_name, mutate, path) => {
+  ])('verify detecta un cambio posterior de %s', async (name, mutate, path) => {
+    // Sin bit ejecutable en NTFS, chmod no cambia lo que Git ve: el caso no aplica en Windows.
+    if (process.platform === 'win32' && name === 'permisos') return;
     const f = await fixture();
     const task = await begin(f.root);
     f.write('src/a.ts', 'export const a = 4;\n');
@@ -385,34 +387,38 @@ describe('R8: contenido protegido modificado antes de begin', () => {
 });
 
 describe('Snapshot Validation Environment', () => {
-  it('materializa exactamente el árbol: sin filtros, symlinks como enlaces, sin secretos ni ignorados', async () => {
-    const f = await fixture();
-    const marker = join(temp('ftie2-marker-'), 'smudge');
-    f.write('.gitattributes', '*.dat filter=evil\n');
-    git(f.root, 'config', 'filter.evil.smudge', `touch ${marker}; cat`);
-    git(f.root, 'config', 'filter.evil.clean', `touch ${marker}; cat`);
-    f.write('x.dat', 'datos\n');
-    f.write('.env', 'API_KEY=1\n');
-    f.write('keys.pem', 'contenido ficticio de prueba\n');
-    symlinkSync('/etc/hostname', join(f.root, 'fuera'));
-    const snap = await captureCandidate(f.root, { secretGlobs: ['**/*.pem', '.env'] });
-    const env = await materializeSnapshot(f.root, snap.manifest.header.candidate_tree);
-    try {
-      expect(env.dir.startsWith(f.root)).toBe(false);
-      expect(env.dir.split('/').at(-1)?.startsWith(SNAPSHOT_PREFIX)).toBe(true);
-      expect(existsSync(marker)).toBe(false);
-      expect(readFileSync(join(env.dir, 'x.dat'), 'utf8')).toBe('datos\n');
-      expect(existsSync(join(env.dir, '.env'))).toBe(false);
-      expect(existsSync(join(env.dir, 'keys.pem'))).toBe(false);
-      expect(execFileSync('readlink', [join(env.dir, 'fuera')], { encoding: 'utf8' }).trim()).toBe('/etc/hostname');
-      expect(await verifySnapshot(env)).toEqual({ modified: [], missing: [], type_changed: [], extra: 0 });
-      writeFileSync(join(env.dir, 'README.md'), 'alterado\n');
-      expect((await verifySnapshot(env)).modified).toEqual(['README.md']);
-    } finally {
-      await removeSnapshot(env);
-    }
-    expect(existsSync(env.dir)).toBe(false);
-  });
+  // Git en Windows no materializa symlinks (core.symlinks=false), que esta prueba exige como enlaces.
+  it.skipIf(process.platform === 'win32')(
+    'materializa exactamente el árbol: sin filtros, symlinks como enlaces, sin secretos ni ignorados',
+    async () => {
+      const f = await fixture();
+      const marker = join(temp('ftie2-marker-'), 'smudge');
+      f.write('.gitattributes', '*.dat filter=evil\n');
+      git(f.root, 'config', 'filter.evil.smudge', `touch ${marker}; cat`);
+      git(f.root, 'config', 'filter.evil.clean', `touch ${marker}; cat`);
+      f.write('x.dat', 'datos\n');
+      f.write('.env', 'API_KEY=1\n');
+      f.write('keys.pem', 'contenido ficticio de prueba\n');
+      symlinkSync('/etc/hostname', join(f.root, 'fuera'));
+      const snap = await captureCandidate(f.root, { secretGlobs: ['**/*.pem', '.env'] });
+      const env = await materializeSnapshot(f.root, snap.manifest.header.candidate_tree);
+      try {
+        expect(env.dir.startsWith(f.root)).toBe(false);
+        expect(env.dir.split('/').at(-1)?.startsWith(SNAPSHOT_PREFIX)).toBe(true);
+        expect(existsSync(marker)).toBe(false);
+        expect(readFileSync(join(env.dir, 'x.dat'), 'utf8')).toBe('datos\n');
+        expect(existsSync(join(env.dir, '.env'))).toBe(false);
+        expect(existsSync(join(env.dir, 'keys.pem'))).toBe(false);
+        expect(execFileSync('readlink', [join(env.dir, 'fuera')], { encoding: 'utf8' }).trim()).toBe('/etc/hostname');
+        expect(await verifySnapshot(env)).toEqual({ modified: [], missing: [], type_changed: [], extra: 0 });
+        writeFileSync(join(env.dir, 'README.md'), 'alterado\n');
+        expect((await verifySnapshot(env)).modified).toEqual(['README.md']);
+      } finally {
+        await removeSnapshot(env);
+      }
+      expect(existsSync(env.dir)).toBe(false);
+    },
+  );
 
   it('TOCTOU: sustitución temporal durante un check. En sitio pasa sin detectarse; en snapshot no', async () => {
     for (const mode of ['in_place', 'snapshot'] as const) {

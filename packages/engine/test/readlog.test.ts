@@ -49,7 +49,9 @@ function bounded<T>(promise: Promise<T>, ms = 5000): Promise<T> {
   ]);
 }
 
-const openFds = () => readdirSync('/proc/self/fd').length;
+// Descriptores abiertos: /proc/self/fd en Linux, /dev/fd en macOS; Windows no tiene equivalente de directorio.
+const fdDir = process.platform === 'linux' ? '/proc/self/fd' : '/dev/fd';
+const openFds = () => readdirSync(fdDir).length;
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -91,16 +93,22 @@ test('P2-09: lecturas concurrentes con revisión lenta devuelven el log completo
   for (const r of results) assert.equal(r.matched, 500);
 });
 
-test('P2-09: un log modificado se rechaza antes de leer y después de leer, sin fugas de descriptores', async () => {
-  const { root, ref, revision } = await fixture(50);
-  const before = openFds();
-  appendFileSync(join(root, '.foker/logs', `${ref}.log`), 'o│añadida\n');
-  await assert.rejects(readLog(root, ref, { expectedRevision: revision }), (e: FokerError) => e.code === 'FKR-POL-001');
-  // Corte temprano (`to`) también cierra stream, readline y descriptor.
-  await readLog(root, ref, { from: 1, to: 3 });
-  await assert.rejects(readLog(root, ref, { expectedRevision: 'x' }), (e: FokerError) => e.code === 'FKR-POL-001');
-  assert.equal(openFds(), before);
-});
+test.skipIf(process.platform === 'win32')(
+  'P2-09: un log modificado se rechaza antes de leer y después de leer, sin fugas de descriptores',
+  async () => {
+    const { root, ref, revision } = await fixture(50);
+    const before = openFds();
+    appendFileSync(join(root, '.foker/logs', `${ref}.log`), 'o│añadida\n');
+    await assert.rejects(
+      readLog(root, ref, { expectedRevision: revision }),
+      (e: FokerError) => e.code === 'FKR-POL-001',
+    );
+    // Corte temprano (`to`) también cierra stream, readline y descriptor.
+    await readLog(root, ref, { from: 1, to: 3 });
+    await assert.rejects(readLog(root, ref, { expectedRevision: 'x' }), (e: FokerError) => e.code === 'FKR-POL-001');
+    assert.equal(openFds(), before);
+  },
+);
 
 test('P2-09: log extenso en streaming con límite de memoria de salida', async () => {
   const { root, ref, revision } = await fixture(50_000);

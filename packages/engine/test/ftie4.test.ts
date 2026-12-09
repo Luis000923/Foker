@@ -18,6 +18,9 @@ import { verifyCommit } from '../src/integrity/verify-commit.js';
 import { TaskStore } from '../src/tasks/index.js';
 import { submitTask } from '../src/tasks/transaction.js';
 
+/** Git en Windows no guarda symlinks (core.symlinks=false) ni el bit ejecutable (core.filemode=false). */
+const POSIX = process.platform !== 'win32';
+
 const dirs: string[] = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
@@ -344,7 +347,7 @@ describe('FTIE-4 · Commit Integrity Engine (R5) y verificador', () => {
     expect(v.checks.find((c) => c.name === 'evidence')?.status).toBe('fail');
   });
 
-  it('symlinks, binarios y permisos entran exactamente con el árbol validado', async () => {
+  it.skipIf(!POSIX)('symlinks, binarios y permisos entran exactamente con el árbol validado', async () => {
     const r = await repo();
     const id = await r.begin(['src/**'], true);
     writeFileSync(join(r.root, 'src/bin.dat'), Buffer.from([0, 255, 1, 254, 0, 0, 7]));

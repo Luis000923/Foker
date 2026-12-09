@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { constants, type Stats } from 'node:fs';
 import { lstat, open, readdir, readFile, readlink, realpath, unlink } from 'node:fs/promises';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { FokerError, matchGlobs } from '@foker/core';
 import type { CandidateInputs, CandidateManifest, ManifestEntry, ManifestIssue } from '@foker/schemas';
 import { canonicalDigest, canonicalJson, compareBytes, sha256 } from './canonical.js';
@@ -87,7 +87,7 @@ export async function repoInfo(root: string): Promise<RepoInfo> {
   const toplevel = await realpath(await gitText(root, ['rev-parse', '--show-toplevel']));
   const gitDir = await realpath(await gitText(toplevel, ['rev-parse', '--absolute-git-dir']));
   const commonRaw = await gitText(toplevel, ['rev-parse', '--git-common-dir']);
-  const commonDir = await realpath(commonRaw.startsWith('/') ? commonRaw : join(toplevel, commonRaw));
+  const commonDir = await realpath(isAbsolute(commonRaw) ? commonRaw : join(toplevel, commonRaw));
   const format = (await gitOptional(toplevel, ['rev-parse', '--show-object-format'])) ?? 'sha1';
   if (format !== 'sha1' && format !== 'sha256')
     throw new FokerError('FKR-INP-001', `Formato de objetos no soportado: ${format}`);

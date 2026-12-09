@@ -63,7 +63,9 @@ test('conserva el exit code, procesa stdout y stderr y guarda el log redactado',
   assert.doesNotMatch(raw, /valor-super-secreto-123/);
   assert.match(raw, /REDACTED/);
   assert.equal(raw.split('\n').filter(Boolean).length, 2001);
-  assert.equal(statSync(join(fixture.root, '.foker/logs', `${result.ref}.log`)).mode & 0o777, 0o600);
+  // Los bits POSIX de permisos no existen en NTFS.
+  if (process.platform !== 'win32')
+    assert.equal(statSync(join(fixture.root, '.foker/logs', `${result.ref}.log`)).mode & 0o777, 0o600);
   const found = await readLog(fixture.root, result.ref, { grep: 'TS2322' });
   assert.equal(found.matched, 1);
   assert.equal(found.lines[0]?.stream, 'stderr');
