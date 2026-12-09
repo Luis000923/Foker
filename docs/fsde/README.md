@@ -1,6 +1,6 @@
 # FSDE · Índice y checkpoint
 
-**Estado:** Fase 2, incremento 5: [presupuesto MCP y transporte](../benchmarks/response-budget.md). Incremento 4: integración explícita de agentes. [Matriz y uso](../integrations/execution.md) · [mediciones](../benchmarks/integration.md). Incrementos 1–3: P0-01, P1-03, P1-05 y `foker exec` en [exec.md](exec.md). Decisión marco: [ADR-043](../adr/ADR-043-foker-self-development-engine.md).
+**Estado:** Fase 2, incremento 6: [auditoría y checkpoint](retrieval.md) · [resultados](../benchmarks/retrieval-v2.md). Incremento 5: [presupuesto MCP y transporte](../benchmarks/response-budget.md). Incremento 4: integración explícita de agentes. [Matriz y uso](../integrations/execution.md) · [mediciones](../benchmarks/integration.md). Incrementos 1–3: P0-01, P1-03, P1-05 y `foker exec` en [exec.md](exec.md). Decisión marco: [ADR-043](../adr/ADR-043-foker-self-development-engine.md).
 Lee solo este archivo para reanudar; abre los demás cuando la tarea lo pida.
 
 | Documento | Contiene | Abrir cuando |
@@ -49,8 +49,9 @@ python3 scripts/fsde-sessions.py --summary /tmp/ab.jsonl
 
 ## Próxima acción
 
-1. Checkpoint 2.5: tarea `tsk_01M9CGG7XH8HWB5Q0YDF908FGB`, perfil `default`, base `00b613e`. Recuperar resultado con `task status ID --json`, evidencia en `.foker/runs/ID/1/evidence.json`. Para obtener commit y árbol desde un clon, usar `git log -1 --format='%H %T' --fixed-strings --grep=tsk_01M9CGG7XH8HWB5Q0YDF908FGB`. El recibo local posterior al commit está en `.foker/runs/fsde-2.5-recovery.md`. Código y pruebas bajo mcp, engine/exec, integrations y cli. Reproducir con `pnpm build && node scripts/bench-integration.ts`. [Resultados](../benchmarks/response-budget.md) · [contrato](../integrations/execution.md) · [defectos](problemas.md).
-2. Siguiente acción: contrastar previsiones de coste con uso medido por tarea en clientes autorizados. Pendientes P1-07, P2-06, P2-07, P3-03 y el coste fijo de las salidas pequeñas. La integración de la rama en main queda a criterio de la persona responsable.
+- Checkpoint 2.6: tarea `tsk_01M9CHNDRF740263HAPGR0YAB2`, base `2de357c`, perfil default. Localizar commit con `git log -1 --format='%H %T' --fixed-strings --grep=tsk_01M9CHNDRF740263HAPGR0YAB2`. Evidencia en `.foker/runs/tsk_01M9CHNDRF740263HAPGR0YAB2/1/evidence.json`. Véanse [el protocolo](retrieval.md), [las curvas v2](../benchmarks/retrieval-v2.md) y [las causas y tests asociados v3](../benchmarks/retrieval-v3.md). v1: 0,325 → 0,355 (TS/JS 0,411 → 0,463). P1-07 sigue abierto; siguiente paso con más impacto medido: indexar Rust (38 omisiones).
+- Checkpoint anterior 2.5: tarea `tsk_01M9CGG7XH8HWB5Q0YDF908FGB`, perfil `default`, base `00b613e`. Recuperar resultado con `task status ID --json`, evidencia en `.foker/runs/ID/1/evidence.json`. Para obtener commit y árbol desde un clon, usar `git log -1 --format='%H %T' --fixed-strings --grep=tsk_01M9CGG7XH8HWB5Q0YDF908FGB`. El recibo local posterior al commit está en `.foker/runs/fsde-2.5-recovery.md`. Código y pruebas bajo mcp, engine/exec, integrations y cli. Reproducir con `pnpm build && node scripts/bench-integration.ts`. [Resultados](../benchmarks/response-budget.md) · [contrato](../integrations/execution.md) · [defectos](problemas.md).
+- Seguimiento experimental: contrastar previsiones de coste con uso medido por tarea en clientes autorizados. Pendientes P1-07, P2-06, P2-07, P3-03 y el coste fijo de las salidas pequeñas. La integración de la rama en main queda a criterio de la persona responsable.
 
 Control del cierre anterior: la evidencia `tsk_01M9CCHD4VEMZQ8JMGWVD0Z5Z0/1` no enumera
 `bench/exec-corpus/.gitattributes`; enumerar `exec.md` tampoco prueba sus últimos bytes.

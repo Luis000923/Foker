@@ -4,12 +4,16 @@ use crate::{
     rank::{Candidate, eligible},
     render::{self, SectionText},
 };
-use foker_map::build::MapState;
+use foker_map::{build::MapState, model::FileKind};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
 };
 
+/// Archivos elegidos por señal directa cuyos tests se buscan (FSDE 2.6).
+const COMPANION_SOURCES: usize = 8;
+/// Tope de tests asociados referenciados en L0 por pack.
+const TEST_COMPANIONS: usize = 3;
 /// Identificador versionado del estimador.
 pub const ESTIMATOR: &str = "bytes-lf/3.2@1";
 /// ceil(bytes UTF-8 tras CRLF→LF / 3,2), calculado sin aritmética flotante.
@@ -219,6 +223,12 @@ pub fn select(
         let only = (!candidate.anchor && !used.is_empty()).then_some(&used);
         render_candidate(&index, root, candidate, level, note, explain, only)
     };
+    let kinds: BTreeMap<&str, FileKind> = state
+        .map
+        .files
+        .iter()
+        .map(|f| (f.id.as_str(), f.kind))
+        .collect();
     let mut targets = Vec::new();
     let mut symbols_by_file: Option<BTreeMap<&str, Vec<&foker_map::model::MapSymbol>>> = None;
     for candidate in ranked.iter().filter(|c| c.anchor) {
@@ -441,6 +451,64 @@ pub fn select(
             }
         }
     }
+    // FSDE 2.6 (P1-07): los tests de los archivos elegidos por señal directa son contexto para
+    // cambiarlos. En el oráculo v1, 21 de 24 tests omitidos importaban un archivo ya presente en el
+    // pack. Se referencian en L0 (ruta y contorno) con una arista confirmada test → archivo, a coste
+    // acotado y solo si cabe; nunca desplazan lo ya seleccionado.
+    let sources: Vec<&str> = ranked
+        .iter()
+        .filter(|c| included.contains(&c.id) && kinds.get(c.id.as_str()) != Some(&FileKind::Test))
+        .filter(|c| !c.reasons.iter().all(|r| r == "CORE"))
+        .take(COMPANION_SOURCES)
+        .map(|c| c.id.as_str())
+        .collect();
+    if !sources.is_empty() {
+        let mut tested_by: BTreeMap<&str, &str> = BTreeMap::new();
+        for edge in &state.map.edges {
+            if !matches!(
+                edge.kind,
+                foker_map::model::EdgeKind::Imports
+                    | foker_map::model::EdgeKind::ImportsType
+                    | foker_map::model::EdgeKind::UsesSymbol
+            ) {
+                continue;
+            }
+            let from = edge.from.split('#').next().unwrap_or(&edge.from);
+            let to = edge.to.split('#').next().unwrap_or(&edge.to);
+            if kinds.get(from) == Some(&FileKind::Test)
+                && let Some(source) = sources.iter().find(|s| **s == to)
+            {
+                let slot = tested_by.entry(from).or_insert(source);
+                // Ante varios archivos probados, se cita el mejor situado en el ranking.
+                if sources.iter().position(|s| s == source) < sources.iter().position(|s| s == slot)
+                {
+                    *slot = source;
+                }
+            }
+        }
+        let mut companions = 0;
+        for candidate in ranked.iter() {
+            if companions == TEST_COMPANIONS {
+                break;
+            }
+            let Some(source) = tested_by.get(candidate.id.as_str()) else {
+                continue;
+            };
+            if included.contains(&candidate.id) {
+                continue;
+            }
+            let mut companion = candidate.clone();
+            companion.reasons.push(format!("TEST_OF:{source}"));
+            related.push(render(&companion, RenderLevel::L0, None)?);
+            if used + section("related", &related).section.tokens <= capacity {
+                included.insert(candidate.id.clone());
+                omitted.remove(&candidate.id);
+                companions += 1;
+            } else {
+                related.pop();
+            }
+        }
+    }
     let related_section = section("related", &related);
     let mut global: Vec<_> = state.map.files.iter().filter(|f| eligible(f)).collect();
     global.sort_by(|a, b| {
@@ -493,21 +561,11 @@ pub fn select(
             reason: omitted.get(&c.id).unwrap_or(&"RANK_CUTOFF").to_string(),
         })
         .collect();
-    let delta = |pairs: Vec<RenderedFile>| -> Vec<RenderedFile> {
+    let delta = |pairs: Vec<RenderedFile>| {
         pairs
             .into_iter()
-            .map(|(mut file, text)| {
-                file.hash = short_hash(&text);
-                if delivered.get(&file.id) == Some(&file.hash) {
-                    let stub = render::unchanged(&file);
-                    file.unchanged = true;
-                    file.tokens = estimate_tokens(&stub);
-                    (file, stub)
-                } else {
-                    (file, text)
-                }
-            })
-            .collect()
+            .map(|pair| delivery(pair, delivered))
+            .collect::<Vec<_>>()
     };
     let (targets, related, core) = (delta(targets), delta(related), delta(core));
     Ok(Selection {
@@ -523,6 +581,97 @@ pub fn select(
         excluded,
     })
 }
+fn delivery((mut file, text): RenderedFile, delivered: &BTreeMap<String, String>) -> RenderedFile {
+    file.hash = short_hash(&text);
+    if delivered.get(&file.id) == Some(&file.hash) {
+        let stub = render::unchanged(&file);
+        file.unchanged = true;
+        file.tokens = estimate_tokens(&stub);
+        (file, stub)
+    } else {
+        (file, text)
+    }
+}
+
+/// Una consulta literal sin otros objetivos puede resolverse con una referencia al AST.
+pub(crate) fn locate(
+    state: &MapState,
+    ranked: &[Candidate],
+    request: &crate::NormalizedRequest,
+    inputs: &crate::ContextInputs,
+    fixed: &[SectionText],
+) -> Option<Selection> {
+    let name = &request.task;
+    if request.intent.is_some()
+        || request.params.is_some()
+        || !request.anchors.files.is_empty()
+        || !request.anchors.symbols.is_empty()
+        || inputs.task_scope.is_some()
+        || inputs.skill.is_some()
+        || inputs.requirements.is_some()
+        || !name
+            .chars()
+            .all(|c| c.is_alphanumeric() || matches!(c, '_' | '$'))
+        || crate::intent::KEYWORDS
+            .split_whitespace()
+            .any(|word| name.eq_ignore_ascii_case(word))
+    {
+        return None;
+    }
+    let mut matches = state.map.symbols.iter().filter(|s| s.name == *name);
+    let symbol = matches.next()?;
+    if matches.next().is_some() || symbol.id.matches('#').count() != 1 {
+        return None;
+    }
+    // Los artefactos no indexados (incluido .foker) no son contexto de cambios.
+    if !inputs.dirty_files.is_empty()
+        && ranked
+            .iter()
+            .any(|c| c.reasons.iter().any(|r| r == "DIRTY"))
+    {
+        return None;
+    }
+    let candidate = ranked.iter().find(|c| c.id == symbol.file())?;
+    let source = state
+        .map
+        .files
+        .binary_search_by(|f| f.id.cmp(&candidate.id))
+        .ok()?;
+    let range = &symbol.range;
+    let body = format!(
+        "{}\n{} [{}:{},{}:{}) (0-based, byte columns) {}",
+        symbol.signature,
+        symbol.id,
+        range.start.line,
+        range.start.col,
+        range.end.line,
+        range.end.col,
+        state.map.files[source].hash
+    );
+    let mut file = PackFile {
+        id: candidate.id.clone(),
+        level: RenderLevel::L1,
+        tokens: 0,
+        score: candidate.score,
+        reasons: vec!["SYMBOL_MENTION".into()],
+        note: None,
+        hash: String::new(),
+        unchanged: false,
+    };
+    let text = render::file(&file, &body, request.explain);
+    file.tokens = estimate_tokens(&text);
+    let pair = delivery((file, text), &inputs.delivered);
+    let related = section("related", std::slice::from_ref(&pair));
+    let cost = related.section.tokens + fixed.iter().map(|s| s.section.tokens).sum::<usize>();
+    (cost <= request.budget_tokens).then(|| Selection {
+        files: vec![pair.0],
+        core: section("core", &[]),
+        targets: section("targets", &[]),
+        excluded: Vec::new(),
+        related,
+    })
+}
+
 /// Huella corta de una entrada renderizada: 16 hex de blake3 (64 bits) bastan dentro de una tarea.
 pub fn short_hash(text: &str) -> String {
     let full = foker_map::canonical::hash_bytes(text.as_bytes());

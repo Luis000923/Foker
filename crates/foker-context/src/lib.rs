@@ -49,20 +49,25 @@ pub(crate) fn build_with_seed_counts(
     let params = normalized.params.clone().unwrap_or_default();
     let ranked = rank::rank_with_params(&state.map, &seeds, intent, &params);
     let fixed = render::fixed(inputs, &normalized, intent);
-    let selection = select::select(
-        state,
-        root,
-        &ranked,
-        &fixed,
-        &normalized,
-        if inputs.core_files == ContextInputs::default().core_files {
-            params.core_files
+    let selection =
+        if let Some(result) = select::locate(state, &ranked, &normalized, inputs, &fixed) {
+            result
         } else {
-            inputs.core_files
-        },
-        &params,
-        &inputs.delivered,
-    )?;
+            select::select(
+                state,
+                root,
+                &ranked,
+                &fixed,
+                &normalized,
+                if inputs.core_files == ContextInputs::default().core_files {
+                    params.core_files
+                } else {
+                    inputs.core_files
+                },
+                &params,
+                &inputs.delivered,
+            )?
+        };
     let mut fixed = fixed.into_iter();
     let sections_text: Vec<_> = vec![
         fixed.next().expect("rules"),

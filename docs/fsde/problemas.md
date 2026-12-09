@@ -46,6 +46,7 @@ suscripciones y contenido efectivo tras compactación.
 
 ## Pendientes registrados en la Fase 2
 
+- Seguimiento 2.6 de P1-07: [auditoría y causas](retrieval.md) · [v3](../benchmarks/retrieval-v3.md). Causas medidas en las 103 omisiones de v1: Rust sin indexar 38, sin término común con la consulta 35, tests sin relación código → test 24 (21 con su archivo ya en el pack), presupuesto 3. Con tests asociados en L0, v1 pasa de 0,325 a 0,355 (TS/JS 0,411 → 0,463); L1+ sin cambio. Frontera sin Rust ni historial: 0,748 TS/JS. Sigue abierto: indexar Rust y reducir el sesgo de concentradores.
 - **FSDE-P1-07 · Recall bajo del pack** (abierto, sin tocar en el incremento 3): `bench:selfdev` da
   recall global 0,32 y TS 0,41 (Rust 0,00, sin indexar). Falta separar cuatro causas posibles:
   limitaciones del benchmark (asunto del commit como consulta, oro = todos los archivos tocados),

@@ -245,3 +245,120 @@ fn license_header_rules() {
         "#!/usr/bin/env node\n// foker: cabecera de licencia omitida (3 líneas)\nrun();\n"
     );
 }
+
+#[test]
+fn bare_private_symbol_has_a_recoverable_reference_and_respects_ambiguity() {
+    let dir = tempfile::tempdir().unwrap();
+    fixture(dir.path());
+    write(
+        dir.path(),
+        "src/private.ts",
+        "function tidyLocal() { return 1; }",
+    );
+    let req = ContextRequest {
+        task: "tidyLocal".into(),
+        budget_tokens: 1000,
+        ..Default::default()
+    };
+    let inputs = ContextInputs::default();
+    let e = engine(dir.path());
+    let result = pack(&e, &req, &inputs);
+    assert_eq!(result.files.len(), 1);
+    assert!(result.rendered.contains("src/private.ts#tidyLocal [0:0,"));
+    assert!(result.rendered.contains("function tidyLocal()"));
+    let previous = ContextInputs {
+        delivered: BTreeMap::from([(result.files[0].id.clone(), result.files[0].hash.clone())]),
+        ..ContextInputs::default()
+    };
+    assert!(pack(&e, &req, &previous).files[0].unchanged);
+    write(
+        dir.path(),
+        "src/private.ts",
+        "function tidyLocal() { return 2; }",
+    );
+    assert!(!pack(&engine(dir.path()), &req, &previous).files[0].unchanged);
+    let anchored = request("tidyLocal", "src/core.ts");
+    assert!(
+        pack(&e, &anchored, &inputs)
+            .files
+            .iter()
+            .any(|f| f.id == "src/core.ts")
+    );
+    write(dir.path(), "src/other.ts", "function tidyLocal() {}");
+    assert!(
+        !pack(&engine(dir.path()), &req, &inputs)
+            .rendered
+            .contains("#tidyLocal [")
+    );
+}
+
+#[test]
+fn tests_of_selected_files_are_referenced_without_unrelated_tests() {
+    // La consulta señala api.ts; billing.ts entra como dependencia y su test no tiene señal directa.
+    let dir = tempfile::tempdir().unwrap();
+    fixture(dir.path());
+    // Muchas dependencias directas de api.ts agotan los contornos antes de llegar al test.
+    let mut api = String::from("import { computeInvoice } from './billing';\n");
+    for i in 0..20 {
+        api.push_str(&format!("import {{ step{i} }} from './steps/step{i}';\n"));
+        write(
+            dir.path(),
+            &format!("src/steps/step{i}.ts"),
+            &format!("export function step{i}(x: number): number {{\n  return x + {i};\n}}\n"),
+        );
+    }
+    api.push_str(
+        "export function handleRequest(total: number): number {\n  return computeInvoice(total)",
+    );
+    for i in 0..20 {
+        api.push_str(&format!(" + step{i}(total)"));
+    }
+    api.push_str(";\n}\n");
+    write(dir.path(), "src/api.ts", &api);
+    write(
+        dir.path(),
+        "src/billing.ts",
+        "export function computeInvoice(total: number): number {\n  return Math.round(total * 100) / 100;\n}\n",
+    );
+    write(
+        dir.path(),
+        "src/billing.test.ts",
+        "import { computeInvoice } from './billing';\ntest('redondea', () => expect(computeInvoice(1.005)).toBe(1));\n",
+    );
+    for i in 0..4 {
+        write(
+            dir.path(),
+            &format!("src/noise{i}.test.ts"),
+            &format!(
+                "import {{ noise{i} }} from './noise{i}';\ntest('n', () => expect(noise{i}()).toBe({i}));\n"
+            ),
+        );
+    }
+    let req = ContextRequest {
+        task: "handleRequest api".into(),
+        budget_tokens: 1000,
+        ..Default::default()
+    };
+    let result = pack(&engine(dir.path()), &req, &ContextInputs::default());
+    let ids: Vec<_> = result.files.iter().map(|f| f.id.as_str()).collect();
+    assert!(ids.contains(&"src/billing.ts"), "{ids:?}");
+    let test = result
+        .files
+        .iter()
+        .find(|f| f.id == "src/billing.test.ts")
+        .unwrap_or_else(|| panic!("falta el test asociado: {ids:?}"));
+    assert!(
+        test.reasons.iter().any(|r| r == "TEST_OF:src/billing.ts"),
+        "{:?}",
+        test.reasons
+    );
+    assert_eq!(test.level, foker_context::RenderLevel::L0);
+    for i in 0..4 {
+        assert!(
+            !ids.contains(&format!("src/noise{i}.test.ts").as_str()),
+            "{ids:?}"
+        );
+    }
+    let again = pack(&engine(dir.path()), &req, &ContextInputs::default());
+    assert_eq!(result.rendered, again.rendered);
+}
