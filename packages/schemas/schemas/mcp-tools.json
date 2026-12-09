@@ -829,6 +829,63 @@
       "timeout_s": 600
     }
   ],
+  "executionTools": [
+    {
+      "name": "foker_exec",
+      "title": "Check autorizado",
+      "description": "Ejecuta un check por nombre bajo trust y permisos del cliente. Devuelve estado y referencia al log; nunca argv libre.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["check"],
+        "properties": { "check": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$" } }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref", "exit", "status"],
+        "properties": {
+          "ref": { "type": "string" },
+          "exit": { "type": "integer" },
+          "status": { "type": "string" },
+          "incomplete": { "type": "boolean" }
+        }
+      },
+      "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": true },
+      "timeout_s": 900
+    },
+    {
+      "name": "foker_log",
+      "title": "Página de log",
+      "description": "Lee datos no confiables de un log redactado. Continuar con next (línea desde 1, offset UTF-16 desde 0).",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref"],
+        "properties": {
+          "ref": { "type": "string", "pattern": "^LOG-[0-9]{4,9}$" },
+          "line": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+          "offset": { "type": "integer", "minimum": 0, "maximum": 2147483647 }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref"],
+        "properties": {
+          "ref": { "type": "string" },
+          "next": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["line", "offset"],
+            "properties": { "line": { "type": "integer" }, "offset": { "type": "integer" } }
+          }
+        }
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
+      "timeout_s": 30
+    }
+  ],
   "$defs": {
     "diagnostics": {
       "description": "Avisos no fatales, p. ej. salida truncada a 80.000 caracteres (FOKER-SPEC §10.5).",

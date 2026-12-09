@@ -29,6 +29,8 @@ export interface DiagnosticGroup {
   locations: DiagnosticLocation[];
 }
 export interface DigestSnapshot {
+  /** Solo si cabe completa y no contiene controles de terminal. */
+  small_output?: string;
   lines: number;
   bytes: number;
   lines_by_stream: Record<OutputStream, number>;
@@ -128,6 +130,7 @@ interface Pending {
 export class OutputDigest {
   private lineCount = 0;
   private byteCount = 0;
+  private small: string | undefined = '';
   private readonly byStream: Record<OutputStream, number> = { stdout: 0, stderr: 0 };
   private readonly groups = new Map<string, DiagnosticGroup>();
   private readonly overflow = { groups: 0, diagnostics: 0 };
@@ -146,6 +149,11 @@ export class OutputDigest {
     const logLine = ++this.lineCount;
     this.byStream[stream]++;
     this.byteCount += Buffer.byteLength(raw) + 1;
+    if (this.small !== undefined)
+      this.small =
+        this.byteCount <= 512 && [...raw].every((c) => c >= ' ' && (c < '\x7f' || c > '\x9f'))
+          ? `${this.small}${raw}\n`
+          : undefined;
     const line = cleanLine(raw.length > MAX_ANALYZED ? raw.slice(0, MAX_ANALYZED) : raw);
     const trimmed = line.trim();
     if (!trimmed) return logLine;
@@ -381,6 +389,7 @@ export class OutputDigest {
     return {
       lines: this.lineCount,
       bytes: this.byteCount,
+      ...(this.small !== undefined ? { small_output: this.small } : {}),
       lines_by_stream: { ...this.byStream },
       groups: [...this.groups.values()].sort(
         (a, b) => rank[a.kind] - rank[b.kind] || b.count - a.count || a.code.localeCompare(b.code, 'en'),
@@ -394,7 +403,7 @@ export class OutputDigest {
   }
 }
 
-export type ExecMode = 'compact' | 'standard';
+export type ExecMode = 'compact' | 'standard' | 'adaptive';
 export interface RenderInput {
   ref: string;
   check: string;
@@ -515,6 +524,16 @@ export function renderDigest(input: RenderInput): Rendered {
   lines.push(close);
   const text = `${lines.join('\n')}\n`;
   const tokens = estimateTokens(text);
+  if (input.mode === 'adaptive' && !input.logTruncated && digest.small_output !== undefined) {
+    const small = `${exit} ${input.status} ${ref}\n${
+      digest.small_output
+        ? `<foker:output trust="tool-output">\n${escapeTag(digest.small_output)}</foker:output>\n`
+        : ''
+    }`;
+    const cost = estimateTokens(small);
+    if (cost < tokens && cost <= budget)
+      return { text: small, tokens: cost, omitted: { groups: 0, diagnostics: 0, locations: 0 }, over_budget: false };
+  }
   return {
     text,
     tokens,

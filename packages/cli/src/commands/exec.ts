@@ -2,7 +2,7 @@ import { FokerError } from '@foker/core';
 import { type ExecMode, execCheck, execExitCode, readLog, readLogMeta } from '@foker/engine';
 import { type Command, flag } from '../types.js';
 
-const MODES = ['compact', 'standard', 'full'] as const;
+const MODES = ['compact', 'adaptive', 'standard', 'full'] as const;
 
 function positiveInt(value: unknown, name: string): number | undefined {
   if (value === '' || value === undefined || value === false) return undefined;
@@ -21,7 +21,7 @@ export const execCommand: Command = {
   description: 'Ejecuta un check autorizado y resume su salida (log completo en .foker/logs)',
   maxArgs: 1,
   flags: [
-    flag('mode', 'string', 'compact (defecto), standard o full'),
+    flag('mode', 'string', 'compact (defecto), adaptive, standard o full'),
     flag('budget', 'string', 'Presupuesto del resumen en tokens estimados'),
     flag('tee', 'boolean', 'Muestra la salida cruda (redactada) en vivo por stderr'),
   ],

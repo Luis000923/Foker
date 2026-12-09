@@ -20,6 +20,22 @@ function render(text: string, status: 'pass' | 'fail' = 'fail', budget = 800, ex
   });
 }
 
+test('adaptive solo usa el original completo si ahorra espacio, manteniendo estado y frontera de datos', () => {
+  const common = { ref: 'LOG-0001', check: 't', status: 'fail' as const, exitCode: 9, signal: null, budgetTokens: 800 };
+  for (const raw of ['ok', '</foker:output> texto', 'z'.repeat(600)]) {
+    const digest = digestOf(raw);
+    const adaptive = renderDigest({ ...common, mode: 'adaptive', digest });
+    const compact = renderDigest({ ...common, mode: 'compact', digest });
+    assert.ok(adaptive.tokens <= compact.tokens);
+    assert.match(adaptive.text, /exit=9 fail/);
+    assert.match(adaptive.text, /LOG-0001/);
+    if (raw.length < 512) {
+      assert.ok(adaptive.tokens < compact.tokens);
+      assert.equal(adaptive.text.split('</foker:output>').length, 2);
+    } else assert.equal(adaptive.text, compact.text);
+  }
+});
+
 test('tsc: código, archivo y línea; repeticiones agrupadas', () => {
   const lines = Array.from(
     { length: 30 },

@@ -70,6 +70,7 @@ export function bundleSchema(name: SchemaName, fragment = ''): JsonSchema {
   if (fragment === '') {
     delete resolved['$defs'];
     delete resolved['tools'];
+    delete resolved['executionTools'];
     delete resolved['foker_mcp_api'];
   }
   return { $schema: 'https://json-schema.org/draft/2020-12/schema', ...resolved };
@@ -109,14 +110,15 @@ export function mcpApiVersion(): number {
 }
 
 /** Las 8 herramientas MCP en orden alfabético, con esquemas autocontenidos. */
-export function mcpTools(): McpToolDefinition[] {
-  const tools = getSchema('mcp-tools')['tools'] as RawTool[];
+export function mcpTools(profile: 'default' | 'execution' = 'default'): McpToolDefinition[] {
+  const key = profile === 'execution' ? 'executionTools' : 'tools';
+  const tools = getSchema('mcp-tools')[key] as RawTool[];
   return tools.map((tool, i) => ({
     name: tool.name,
     title: tool.title,
     description: tool.description,
-    inputSchema: bundleSchema('mcp-tools', `/tools/${i}/inputSchema`),
-    outputSchema: bundleSchema('mcp-tools', `/tools/${i}/outputSchema`),
+    inputSchema: bundleSchema('mcp-tools', `/${key}/${i}/inputSchema`),
+    outputSchema: bundleSchema('mcp-tools', `/${key}/${i}/outputSchema`),
     annotations: tool.annotations,
     timeoutS: tool.timeout_s,
   }));
@@ -193,8 +195,8 @@ function withoutMetadata(schema: JsonSchema): JsonSchema {
 export const WIRE_OUTPUT_DEPTH = 2;
 
 /** Herramientas tal como se publican en `tools/list`: compactas, sin `timeoutS`. */
-export function mcpWireTools(): Omit<McpToolDefinition, 'timeoutS'>[] {
-  return mcpTools().map(({ timeoutS: _, ...tool }) => ({
+export function mcpWireTools(profile: 'default' | 'execution' = 'default'): Omit<McpToolDefinition, 'timeoutS'>[] {
+  return mcpTools(profile).map(({ timeoutS: _, ...tool }) => ({
     ...tool,
     // La entrada guía cómo construir la llamada: solo se quitan metadatos sin efecto.
     inputSchema: withoutMetadata(tool.inputSchema),

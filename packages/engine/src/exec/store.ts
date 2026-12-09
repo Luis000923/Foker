@@ -194,14 +194,17 @@ async function openLog(projectRoot: string, id: string, ext: '.log' | '.json') {
   const dir = await logDir(projectRoot, false);
   if (!dir) throw new FokerError('FKR-INP-001', `Log inexistente: ${id}`);
   const path = join(dir, `${id}${ext}`);
-  const handle = await open(path, constants.O_RDONLY | NOFOLLOW).catch((error: NodeJS.ErrnoException) => {
-    if (error.code === 'ENOENT') throw new FokerError('FKR-INP-001', `Log inexistente: ${id}`);
-    if (error.code === 'ELOOP') throw new FokerError('FKR-POL-001', `${id} es un enlace simbólico`);
-    throw error;
-  });
-  if (!(await handle.stat()).isFile()) {
+  const handle = await open(path, constants.O_RDONLY | NOFOLLOW | (constants.O_NONBLOCK ?? 0)).catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') throw new FokerError('FKR-INP-001', `Log inexistente: ${id}`);
+      if (error.code === 'ELOOP') throw new FokerError('FKR-POL-001', `${id} es un enlace simbólico`);
+      throw error;
+    },
+  );
+  const info = await handle.stat();
+  if (!info.isFile() || info.nlink !== 1) {
     await handle.close();
-    throw new FokerError('FKR-POL-001', `${id} no es un archivo regular`);
+    throw new FokerError('FKR-POL-001', `${id} debe ser un archivo regular sin enlaces adicionales`);
   }
   return handle;
 }

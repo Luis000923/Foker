@@ -1,3 +1,4 @@
+import { agentCommands } from './commands/agent.js';
 import { contextCommand } from './commands/context.js';
 import { checkDepsCommand } from './commands/deps.js';
 import { doctorCommand } from './commands/doctor.js';
@@ -34,6 +35,7 @@ export const commands = [
   doctorCommand,
   execCommand,
   logCommand,
+  ...agentCommands,
 ];
 export const globalFlags = [
   flag('dry-run', 'boolean', 'Previsualiza archivos sin escribir'),

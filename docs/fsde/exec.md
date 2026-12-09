@@ -199,7 +199,11 @@ por tarea: eso lo mide el incremento 7. El mismo dogfooding destapó dos defecto
 `docs/cli.md` sin regenerar y un test que suponía errores por stderr con `CI=true`. También dejó
 visible un problema anterior, `static-security` en rojo en el repo (ver problemas).
 
-## Extensión más allá de los checks autorizados (incremento 4, sin implementar)
+## Extensión más allá de los checks autorizados (propuestas del incremento 3)
+
+El [incremento 4 implementado](../integrations/execution.md) conserva el conjunto de checks
+autorizados y no implementa permisos por prefijo ni reescritura de shell. Las opciones que
+siguen son históricas, no mecanismos disponibles.
 
 La autorización sigue siendo `validation.checks` + `foker trust`. Mecanismos compatibles:
 

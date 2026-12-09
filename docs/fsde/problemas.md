@@ -58,7 +58,9 @@ suscripciones y contenido efectivo tras compactación.
   hasta decidir allowlist o corrección.
 - **FSDE-P3-02 · Coste fijo de `foker exec` en salidas pequeñas**: ~50 tokens de cabecera y
   envoltorio; peor que la salida cruda por debajo de ~60 tokens. Opción: modo mínimo sin envoltorio
-  en éxitos triviales, a evaluar con el benchmark.
+  en éxitos triviales. Incremento 4: `--mode adaptive` opcional, 499 → 404 tokens estimados en
+  siete fixtures pequeños frente a 301 originales ([medición](../benchmarks/integration.md)).
+  Mitigado, no cerrado: se conserva la referencia y no cambia el contrato por defecto.
 - **FSDE-P3-03 · Falso hallazgo en el parser genérico de `task verify`** (anterior): `parseFindings`
   (`packages/engine/src/findings/index.ts`, rama `generic`) registra cualquier línea que contenga
   «error»; en un `test-ts` en verde anotó `✓ packages/mcp/test/errors.test.ts`. El resumidor de

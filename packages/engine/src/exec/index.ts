@@ -33,6 +33,8 @@ export * from './store.js';
 const MAX_PENDING_LINE = 1024 * 1024;
 
 export interface ExecOptions {
+  /** Un adaptador puede restringir (nunca ampliar) la autorización al hash revisado. */
+  expectedCommandsHash?: string;
   configPath?: string;
   trustBaseDir?: string;
   mode?: ExecMode;
@@ -92,6 +94,8 @@ class LineSplitter {
 
 export async function execCheck(root: string, name: string, options: ExecOptions = {}): Promise<ExecResult> {
   const loaded = await loadConfig(root, options.configPath ? { configPath: options.configPath } : {});
+  if (options.expectedCommandsHash !== undefined && loaded.commandsHash !== options.expectedCommandsHash)
+    throw new FokerError('FKR-POL-010', 'La configuración de ejecución cambió: revisa la integración.');
   assertChecksExist(loaded.config.validation.checks, [{ name, origin: 'foker exec' }]);
   if (!(await new TrustStore(options.trustBaseDir).isTrusted(root, loaded.commandsHash)))
     throw new FokerError(

@@ -89,6 +89,8 @@ Arranca MCP stdio
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
 | --root | string | "" | Raíz |
+| --expose-check | string[] | [] | Publica solo exec/log para estos checks (repetible) |
+| --commands-hash | string | "" | Hash revisado; obligatorio con --expose-check |
 
 ## foker trust
 
@@ -322,7 +324,7 @@ Ejecuta un check autorizado y resume su salida (log completo en .foker/logs)
 
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
-| --mode | string | "" | compact (defecto), standard o full |
+| --mode | string | "" | compact (defecto), adaptive, standard o full |
 | --budget | string | "" | Presupuesto del resumen en tokens estimados |
 | --tee | boolean | false | Muestra la salida cruda (redactada) en vivo por stderr |
 
@@ -336,6 +338,54 @@ Recupera un log de foker exec (rango, subcadena o stream)
 | --grep | string | "" | Subcadena literal a buscar |
 | --stream | string | "" | stdout o stderr |
 | --limit | string | "" | Máximo de líneas (defecto 200) |
+
+## foker agent detect
+
+Identifica marcadores del cliente sin ejecutar programas del proyecto
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --client-bin | string | "" | Binario absoluto del usuario para consultar --version (opcional) |
+
+## foker agent status
+
+Muestra checks, trust y registro MCP del cliente (no prueba conectividad)
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+
+
+## foker agent preview
+
+Previsualiza un registro MCP de proyecto sin aplicar cambios
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --expose-check | string[] | [] | Check revisado que se publica por MCP (repetible) |
+
+## foker agent install
+
+Crea o actualiza solo el registro MCP gestionado; nunca concede permisos
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --expose-check | string[] | [] | Check revisado que se publica por MCP (repetible) |
+
+## foker agent uninstall
+
+Retira solo el registro MCP intacto generado por Foker
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+
+
+## foker agent route
+
+Clasifica un descriptor JSON de ejecución; nunca ejecuta ni interpreta shell
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --request | string | "" | Descriptor de equivalencia y permisos efectivos |
 
 ## Datos de context
 

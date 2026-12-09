@@ -51,33 +51,32 @@ import {
   type Tool,
 } from '@modelcontextprotocol/server';
 import { type ServeStdioOptions, serveStdio } from '@modelcontextprotocol/server/stdio';
+import { type ExecutionBinding, executionTool } from './execution.js';
 import { Audit, limitOutput, sanitize, TokenBucket } from './safety.js';
 import { scopeSuggestions } from './scope.js';
 
 export const PACKAGE_NAME = '@foker/mcp';
 const version = (createRequire(import.meta.url)('../package.json') as { version: string }).version;
 export interface FokerServerOptions {
+  execution?: ExecutionBinding;
   root: string;
   clock?: () => number;
   trustBaseDir?: string;
   /** Recibe únicamente JSON Lines, por defecto stderr. */
   stderr?: (line: string) => void;
 }
-const definitions = mcpTools().sort((a, b) => a.name.localeCompare(b.name));
-/** `tools/list` se carga en cada turno del agente: se publica la versión compacta. */
-const wireDefinitions = mcpWireTools().sort((a, b) => a.name.localeCompare(b.name));
 type Compiled = {
-  tool: (typeof definitions)[number];
+  tool: ReturnType<typeof mcpTools>[number];
   input: ReturnType<typeof validator>;
   output: ReturnType<typeof validator>;
 };
 const compiled = new Map<string, Compiled>();
 /** Compila los validadores de una herramienta al primer uso (el arranque no paga Ajv). */
-function validatorsFor(name: string): Compiled | undefined {
+function validatorsFor(name: string, definitions: ReturnType<typeof mcpTools>): Compiled | undefined {
+  const tool = definitions.find((t) => t.name === name);
+  if (!tool) return undefined;
   let entry = compiled.get(name);
   if (!entry) {
-    const tool = definitions.find((t) => t.name === name);
-    if (!tool) return undefined;
     entry = { tool, input: ajv().compile(tool.inputSchema), output: ajv().compile(tool.outputSchema) };
     compiled.set(name, entry);
   }
@@ -159,6 +158,9 @@ export async function createFokerServer(options: FokerServerOptions): Promise<Mc
 }
 function serverFactory(options: FokerServerOptions) {
   const { root } = options;
+  const profile = options.execution ? 'execution' : 'default';
+  const definitions = mcpTools(profile);
+  const wireDefinitions = mcpWireTools(profile).sort((a, b) => a.name.localeCompare(b.name));
   const clock = options.clock ?? Date.now;
   const bucket = new TokenBucket(clock);
   const audit = new Audit(root, clock);
@@ -167,10 +169,13 @@ function serverFactory(options: FokerServerOptions) {
       `${JSON.stringify({ ts: new Date(clock()).toISOString(), level: code ? 'error' : 'info', event, tool, duration_ms, code })}\n`,
     );
   return () => {
+    const issued = new Set<string>();
     const info = { name: 'foker', version, foker_mcp_api: mcpApiVersion() };
     const server = new McpServer(info, {
-      capabilities: { tools: {}, resources: {} },
-      cacheHints: { 'resources/list': cache(0), 'resources/templates/list': cache(0) },
+      capabilities: options.execution ? { tools: {} } : { tools: {}, resources: {} },
+      ...(options.execution
+        ? {}
+        : { cacheHints: { 'resources/list': cache(0), 'resources/templates/list': cache(0) } }),
     });
     const actor = (ctx: ServerContext) =>
       `mcp:${(ctx.mcpReq.envelope as Record<string, { name?: string }> | undefined)?.[CLIENT_INFO_META_KEY]?.name || server.server.getClientVersion()?.name || 'unknown'}`;
@@ -257,6 +262,8 @@ function serverFactory(options: FokerServerOptions) {
       args: Record<string, unknown>,
       ctx: ServerContext,
     ): Promise<{ data: Record<string, unknown>; text?: string }> {
+      if (options.execution)
+        return executionTool(root, options.execution, issued, name, args, ctx.mcpReq.signal, options.trustBaseDir);
       const tasks = store(ctx);
       if (typeof args['task_id'] === 'string') await tasks.touch(args['task_id']);
       if (name === 'foker_task_get')
@@ -480,7 +487,7 @@ function serverFactory(options: FokerServerOptions) {
     };
     server.server.setRequestHandler('tools/call', async (request, ctx): Promise<CallToolResult> => {
       const started = clock();
-      const definition = validatorsFor(request.params.name);
+      const definition = validatorsFor(request.params.name, definitions);
       if (!definition) throw new ProtocolError(ProtocolErrorCode.InvalidParams, 'Herramienta desconocida');
       const args = request.params.arguments ?? {};
       let code: string | null = null;
@@ -567,6 +574,7 @@ function serverFactory(options: FokerServerOptions) {
       log(request.params.name, clock() - started, code);
       return result;
     });
+    if (options.execution) return server;
     server.server.setRequestHandler('resources/list', async () => ({ resources, ...cache(0) }));
     server.server.setRequestHandler('resources/templates/list', async () => ({
       resourceTemplates: resources
