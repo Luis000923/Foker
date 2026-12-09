@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foker.dev/schemas/foker-project/v1.json",
+  "title": "Foker Project",
+  "description": "`.foker/project.json` (ADR-046): identifica un proyecto administrado por Foker y es la fuente principal de la configuración de Foker Attribution. Se versiona (init escribe `.foker/*` y `!.foker/project.json` en .gitignore). Claves de primer nivel desconocidas se toleran y se conservan al reescribir (extensiones futuras); un cambio incompatible sube `schemaVersion`. Sin datos personales, credenciales ni rutas absolutas.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schemaVersion", "framework"],
+  "$defs": {
+    "url": { "type": "string", "pattern": "^https://[^\\s<>()\"'`]+$", "maxLength": 300 },
+    "relativeFile": {
+      "description": "Ruta relativa a la raíz del proyecto, con `/`, sin `..` ni rutas absolutas.",
+      "type": "string",
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\\\x00-\\x1f]+$",
+      "maxLength": 200
+    },
+    "toggle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "enabled": { "type": "boolean", "default": true } }
+    },
+    "badge": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "label": {
+          "description": "Texto del badge.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^[^\\x00-\\x1f<>\\[\\]()`]+$",
+          "default": "Built with Foker"
+        },
+        "color": {
+          "description": "Color hexadecimal sin `#` (3 o 6 dígitos) o nombre de color de shields.io.",
+          "type": "string",
+          "pattern": "^(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[a-z]{3,20})$",
+          "default": "8A2BE2"
+        },
+        "style": {
+          "enum": ["flat", "flat-square", "plastic", "for-the-badge", "social"],
+          "default": "for-the-badge"
+        }
+      }
+    },
+    "readme": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "position": {
+          "description": "Dónde se inserta la sección administrada: tras el título (H1), al principio o al final.",
+          "enum": ["after-title", "top", "bottom"],
+          "default": "after-title"
+        },
+        "create": {
+          "description": "Crea README.md si no existe (también con `foker attribution install --create-readme`).",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "fokerFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "path": {
+          "description": "Destino del archivo (Markdown). Por defecto FOKER.md; si choca con `foker.md` en sistemas de archivos sin distinción de mayúsculas se usa docs/FOKER.md.",
+          "allOf": [{ "$ref": "#/$defs/relativeFile" }, { "type": "string", "pattern": "\\.md$" }]
+        },
+        "template": {
+          "description": "Plantilla Markdown del proyecto. Variables: {{label}}, {{repository}}, {{badge}}.",
+          "allOf": [{ "$ref": "#/$defs/relativeFile" }, { "type": "string", "pattern": "\\.md$" }]
+        }
+      }
+    },
+    "attribution": {
+      "description": "Configuración de Foker Attribution. La misma forma vale para la configuración global (`<config>/foker/attribution.json`); la local tiene prioridad. Cada elemento acepta `true`/`false` como atajo de `{ \"enabled\": … }`.",
+      "type": "object",
+      "additionalProperties": false,
+      "not": { "required": ["markdownFile", "fokerFile"] },
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "repository": { "$ref": "#/$defs/url" },
+        "badge": { "oneOf": [{ "type": "boolean" }, { "$ref": "#/$defs/badge" }] },
+        "readme": { "oneOf": [{ "type": "boolean" }, { "$ref": "#/$defs/readme" }] },
+        "markdownFile": { "oneOf": [{ "type": "boolean" }, { "$ref": "#/$defs/fokerFile" }] },
+        "fokerFile": {
+          "description": "Sinónimo de `markdownFile`; no se pueden usar los dos.",
+          "oneOf": [{ "type": "boolean" }, { "$ref": "#/$defs/fokerFile" }]
+        },
+        "metadata": { "oneOf": [{ "type": "boolean" }, { "$ref": "#/$defs/toggle" }] },
+        "telemetry": {
+          "description": "Reservado. Esta versión no transmite datos: solo admite `false`.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "enabled": { "const": false } }
+        }
+      }
+    },
+    "managed": {
+      "description": "Huella (sha256) de lo último que escribió Foker en cada elemento; distingue cambios de configuración de ediciones manuales.",
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[^\\x00-\\x1f]{1,220}$": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+      }
+    }
+  },
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "framework": { "const": "Foker" },
+    "frameworkRepository": { "$ref": "#/$defs/url" },
+    "attribution": { "$ref": "#/$defs/attribution" },
+    "managed": { "$ref": "#/$defs/managed" }
+  }
+}

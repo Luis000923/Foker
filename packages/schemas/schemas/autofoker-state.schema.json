@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foker.dev/schemas/autofoker-state/v1.json",
+  "title": "Autofoker State",
+  "description": "Estado persistente de una ejecución de Autofoker (`.foker/autofoker/state.json`). Un elemento solo está `done` si su tarea Foker está COMPLETED; `evidence_hash` enlaza esa evidencia.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "mode",
+    "phase",
+    "created_at",
+    "updated_at",
+    "project_hash",
+    "design",
+    "items",
+    "cooldowns"
+  ],
+  "$defs": {
+    "tier": { "enum": ["economy", "standard", "advanced", "frontier"] },
+    "phase": {
+      "enum": ["discovery", "planning", "design", "design_review", "development", "hardening", "delivery", "done"]
+    },
+    "status": { "enum": ["pending", "claimed", "done", "failed", "blocked", "cancelled"] },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "source", "severity", "message"],
+      "properties": {
+        "key": { "type": "string", "maxLength": 300 },
+        "source": { "enum": ["secrets", "dependencies", "security", "checks"] },
+        "severity": { "enum": ["critical", "high", "medium", "low"] },
+        "message": { "type": "string", "maxLength": 500 },
+        "file": { "type": ["string", "null"] },
+        "resolved": { "type": "boolean" }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "agent",
+        "kind",
+        "tier",
+        "scope",
+        "deps",
+        "spec",
+        "skills",
+        "tests",
+        "priority",
+        "status",
+        "task_id",
+        "attempts",
+        "escalations",
+        "evidence_hash",
+        "origin"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Z][0-9]{2,3}$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "agent": { "type": "string", "pattern": "^foker-[a-z0-9-]+$" },
+        "kind": {
+          "enum": [
+            "docs",
+            "test",
+            "fix",
+            "component",
+            "feature",
+            "refactor",
+            "architecture",
+            "security",
+            "design",
+            "data",
+            "approval",
+            "orchestration"
+          ]
+        },
+        "tier": { "$ref": "#/$defs/tier" },
+        "scope": { "type": "array", "maxItems": 32, "items": { "type": "string", "minLength": 1, "maxLength": 300 } },
+        "deps": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Z][0-9]{2,3}$" } },
+        "spec": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,40}$" }
+        },
+        "skills": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+        },
+        "tests": { "type": "array", "items": { "type": "string", "maxLength": 300 } },
+        "priority": { "type": "integer", "minimum": 0, "maximum": 9 },
+        "status": { "$ref": "#/$defs/status" },
+        "task_id": { "type": ["string", "null"], "pattern": "^tsk_[0-9A-HJKMNP-TV-Z]{26}$" },
+        "attempts": { "type": "integer", "minimum": 0 },
+        "escalations": { "type": "integer", "minimum": 0 },
+        "evidence_hash": { "type": ["string", "null"] },
+        "model": { "type": ["string", "null"] },
+        "blocked_reason": { "type": ["string", "null"], "maxLength": 500 },
+        "origin": { "enum": ["plan", "audit", "design"] },
+        "finding": { "$ref": "#/$defs/finding" }
+      }
+    }
+  },
+  "properties": {
+    "schema_version": { "const": 1 },
+    "mode": { "enum": ["guided", "full", "plan", "design"] },
+    "phase": { "$ref": "#/$defs/phase" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "project_hash": { "type": "string" },
+    "design": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approved"],
+      "properties": {
+        "approved": { "type": "boolean" },
+        "approved_by": { "type": ["string", "null"] },
+        "approved_at": { "type": ["string", "null"] },
+        "gate": { "type": ["object", "null"] }
+      }
+    },
+    "items": { "type": "array", "maxItems": 500, "items": { "$ref": "#/$defs/item" } },
+    "cooldowns": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "format": "date-time" }
+    }
+  }
+}

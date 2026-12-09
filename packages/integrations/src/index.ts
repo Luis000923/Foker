@@ -5,7 +5,7 @@ export { antigravity, RULE_MAX_BYTES } from './adapters/antigravity.js';
 export { claudeCode, claudeDenyRules } from './adapters/claude-code.js';
 export { codex } from './adapters/codex.js';
 export { opencode } from './adapters/opencode.js';
-export { agentsBlock, MCP_ARGS } from './content.js';
+export { agentsBlock, devCommandFile, MCP_ARGS } from './content.js';
 export { formatJson } from './json.js';
 export { findBlock, removeBlock, upsertBlock } from './markdown.js';
 export { loadRoles, parseRole } from './roles.js';
@@ -26,6 +26,8 @@ export {
   HOST_IDS,
   type HostAdapter,
   type HostId,
+  MODEL_TIERS,
+  type ModelTier,
   type Role,
   type SkillFile,
   type SkillInput,

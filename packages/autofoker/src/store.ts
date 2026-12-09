@@ -1,0 +1,162 @@
+import { appendFile, lstat, mkdir, readFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { atomicJson, FokerError, normalizePath, withLock } from '@foker/engine';
+import { type AutofokerModels, type AutofokerState, validate } from '@foker/schemas';
+import { parse } from 'yaml';
+
+/** Rutas de Autofoker (ADR-043 §4). Las de `foker/` son del proyecto; las de `.foker/` son estado local. */
+export const PATHS = {
+  answers: 'foker/project/project.answers.json',
+  project: 'foker/project/PROJECT.md',
+  architecture: 'foker/project/ARCHITECTURE.md',
+  plan: 'foker/project/PLAN.md',
+  backlog: 'foker/project/BACKLOG.md',
+  design: 'foker/project/design',
+  models: 'foker/config/models.yaml',
+  state: '.foker/autofoker/state.json',
+  events: '.foker/autofoker/events.jsonl',
+  router: '.foker/autofoker/router.jsonl',
+  usage: '.foker/autofoker/usage.jsonl',
+  audits: '.foker/autofoker/audits',
+  lock: '.foker/autofoker/state.lock',
+} as const;
+
+const MAX_CONFIG_BYTES = 256 * 1024;
+
+/** Lee un archivo regular dentro de `root`; `undefined` si no existe. Rechaza enlaces simbólicos. */
+export async function readInside(root: string, path: string, max = 4 * 1024 * 1024): Promise<string | undefined> {
+  const absolute = join(root, normalizePath(root, path));
+  const info = await lstat(absolute).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return undefined;
+    throw error;
+  });
+  if (!info) return undefined;
+  if (info.isSymbolicLink() || !info.isFile()) throw new FokerError('FKR-INP-001', `Ruta insegura: ${path}`);
+  if (info.size > max) throw new FokerError('FKR-INP-001', `${path} supera ${max} bytes`);
+  return readFile(absolute, 'utf8');
+}
+
+function checked<T>(
+  ref: 'autofoker-state' | 'autofoker-models' | 'autofoker-project',
+  value: unknown,
+  path: string,
+): T {
+  const result = validate(ref, value);
+  if (!result.ok)
+    throw new FokerError(
+      'FKR-CFG-001',
+      `${path}: ${result.issues
+        .slice(0, 5)
+        .map((i) => `${i.path || '/'} ${i.message}`)
+        .join('; ')}`,
+    );
+  return value as T;
+}
+
+/** `foker/config/models.yaml` validado, o `null` si no existe. */
+export async function loadModels(root: string): Promise<AutofokerModels | null> {
+  const text = await readInside(root, PATHS.models, MAX_CONFIG_BYTES);
+  if (text === undefined) return null;
+  let data: unknown;
+  try {
+    data = parse(text, { maxAliasCount: 0, customTags: [] });
+  } catch (error) {
+    throw new FokerError('FKR-CFG-001', `${PATHS.models}: ${(error as Error).message}`);
+  }
+  const config = checked<AutofokerModels>('autofoker-models', data, PATHS.models);
+  const ids = new Set<string>();
+  for (const model of config.models ?? []) {
+    if (ids.has(model.id)) throw new FokerError('FKR-CFG-001', `${PATHS.models}: modelo duplicado ${model.id}`);
+    ids.add(model.id);
+  }
+  return config;
+}
+
+export function validateProject<T>(value: unknown, path: string = PATHS.answers): T {
+  return checked<T>('autofoker-project', value, path);
+}
+
+export type EventType =
+  | 'run.created'
+  | 'run.replanned'
+  | 'item.claimed'
+  | 'item.done'
+  | 'item.failed'
+  | 'item.blocked'
+  | 'item.reopened'
+  | 'item.added'
+  | 'design.approved'
+  | 'model.cooldown'
+  | 'audit.recorded'
+  | 'phase.changed';
+
+/** Estado persistente con escritura atómica, lock exclusivo y bitácora append-only. */
+export class StateStore {
+  readonly root: string;
+  constructor(
+    root: string,
+    private readonly clock: () => number = Date.now,
+  ) {
+    this.root = resolve(root);
+  }
+  now(): string {
+    return new Date(this.clock()).toISOString();
+  }
+  private abs(path: string) {
+    return join(this.root, path);
+  }
+  async exists(): Promise<boolean> {
+    return (await readInside(this.root, PATHS.state)) !== undefined;
+  }
+  async load(): Promise<AutofokerState> {
+    const text = await readInside(this.root, PATHS.state);
+    if (text === undefined)
+      throw new FokerError('FKR-INP-001', 'No hay ejecución de Autofoker: usa `foker autofoker --plan` primero');
+    let data: unknown;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new FokerError('FKR-CFG-001', `${PATHS.state}: JSON inválido`);
+    }
+    return checked<AutofokerState>('autofoker-state', data, PATHS.state);
+  }
+  async save(state: AutofokerState): Promise<void> {
+    checked('autofoker-state', state, PATHS.state);
+    await atomicJson(this.abs(PATHS.state), state);
+  }
+  /** Lee, modifica y guarda bajo lock: dos orquestadores no pisan el estado. */
+  async update<T>(body: (state: AutofokerState) => Promise<T> | T): Promise<T> {
+    return withLock(this.abs(PATHS.lock), async () => {
+      const state = await this.load();
+      const result = await body(state);
+      state.updated_at = this.now();
+      await this.save(state);
+      return result;
+    });
+  }
+  async create(state: AutofokerState): Promise<void> {
+    await withLock(this.abs(PATHS.lock), () => this.save(state));
+  }
+  async event(type: EventType, data: Record<string, unknown> = {}): Promise<void> {
+    await this.append(PATHS.events, { at: this.now(), type, ...data });
+  }
+  async append(path: string, record: Record<string, unknown>): Promise<void> {
+    const target = this.abs(path);
+    await mkdir(dirname(target), { recursive: true });
+    await appendFile(target, `${JSON.stringify(record)}\n`);
+  }
+  async readLog<T>(path: string): Promise<T[]> {
+    const text = await readInside(this.root, path, 64 * 1024 * 1024);
+    if (!text) return [];
+    return text
+      .split('\n')
+      .filter(Boolean)
+      .flatMap((line) => {
+        try {
+          return [JSON.parse(line) as T];
+        } catch {
+          return [];
+        }
+      });
+  }
+}

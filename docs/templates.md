@@ -25,7 +25,8 @@ El build de la CLI empaqueta `templates/`; en desarrollo se usa el directorio de
 para distribución, también en subdirectorios y en cualquier plantilla, porque npm pack
 excluye los `.gitignore`. Init restaura el nombre `.gitignore` al materializar esos archivos.
 `_gitignore` es un nombre reservado: no debe coexistir con `.gitignore` en el mismo directorio.
-El `.gitignore` raíz resultante siempre ignora `.foker/`, sin añadir una regla duplicada.
+El `.gitignore` raíz resultante ignora `.foker/*` salvo `.foker/project.json` (que se versiona,
+ADR-046), sin añadir una regla duplicada. Init aplica además [Foker Attribution](attribution.md).
 
 Incluye CSP, HSTS, nosniff, Referrer-Policy, helper same-origin probado con Vitest,
 entorno Zod validado al arrancar, prohibición de child_process y react/no-danger,

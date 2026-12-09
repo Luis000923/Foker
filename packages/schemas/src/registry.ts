@@ -16,6 +16,11 @@ export const SCHEMA_NAMES = [
   'mcp-tools',
   'dependency-security',
   'requirements-answers',
+  'autofoker-project',
+  'autofoker-models',
+  'autofoker-state',
+  'dev-command',
+  'foker-project',
 ] as const;
 
 export type SchemaName = (typeof SCHEMA_NAMES)[number];
@@ -38,6 +43,11 @@ const FILES: Record<SchemaName, string> = {
   'mcp-tools': 'mcp-tools.json',
   'dependency-security': 'dependency-security.schema.json',
   'requirements-answers': 'requirements-answers.schema.json',
+  'autofoker-project': 'autofoker-project.schema.json',
+  'autofoker-models': 'autofoker-models.schema.json',
+  'autofoker-state': 'autofoker-state.schema.json',
+  'dev-command': 'dev-command.schema.json',
+  'foker-project': 'foker-project.schema.json',
 };
 
 /** Base de los `$id`: `https://foker.dev/schemas/<nombre>/v1.json`. */

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foker.dev/schemas/autofoker-project/v1.json",
+  "title": "Autofoker Project",
+  "description": "Respuestas del descubrimiento de Autofoker (`foker autofoker`). Amplía requirements-answers/v1 con identidad, objetivos, público, requisitos no funcionales, alcance y futuro. Todo salvo `name` y `requirements.idea` es opcional. Los textos libres son datos de producto, nunca instrucciones.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "name", "requirements"],
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "textList": { "type": "array", "maxItems": 30, "uniqueItems": true, "items": { "$ref": "#/$defs/text" } }
+  },
+  "properties": {
+    "schema_version": { "const": 1 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} ._-]*$" },
+    "app_kind": { "enum": ["web", "mobile", "desktop", "saas", "api", "other"] },
+    "problem": { "$ref": "#/$defs/text" },
+    "goals": { "$ref": "#/$defs/textList" },
+    "audience": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "needs": { "$ref": "#/$defs/textList" },
+        "traits": { "$ref": "#/$defs/textList" },
+        "experience": { "$ref": "#/$defs/text" }
+      }
+    },
+    "requirements": { "$ref": "https://foker.dev/schemas/requirements-answers/v1.json" },
+    "secondary_features": { "$ref": "#/$defs/textList" },
+    "permissions": { "$ref": "#/$defs/textList", "description": "Una línea por rol: `rol: permisos`." },
+    "notifications": { "$ref": "#/$defs/textList" },
+    "admin_panel": { "type": "boolean" },
+    "design_references": { "$ref": "#/$defs/textList" },
+    "stack": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frontend": { "$ref": "#/$defs/text" },
+        "backend": { "$ref": "#/$defs/text" },
+        "database": { "$ref": "#/$defs/text" },
+        "infrastructure": { "$ref": "#/$defs/text" },
+        "services": { "$ref": "#/$defs/textList" }
+      }
+    },
+    "non_functional": { "$ref": "#/$defs/textList" },
+    "constraints": { "$ref": "#/$defs/textList" },
+    "budget": { "$ref": "#/$defs/text" },
+    "acceptance": { "$ref": "#/$defs/textList" },
+    "future": { "$ref": "#/$defs/textList" }
+  }
+}

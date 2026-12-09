@@ -1,0 +1,16 @@
+schema_version: 1
+name: code-review
+version: 1.0.0
+purpose: 'Revisa un diff contra requisitos, reglas del proyecto y riesgos; produce comentarios accionables sin aprobar cambios.'
+triggers:
+  keywords: [code-review]
+constraints:
+  - Respetar el alcance y las rutas protegidas
+  - No ejecutar scripts de skills ni ampliar permisos
+tools: [foker_context, foker_search, foker_impact, foker_task_get]
+workflow_ref: SKILL.md#procedimiento
+validation:
+  checks: []
+outputs: []
+permissions:
+  network: false

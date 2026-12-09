@@ -17,6 +17,7 @@ import { taskId } from './ulid.js';
 
 export { BaselineTamperedError, diffSinceBaseline } from './baseline.js';
 export { assertTransition, nextAction, TRANSITIONS } from './fsm.js';
+export { atomicJson, withLock } from './storage.js';
 export { taskId } from './ulid.js';
 
 const hash = (value: unknown) => hashCanonicalJson(JSON.stringify(value));
