@@ -134,23 +134,105 @@ terminal interactiva. Guía completa: [Primeros pasos](docs/getting-started.md).
 Foker no ejecuta un bucle LLM propio: el agente anfitrión usa Foker a través de su servidor MCP y de
 los archivos que genera `foker sync`.
 
+## Guía rápida
+
+De cero a una tarea verificada en cinco pasos (desde la carpeta del proyecto):
+
+```sh
+npm install -D @foker/cli          # 1. instala la CLI (el comando es `foker`)
+npx foker init --targets claude-code   # 2. config, reglas y archivos del agente (+ asistente de requisitos)
+npx foker trust                    # 3. revisa y autoriza los comandos que Foker podrá ejecutar (una persona, en terminal)
+npx foker map && npx foker doctor  # 4. mapa del proyecto y diagnóstico
+# 5. abre el proyecto en tu agente (Claude Code, Codex, OpenCode, Antigravity) y pídele la tarea.
+```
+
+Qué decide cada parte: **tú** apruebas `trust`, el diseño y las acciones críticas; **el agente**
+escribe el código dentro del alcance de cada tarea; **Foker** decide con checks deterministas si una
+tarea está terminada. Si algo falla, `npx foker doctor` indica qué falta.
+
+## Construir una web con mínima intervención humana (Autofoker)
+
+Autofoker lleva una idea a un MVP con un equipo de agentes especializados (producto, arquitectura,
+diseño, frontend, backend, seguridad, QA…). Foker no ejecuta ningún LLM: el agente anfitrión conduce a
+los subagentes y Foker aporta el estado, el reparto de tareas sin conflictos, el router de modelos y
+los gates que dicen cuándo algo está hecho. Se usa con `foker autofoker …` en la terminal o pidiéndoselo
+al agente anfitrión (`/foker` en Claude Code y OpenCode).
+
+```sh
+npx foker init mi-web --template nextjs-turbo --targets claude-code   # proyecto nuevo con plantilla web
+cd mi-web && pnpm install
+npx foker trust                          # tú: autorizas los comandos (única parada obligatoria al inicio)
+npx foker autofoker --full               # entrevista corta → requisitos, arquitectura, plan, backlog y prototipo
+git add -A && git commit -m plan         # commitea el plan: `claim` lo exige
+npx foker autofoker next                 # tareas listas, sin solape de archivos
+npx foker autofoker claim P01            # elige modelo, crea la tarea Foker y entrega el brief al agente
+# el agente implementa dentro del alcance, `foker task submit` valida y registra evidencia
+npx foker autofoker reconcile            # COMPLETED con evidencia → hecho; libera las tareas siguientes
+```
+
+Repite `next → claim → reconcile` (y un commit por tarea terminada) hasta agotar el backlog. Con
+`--full` el diseño se aprueba con el gate determinista en lugar de pedírtelo; **siguen parando** las
+acciones críticas: aprobaciones `foker task approve`, red, comandos destructivos o servicios externos.
+
+| Comando | Para qué |
+|---|---|
+| `foker autofoker` | Descubre y planifica la primera vez; después reanuda |
+| `foker autofoker --plan` | Solo requisitos, arquitectura, plan y backlog (sin desarrollar) |
+| `foker autofoker --design` | Regenera el prototipo navegable y muestra el gate de diseño |
+| `foker autofoker --full` | Modo autónomo con el mínimo de paradas |
+| `foker autofoker --status` / `--cost` | Progreso; consumo y costes por agente, tarea y modelo |
+| `foker autofoker --audit` / `--fix` | Auditoría (secretos, seguridad, dependencias) y priorizar correcciones |
+| `foker autofoker --resume` | Reconcilia con el ledger y muestra el siguiente trabajo |
+
+Sin terminal interactiva la entrevista no se ejecuta: pasa `--answers respuestas.yaml`
+(`autofoker-project/v1`). Los agentes **no** editan `foker.config.yaml`, `foker/config/**` ni aprueban,
+rechazan o desbloquean tareas: eso es siempre una persona. Límites reales y detalle:
+[guía de Autofoker](docs/autofoker/README.md). La ejecución completa en cada anfitrión sigue pendiente
+de verificación (FKR-070).
+
 ## Comandos
+
+### Preparar el proyecto
 
 | Comando | Función |
 |---|---|
 | `foker init` | Inicializa Foker en un repo o crea uno desde la plantilla `nextjs-turbo` |
 | `foker spec` | Asistente de requisitos: `REQUIREMENTS.md`, respuestas y Design Tokens |
-| `foker map` | Construye o refresca el Project Map |
-| `foker context "<tarea>"` | Construye un Context Pack |
-| `foker mcp` | Arranca el servidor MCP stdio |
-| `foker validate` | Ejecuta un perfil de checks |
-| `foker task <sub>` | Gestiona tareas (`begin`, `submit`, `approve`…) |
-| `foker skill <sub>` | Lista, valida, crea e instala Skills (`foker skill install --yes`) |
-| `foker check-security` | Reglas defensivas estáticas (OWASP ASVS Nivel 2) |
-| `foker sync` | Genera la configuración de cada agente anfitrión |
-| `foker doctor` | Diagnóstico del entorno |
+| `foker trust` | Muestra los comandos de `foker.config.yaml` y los autoriza (solo una persona) |
+| `foker sync` | Genera la configuración de cada agente anfitrión; ejecútalo si cambias la configuración |
+| `foker doctor` | Diagnóstico del entorno (Node, addon, git, trust, sync, reglas) |
+| `foker map` | Construye o refresca el Project Map (`--stats`, `--check`) |
 
-Detalle completo: [referencia CLI](docs/cli.md).
+### Trabajar una tarea
+
+| Comando | Función |
+|---|---|
+| `foker context "<objetivo>"` | Context Pack mínimo (`--anchor ruta`, `--budget N`, `--task ID`) |
+| `foker task begin "<objetivo>" --scope 'src/**'` | Crea una tarea con alcance explícito |
+| `foker task submit <id>` | Ejecuta los checks y registra la evidencia (`COMPLETED` o petición de aprobación) |
+| `foker task status <id> --json` | Estado de una tarea; también `list`, `verify`, `approve`, `reject` |
+| `foker validate` / `foker exec <check>` | Ejecuta un perfil de checks o un check autorizado (`foker log` recupera su salida) |
+| `foker recover` | Recupera transacciones interrumpidas sin conceder permisos |
+
+### Seguridad y calidad
+
+| Comando | Función |
+|---|---|
+| `foker check-security` | Reglas defensivas estáticas (OWASP ASVS Nivel 2; no certifica ASVS) |
+| `foker check-deps` | Dependencias de terceros: lockfiles, integridad, scripts, licencias, typosquatting |
+
+### Con el agente
+
+| Comando | Función |
+|---|---|
+| `foker autofoker …` | De la idea al MVP con agentes especializados (ver arriba) |
+| `foker dev <comando>` | Asistencia bajo demanda: `analyze`, `explain`, `debug`, `security`, `review --staged`, `test`, `docs`… (`foker dev commands` lista los 40). En Claude Code y OpenCode: `/foker <comando>` |
+| `foker skill <sub>` | Lista, valida, crea e instala Skills (`foker skill install --yes`) |
+| `foker mcp` | Servidor MCP stdio que usa el agente anfitrión |
+| `foker git-sanitizer` | Quita menciones internas de agentes de los mensajes de commit mediante hooks |
+| `foker attribution` | Badge «Built with Foker», `FOKER.md` y metadatos (`install`, `remove`, `status`) |
+
+Detalle completo: [referencia CLI](docs/cli.md) y [Developer Commands](docs/dev-commands/README.md).
 
 ## Documentación
 
