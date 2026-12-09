@@ -441,6 +441,7 @@ export async function runTransaction(
     skill: task.skill ?? null,
     environment,
     protected: protectedRows,
+    ...(out.preexisting ? { preexisting: { trusted_base: task.baseline.git_head, changes: out.preexisting } } : {}),
     gates: stableGates(v1.gates),
     checks: stableChecks(v1.gates, commandDigests),
     integrity: {
@@ -545,7 +546,9 @@ export async function submitTask(
         ? 'FAILED'
         : evidence.result === 'RUNNING'
           ? 'RUNNING'
-          : evidence.result;
+          : record.state === 'VALIDATED'
+            ? 'VALIDATED'
+            : evidence.result;
     return {
       task_id: taskId,
       state,

@@ -6,8 +6,8 @@
  * Cada escenario crea un repositorio Git nuevo en un directorio temporal, con un perfil que solo usa
  * el check integrado `secrets`, y un HOME/XDG temporal con su propio trust.json: no toca tareas reales,
  * la configuración de trust de la persona ni el repositorio de Foker. Documenta el comportamiento ACTUAL: un
- * escenario «reproducido» significa que el defecto existe. FTIE-4 debe invertir estas expectativas en
- * pruebas de regresión.
+ * escenario «reproducido» significa que el defecto existe. FTIE-4 añade R1/B (cambios previos a begin) y
+ * R5/C (ruta de commit de Foker); R1 y R5 reflejan el Approval Integrity Gate y el verificador de commits.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -17,26 +17,32 @@ import { parseArgs } from 'node:util';
 
 const repo = resolve(import.meta.dirname, '..');
 const cli = join(repo, 'packages/cli/dist/bin.js');
-const { TaskStore, TrustStore, loadConfig, loadManifest, loadSealed, submitTask, verifyTask } = (await import(
-  join(repo, 'packages/engine/dist/index.js')
-)) as {
-  TrustStore: new () => { approve(root: string, hash: string, by?: string, origin?: string): Promise<void> };
-  loadConfig(root: string): Promise<{ commandsHash: string }>;
-  TaskStore: new (
-    root: string,
-    o?: { actor?: string },
-  ) => {
-    begin(i: { description: string; scope: { paths: string[] }; profile: string; max_attempts: number }): Promise<{
-      task_id: string;
-    }>;
-    approve(id: string, actor: string, reason?: string): Promise<{ state: string }>;
-    inspect(id: string): Promise<{ state: string; attempt: number }>;
+const { TaskStore, TrustStore, loadConfig, loadManifest, loadSealed, submitTask, verifyCommit, verifyTask } =
+  (await import(join(repo, 'packages/engine/dist/index.js'))) as {
+    TrustStore: new () => { approve(root: string, hash: string, by?: string, origin?: string): Promise<void> };
+    loadConfig(root: string): Promise<{ commandsHash: string }>;
+    TaskStore: new (
+      root: string,
+      o?: { actor?: string },
+    ) => {
+      begin(i: { description: string; scope: { paths: string[] }; profile: string; max_attempts: number }): Promise<{
+        task_id: string;
+      }>;
+      begin(
+        i: { description: string; scope: { paths: string[] }; profile: string; max_attempts: number },
+        resolve: undefined,
+        extra: { commit_required?: boolean },
+      ): Promise<{ task_id: string }>;
+      approve(id: string, actor: string, reason?: string): Promise<{ state: string }>;
+      inspect(id: string): Promise<{ state: string; attempt: number }>;
+      commit(id: string, o: { message: string }): Promise<{ commit: { commit: string; tree: string } }>;
+    };
+    verifyCommit(root: string, rev: string, o?: { require?: boolean }): Promise<{ status: string }>;
+    submitTask(root: string, id: string, o?: object): Promise<{ state: string; evidence: string }>;
+    verifyTask(root: string, id: string, o?: object): Promise<{ matches: boolean }>;
+    loadSealed(dir: string): Promise<{ evidence: { candidate: { tree: string; manifest_digest: string } | null } }>;
+    loadManifest(root: string, digest: string): Promise<{ entries: { sha256: string | null }[] }>;
   };
-  submitTask(root: string, id: string, o?: object): Promise<{ state: string; evidence: string }>;
-  verifyTask(root: string, id: string, o?: object): Promise<{ matches: boolean }>;
-  loadSealed(dir: string): Promise<{ evidence: { candidate: { tree: string; manifest_digest: string } | null } }>;
-  loadManifest(root: string, digest: string): Promise<{ entries: { sha256: string | null }[] }>;
-};
 const { values: args } = parseArgs({ options: { json: { type: 'string' } } });
 
 const CONFIG = `version: 1
@@ -111,6 +117,15 @@ const begin = async (root: string, profile = 'default') => {
   return { store, id: task_id };
 };
 
+const outcome = async (f: () => Promise<unknown>) => {
+  try {
+    await f();
+    return 'aceptado';
+  } catch (e) {
+    return (e as { reason?: string }).reason ?? (e as Error).message.slice(0, 60);
+  }
+};
+
 // R1 · Cambios posteriores al submit en cada clase de archivo; approve completa sin comprobar.
 await withFixture(async ({ root }) => {
   const { store, id } = await begin(root);
@@ -126,13 +141,15 @@ await withFixture(async ({ root }) => {
   unlinkSync(join(root, 'run.sh'));
   chmodSync(join(root, 'a.ts'), 0o755);
   const treeApproved = tree(root);
-  const approved = await store.approve(id, 'cli:fixture', 'ftie-repro');
+  // FTIE-4: el Approval Integrity Gate recaptura el árbol; si difiere, invalida (RUNNING) y no aprueba.
+  const result = await outcome(() => store.approve(id, 'cli:fixture', 'ftie-repro'));
+  const approved = await store.inspect(id);
   rows.push({
     id: 'R1',
     defect: 'approve completa contenido distinto del validado (md, AGENTS.md, Cargo.toml, nuevo, eliminado, permisos)',
     reproduced:
       submitted.state === 'AWAITING_APPROVAL' && approved.state === 'COMPLETED' && treeApproved !== treeValidated,
-    detail: `submit=${submitted.state} approve=${approved.state} árbol validado=${treeValidated.slice(0, 7)} aprobado=${treeApproved.slice(0, 7)}`,
+    detail: `submit=${submitted.state} approve=${result} → ${approved.state} árbol validado=${treeValidated.slice(0, 7)} aprobado=${treeApproved.slice(0, 7)}`,
   });
   const keys = Object.keys(evidence).sort().join(',');
   // FTIE-2: la evidencia v1 enlaza la v2 sellada, que fija árbol y manifiesto (SHA-256 por archivo).
@@ -241,11 +258,59 @@ await withFixture(async ({ root, git }) => {
   git('add', '-A');
   git('commit', '-q', '-m', `cambio ${id}`);
   const committed = execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { cwd: root, encoding: 'utf8' }).trim();
+  // FTIE-4: un commit hecho fuera de Foker no tiene attestation; el verificador independiente lo detecta.
+  const v = await verifyCommit(root, 'HEAD', { require: true });
   rows.push({
     id: 'R5',
     defect: 'el commit no se vincula a la evidencia: se commitea contenido no validado sin detección',
-    reproduced: s.state === 'COMPLETED' && committed !== validated,
-    detail: `submit=${s.state} validado=${validated.slice(0, 7)} commit=${committed.slice(0, 7)}`,
+    reproduced: s.state === 'COMPLETED' && committed !== validated && v.status !== 'failed',
+    detail: `submit=${s.state} validado=${validated.slice(0, 7)} commit=${committed.slice(0, 7)} verify --require=${v.status}`,
+  });
+});
+
+// R5/C · Ruta de commit de Foker: contenido cambiado tras validar no se commitea; el árbol validado sí.
+await withFixture(async ({ root }) => {
+  const store = new TaskStore(root, { actor: 'cli:fixture' });
+  const { task_id: id } = await store.begin(
+    { description: 'ftie', scope: { paths: ['**'] }, profile: 'default', max_attempts: 3 },
+    undefined,
+    { commit_required: true },
+  );
+  writeFileSync(join(root, 'notes.md'), 'v2 validado\n');
+  const s = await submitTask(root, id);
+  const validated = tree(root);
+  writeFileSync(join(root, 'a.ts'), 'export const a = 2; // no validado\n');
+  const r = await outcome(() => store.commit(id, { message: 'feat: x' }));
+  writeFileSync(join(root, 'a.ts'), 'export const a = 1;\n');
+  const s2 = await submitTask(root, id);
+  const c = await store.commit(id, { message: 'feat: validado' });
+  const v = await verifyCommit(root, 'HEAD', { require: true });
+  rows.push({
+    id: 'R5/C',
+    defect: 'foker task commit integra contenido distinto del validado',
+    reproduced: r === 'aceptado' || c.commit.tree !== validated || v.status !== 'verified',
+    detail: `submit=${s.state} commit tras cambio=${r}; resubmit=${s2.state} commit=${c.commit.commit.slice(0, 7)} árbol=validado:${c.commit.tree === validated} verify=${v.status}`,
+  });
+});
+
+// R1/B · Regresión FTIE-3: cambios previos a begin (45) fuera del delta de la tarea.
+await withFixture(async ({ root }) => {
+  for (let i = 0; i < 45; i++) writeFileSync(join(root, `pre${i}.md`), `previo ${i}\n`);
+  writeFileSync(join(root, 'AGENTS.md'), '# Reglas\n- Cambiada antes de begin.\n');
+  const store = new TaskStore(root, { actor: 'cli:fixture' });
+  const { task_id: id } = await store.begin({
+    description: 'ftie',
+    scope: { paths: ['src/**'] },
+    profile: 'default',
+    max_attempts: 3,
+  });
+  const s = await submitTask(root, id);
+  const v1 = JSON.parse(readFileSync(join(root, s.evidence), 'utf8')) as { changes: unknown[] };
+  rows.push({
+    id: 'R1/B',
+    defect: 'cambios previos a begin (45 + AGENTS.md) quedan fuera de scope/policy por abrir la tarea tarde',
+    reproduced: s.state === 'COMPLETED' || v1.changes.length < 46,
+    detail: `submit=${s.state} cambios evaluados=${v1.changes.length}`,
   });
 });
 
@@ -369,15 +434,6 @@ async function enforce(root: string) {
     signature: await authz.signFile({ keyPath: adminKey.priv, file }),
   });
 }
-const outcome = async (f: () => Promise<unknown>) => {
-  try {
-    await f();
-    return 'aceptado';
-  } catch (e) {
-    return (e as { reason?: string }).reason ?? (e as Error).message.slice(0, 60);
-  }
-};
-
 await withFixture(async ({ root }) => {
   const { id } = await begin(root);
   writeFileSync(join(root, 'AGENTS.md'), '# Reglas\n- enforced\n');

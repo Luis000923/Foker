@@ -42,6 +42,10 @@
     "created_by": { "$ref": "#/$defs/actor" },
     "baseline": { "$ref": "#/$defs/baseline" },
     "approvals": { "type": "array", "items": { "$ref": "#/$defs/approval" } },
+    "commit_required": {
+      "description": "FTIE-4. La tarea termina con un commit verificado (foker task commit): la validación sin aprobación pendiente lleva a VALIDATED, la aprobación a APPROVED y solo el commit a COMPLETED.",
+      "type": "boolean"
+    },
     "last_gates": { "type": "array", "items": { "$ref": "../common/v1.json#/$defs/gateResult" } },
     "next_action": { "$ref": "#/$defs/nextAction" },
     "blocked_reason": { "type": ["string", "null"] }
@@ -55,6 +59,8 @@
         "VALIDATING",
         "REJECTED",
         "AWAITING_APPROVAL",
+        "VALIDATED",
+        "APPROVED",
         "BLOCKED",
         "COMPLETED",
         "FAILED",
@@ -68,6 +74,7 @@
         "fix_and_resubmit",
         "await_human_approval",
         "blocked_contact_human",
+        "commit",
         "done",
         "failed",
         "cancelled"
@@ -156,6 +163,20 @@
             "fingerprint": { "type": "string", "pattern": "^SHA256:[A-Za-z0-9+/]{43}$" },
             "variant": { "enum": ["L2a", "L2b"] },
             "ref": { "type": "string" }
+          }
+        },
+        "commit": {
+          "description": "FTIE-4. Commit creado por foker task commit y su attestation.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sha", "ref", "parent", "tree", "attestation_digest", "attestation_ref"],
+          "properties": {
+            "sha": { "type": "string", "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$" },
+            "ref": { "type": "string" },
+            "parent": { "type": "string", "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$" },
+            "tree": { "type": "string", "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$" },
+            "attestation_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+            "attestation_ref": { "type": "string" }
           }
         }
       }

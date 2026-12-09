@@ -5,9 +5,15 @@ export const TRANSITIONS: Record<TaskState, readonly TaskState[]> = {
   PLANNED: ['RUNNING', 'CANCELLED'],
   RUNNING: ['VALIDATING', 'CANCELLED'],
   // RUNNING: evidencia invalidada (el contenido cambió durante la validación) o validación interrumpida (FTIE-2).
-  VALIDATING: ['COMPLETED', 'REJECTED', 'AWAITING_APPROVAL', 'BLOCKED', 'RUNNING'],
+  // VALIDATED: tareas con commit obligatorio (FTIE-4); el commit verificado es lo único que completa.
+  VALIDATING: ['COMPLETED', 'VALIDATED', 'REJECTED', 'AWAITING_APPROVAL', 'BLOCKED', 'RUNNING'],
   REJECTED: ['RUNNING', 'FAILED', 'CANCELLED'],
-  AWAITING_APPROVAL: ['COMPLETED', 'REJECTED', 'CANCELLED'],
+  // RUNNING: aprobación invalidada porque el contenido, HEAD o la configuración cambiaron (FTIE-4).
+  AWAITING_APPROVAL: ['COMPLETED', 'APPROVED', 'REJECTED', 'CANCELLED', 'RUNNING'],
+  // FTIE-4: VALIDATED/APPROVED → COMPLETED solo con commit; RUNNING si el contenido, HEAD o la configuración
+  // cambian antes del commit (la validación o la aprobación dejan de valer).
+  VALIDATED: ['COMPLETED', 'RUNNING', 'CANCELLED'],
+  APPROVED: ['COMPLETED', 'RUNNING', 'CANCELLED'],
   BLOCKED: ['RUNNING', 'CANCELLED'],
   COMPLETED: [],
   FAILED: [],
@@ -26,6 +32,9 @@ export function nextAction(state: TaskState, attempt: number): NextAction {
       return 'cancelled';
     case 'AWAITING_APPROVAL':
       return 'await_human_approval';
+    case 'VALIDATED':
+    case 'APPROVED':
+      return 'commit';
     case 'BLOCKED':
       return 'blocked_contact_human';
     case 'REJECTED':

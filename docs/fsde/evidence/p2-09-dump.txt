@@ -1,0 +1,1 @@
+2026-12-09T17:57:57.276Z page=18 {"content":[{"type":"text","text":"{\"code\":\"FKR-INP-001\",\"message\":\"Offset fuera de línea.\",\"recoverable\":true}"}],"structuredContent":{"code":"FKR-INP-001","message":"Offset fuera de línea.","recoverable":true},"isError":true}

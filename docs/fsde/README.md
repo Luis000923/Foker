@@ -1,6 +1,6 @@
 # FSDE · Índice y checkpoint
 
-**Estado:** FTIE-3: [autorización criptográfica e identidades](ftie-3.md) · [benchmark](../benchmarks/ftie-3.md) (pendiente de cierre). FTIE-2: [transacción de validación y evidencia sellada](ftie-2.md) · [benchmark](../benchmarks/ftie-2.md). FTIE-1: [snapshot y manifiesto](ftie-1.md). Diseño: [ftie.md](ftie.md). Fase 2, incremento 6.1A: [indexación Rust](rust-index.md) · [resultados](../benchmarks/retrieval-v61.md). Incremento 6: [auditoría y checkpoint](retrieval.md) · [resultados](../benchmarks/retrieval-v2.md). Incremento 5: [presupuesto MCP y transporte](../benchmarks/response-budget.md). Incremento 4: integración explícita de agentes. [Matriz y uso](../integrations/execution.md) · [mediciones](../benchmarks/integration.md). Incrementos 1–3: P0-01, P1-03, P1-05 y `foker exec` en [exec.md](exec.md). Decisión marco: [ADR-043](../adr/ADR-043-foker-self-development-engine.md).
+**Estado:** FTIE-4: [integridad de aprobación y commit](ftie-4.md) · [benchmark](../benchmarks/ftie-4.md) (pendiente de cierre). FTIE-3: [autorización criptográfica e identidades](ftie-3.md) · [benchmark](../benchmarks/ftie-3.md). FTIE-2: [transacción de validación y evidencia sellada](ftie-2.md) · [benchmark](../benchmarks/ftie-2.md). FTIE-1: [snapshot y manifiesto](ftie-1.md). Diseño: [ftie.md](ftie.md). Fase 2, incremento 6.1A: [indexación Rust](rust-index.md) · [resultados](../benchmarks/retrieval-v61.md). Incremento 6: [auditoría y checkpoint](retrieval.md) · [resultados](../benchmarks/retrieval-v2.md). Incremento 5: [presupuesto MCP y transporte](../benchmarks/response-budget.md). Incremento 4: integración explícita de agentes. [Matriz y uso](../integrations/execution.md) · [mediciones](../benchmarks/integration.md). Incrementos 1–3: P0-01, P1-03, P1-05 y `foker exec` en [exec.md](exec.md). Decisión marco: [ADR-043](../adr/ADR-043-foker-self-development-engine.md).
 Lee solo este archivo para reanudar; abre los demás cuando la tarea lo pida.
 
 | Documento | Contiene | Abrir cuando |
@@ -51,17 +51,30 @@ python3 scripts/fsde-sessions.py --summary /tmp/ab.jsonl
 
 ## Próxima acción
 
-- Checkpoint FTIE-3 (pendiente de cierre): base `04c4f40` (FTIE-2).
+- Checkpoint FTIE-4 (pendiente de cierre): tarea `tsk_01M9DYWVE7FWSZJGWKW91P9SD4`, base `acb0afa`
+  (FTIE-3). Para localizar el commit: `git log -1 --format='%H %T' --fixed-strings
+  --grep=tsk_01M9DYWVE7FWSZJGWKW91P9SD4`.
+  - Hecho:
+    - Baseline Integrity Gate, Approval Integrity Gate, estados `VALIDATED` y `APPROVED` (opt-in).
+    - `foker task commit` con attestation en `refs/notes/foker-attest` y `foker commit verify`.
+  - Pruebas: `packages/engine/test/ftie4.test.ts` y el caso FTIE-4 de `authz.test.ts`.
+  - Repro: [evidence/ftie-4-repro.md](evidence/ftie-4-repro.md).
+  - P2-09 investigado (causa en `readLog`). P2-10 (catálogo MCP) mitigado. P3-05 ampliado sin cambiar la
+    policy.
+  - Siguiente:
+    - tareas independientes para P2-08 y P2-09;
+    - activación humana de `enforced` ([ftie-4.md §15](ftie-4.md)).
+    - FTIE-5, 6.1B y 6.1C no empiezan sin autorización.
+- Checkpoint FTIE-3: commit `acb0afa` (base `04c4f40`, FTIE-2).
   - Hecho: `packages/engine/src/authz/`, `authz.schema.json`, `foker auth …`, firma obligatoria en
     modo `enforced` para approve, reject, unblock y trust.
   - Pruebas: `packages/engine/test/authz.test.ts` y `packages/cli/test/auth.test.ts`.
   - Repro: [evidence/ftie-3-repro.md](evidence/ftie-3-repro.md).
-  - FSDE-P0-02 sigue abierto: R1 y R5 son de FTIE-4.
+  - FSDE-P0-02 seguía abierto: R1 y R5 se resuelven en FTIE-4.
   - Este repo sigue en `legacy`. La activación (registro, ancla y `validation.isolation: snapshot`) es
     un paso humano: [ftie-3.md §16](ftie-3.md).
   - P3-05 medido, con diff propuesto sin aplicar. P2-08 con propuesta. Ninguno de los dos está aplicado.
-  - Siguiente: FTIE-4, solo con autorización humana. 6.1B y 6.1C siguen suspendidos. Cierre con
-    ftie.md §8.
+  - Cerrado con revalidación (`tsk_01M9DW3S1K2S7A72J49QN92Y4E`, intento 2) y commit autorizado.
 - Checkpoint FTIE-2: tarea `tsk_01M9DBR32HF36F7GWPMV3HFRHR`, base `d585300` (P3-04; FTIE-1 en `adbec20`), perfil default. Localizar commit con `git log -1 --format='%H %T' --fixed-strings --grep=tsk_01M9DBR32HF36F7GWPMV3HFRHR`.
   - Hecho:
     - Validation Transaction Engine y Snapshot Validation Environment;

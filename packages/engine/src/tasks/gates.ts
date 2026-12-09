@@ -26,6 +26,7 @@ import { loadConfig } from '../config.js';
 import { dependencyGateFindings, runDependencyCheck } from '../dependencies.js';
 import { type FindingParser, runProfileCheck } from '../findings/index.js';
 import { gitDirtyFiles, gitRead } from '../git.js';
+import { type PreexistingChange, preexistingChanges } from '../integrity/baseline-gate.js';
 import { checkSecurity } from '../security.js';
 import { effectiveWritePaths, loadSkill } from '../skills/index.js';
 import { BaselineTamperedError, diffSinceBaseline, treeSnapshot } from './baseline.js';
@@ -47,7 +48,7 @@ export interface EvalContext {
   policyFloor?: Loaded['policy'];
   pendingBeforeBegin?: { path: string; deleted: boolean }[];
   dropChanges?: Set<string>;
-  out?: { loaded?: Loaded; packages?: string[] };
+  out?: { loaded?: Loaded; packages?: string[]; preexisting?: PreexistingChange[] };
 }
 const hash = (value: unknown) => hashCanonicalJson(JSON.stringify(value));
 /**
@@ -263,7 +264,8 @@ export async function skillFor(root: string, task: TaskRecord, options: Options 
   return (await loadSkill(root, task.skill, options)).manifest;
 }
 async function baselineText(root: string, task: Pick<TaskRecord, 'baseline'>, path: string) {
-  if (!task.baseline.git_head || task.baseline.dirty_files.includes(path)) return null;
+  // La referencia es siempre el commit de begin, también para rutas sucias en begin (FTIE-4).
+  if (!task.baseline.git_head) return null;
   return gitRead(root, ['show', `${task.baseline.git_head}:${path}`]);
 }
 async function added(root: string, task: Pick<TaskRecord, 'baseline'>, change: TaskChange) {
@@ -333,6 +335,27 @@ export async function evaluate(
   try {
     changes = await diffSinceBaseline(root, task, options.configPath);
     if (ctx.dropChanges) changes = changes.filter((c) => !ctx.dropChanges?.has(c.path));
+    // Baseline Integrity Gate (FTIE-4): lo modificado antes de begin que sigue en el candidato se evalúa
+    // igual que el trabajo de la tarea. Abrir la tarea tarde no excluye nada de scope, policy ni secretos.
+    // Para las rutas sucias en begin la referencia es el commit de begin, no el snapshot de begin: lo que
+    // decide es si el candidato difiere de lo confiable (una ruta revertida a su contenido confiable no cuenta).
+    if (task.baseline.dirty_files.length) {
+      const dirty = new Set(task.baseline.dirty_files);
+      changes = changes.filter((c) => !dirty.has(c.path));
+      const preexisting = (
+        await preexistingChanges(
+          ctx.trustRoot ?? root,
+          root,
+          task.baseline.git_head,
+          task.baseline.dirty_files,
+          new Set(changes.map((c) => c.path)),
+        )
+      ).filter((c) => !ctx.dropChanges?.has(c.path));
+      if (ctx.out) ctx.out.preexisting = preexisting;
+      changes = [...changes, ...preexisting.map(({ path, change }) => ({ path, change }))].sort((a, b) =>
+        a.path < b.path ? -1 : a.path > b.path ? 1 : 0,
+      );
+    }
   } catch (error) {
     if (!(error instanceof BaselineTamperedError)) throw error;
     gates.push(

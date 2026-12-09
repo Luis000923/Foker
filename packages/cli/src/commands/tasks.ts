@@ -13,6 +13,7 @@ import {
   submitTask,
   TaskStore,
   validateProfile,
+  verifyCommit,
   verifyTask,
 } from '@foker/engine';
 import type { ProjectMap } from '@foker/schemas';
@@ -26,7 +27,7 @@ const list = (value: boolean | string | string[] | undefined) =>
 const exit = (state: string) =>
   ['REJECTED', 'FAILED', 'fail'].includes(state)
     ? 1
-    : ['AWAITING_APPROVAL', 'BLOCKED', 'blocked'].includes(state)
+    : ['AWAITING_APPROVAL', 'VALIDATED', 'APPROVED', 'BLOCKED', 'blocked'].includes(state)
       ? 6
       : 0;
 const HUMAN_REQUIRED =
@@ -88,6 +89,13 @@ const flags = [
   flag('isolation', 'string', 'submit: in_place o snapshot (por defecto validation.isolation.mode o in_place)'),
   flag('authorization', 'string', 'approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge)'),
   flag('signature', 'string', 'approve/reject/unblock: firma SSHSIG del desafío (.sig)'),
+  flag('commit', 'boolean', 'begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit)'),
+  flag('message', 'string', 'commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence)'),
+  flag(
+    'ack-hooks',
+    'boolean',
+    'commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation)',
+  ),
 ];
 export const taskCommands: Command[] = [
   'begin',
@@ -99,6 +107,7 @@ export const taskCommands: Command[] = [
   'unblock',
   'cancel',
   'verify',
+  'commit',
 ].map((action) => ({
   name: `task ${action}`,
   description: `Tareas: ${action}`,
@@ -144,13 +153,17 @@ export const taskCommands: Command[] = [
         actor: `cli:${userInfo().username}`,
         maxActive: loaded.policy.tasks.max_active ?? 5,
         ...options(ctx),
-      }).begin({
-        description: id as string,
-        scope: { paths: scope },
-        profile: String(ctx.flags['profile'] || 'default'),
-        ...(ctx.flags['skill'] ? { skill: String(ctx.flags['skill']) } : {}),
-        max_attempts: loaded.policy.tasks.max_attempts_default ?? 3,
-      });
+      }).begin(
+        {
+          description: id as string,
+          scope: { paths: scope },
+          profile: String(ctx.flags['profile'] || 'default'),
+          ...(ctx.flags['skill'] ? { skill: String(ctx.flags['skill']) } : {}),
+          max_attempts: loaded.policy.tasks.max_attempts_default ?? 3,
+        },
+        undefined,
+        { commit_required: Boolean(ctx.flags['commit']) },
+      );
     } else if (action === 'submit') {
       const isolation = ctx.flags['isolation'] ? String(ctx.flags['isolation']) : undefined;
       if (isolation !== undefined && isolation !== 'in_place' && isolation !== 'snapshot')
@@ -165,6 +178,29 @@ export const taskCommands: Command[] = [
       const verified = await verifyTask(ctx.cwd, id as string, options(ctx));
       data = verified;
       code = verified.matches && verified.submitted ? exit(verified.submitted.result) : 1;
+    } else if (action === 'commit') {
+      // FTIE-4: commit verificado del árbol validado (o aprobado). Sin push, sin merge, sin reescribir historial.
+      if (!ctx.flags['message']) throw new FokerError('FKR-INP-001', 'task commit exige --message');
+      const out = await new TaskStore(ctx.cwd, {
+        actor: `cli:${userInfo().username}`,
+        ...(ctx.trustBaseDir ? { authzBaseDir: ctx.trustBaseDir } : {}),
+        ...(ctx.flags['config'] ? { configPath: String(ctx.flags['config']) } : {}),
+      }).commit(id as string, {
+        message: String(ctx.flags['message']),
+        hooks: ctx.flags['ack-hooks'] ? 'acknowledge' : 'reject',
+      });
+      data = {
+        task_id: out.task.task_id,
+        state: out.task.state,
+        commit: out.commit.commit,
+        ref: out.commit.ref,
+        parent: out.commit.parent,
+        tree: out.commit.tree,
+        recovered: out.commit.recovered,
+        attestation_ref: out.commit.attestation_ref,
+        attestation_digest: out.commit.attestation.attestation_digest,
+        level: out.commit.attestation.level,
+      };
     } else if (action === 'cancel') data = await store.cancel(id as string);
     else {
       data = id ? await store.get(id) : await store.list();
@@ -173,3 +209,19 @@ export const taskCommands: Command[] = [
     return { data, warnings: [], exitCode: code, human: `${JSON.stringify(data, null, 2)}\n` };
   },
 }));
+
+/** FTIE-4 · verificador independiente: no consulta TaskStore; con --require, un commit sin attestation falla. */
+export const commitVerifyCommand: Command = {
+  name: 'commit verify',
+  description: 'Verifica la attestation Foker de un commit (refs/notes/foker-attest)',
+  flags: [flag('require', 'boolean', 'Un commit sin attestation es un fallo (CI, ramas con commits verificados)')],
+  maxArgs: 1,
+  async run(ctx) {
+    const data = await verifyCommit(ctx.cwd, ctx.args[0] ?? 'HEAD', { require: Boolean(ctx.flags['require']) });
+    const lines = [
+      `${data.status} ${data.commit}${data.task_id ? ` (${data.task_id}#${data.attempt}, nivel ${data.level})` : ''}`,
+      ...data.checks.map((c) => `  ${c.status.padEnd(11)} ${c.name}${c.detail ? `: ${c.detail}` : ''}`),
+    ];
+    return { data, warnings: [], exitCode: data.status === 'failed' ? 1 : 0, human: `${lines.join('\n')}\n` };
+  },
+};

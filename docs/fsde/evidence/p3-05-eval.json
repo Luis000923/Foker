@@ -1,302 +1,690 @@
 {
-  "schema": "foker.eval.p3-05/1",
-  "samples": 34,
-  "current": {
-    "tp": 12,
-    "positives": 13,
-    "negatives": 18,
-    "fp": 7,
-    "fn": 1,
-    "fp_ids": ["expr-call", "expr-member", "expr-ternary", "expr-ftie1", "var-snake", "var-param", "env-shell"],
-    "fn_ids": ["pos-env-upper"],
-    "recall": 0.923,
-    "fp_rate": 0.389,
-    "ambiguous_flagged": ["amb-yaml-ident", "amb-noext"]
+  "schema": "foker.eval.p3-05/2",
+  "samples": 56,
+  "design": {
+    "current": {
+      "tp": 12,
+      "positives": 13,
+      "negatives": 18,
+      "fp": 7,
+      "fn": 1,
+      "fp_ids": ["expr-call", "expr-member", "expr-ternary", "expr-ftie1", "var-snake", "var-param", "env-shell"],
+      "fn_ids": ["pos-env-upper"],
+      "recall": 0.923,
+      "fp_rate": 0.389,
+      "ambiguous_flagged": ["amb-yaml-ident", "amb-noext"]
+    },
+    "proposed": {
+      "tp": 12,
+      "positives": 13,
+      "negatives": 18,
+      "fp": 0,
+      "fn": 1,
+      "fp_ids": [],
+      "fn_ids": ["pos-env-upper"],
+      "recall": 0.923,
+      "fp_rate": 0,
+      "ambiguous_flagged": ["amb-yaml-ident", "amb-noext"]
+    },
+    "proposed_prefix": {
+      "tp": 13,
+      "positives": 13,
+      "negatives": 18,
+      "fp": 3,
+      "fn": 0,
+      "fp_ids": ["sim-placeholder", "sim-example", "fixture-low-entropy"],
+      "fn_ids": [],
+      "recall": 1,
+      "fp_rate": 0.167,
+      "ambiguous_flagged": ["amb-yaml-ident", "amb-noext", "amb-md"]
+    }
   },
-  "proposed": {
-    "tp": 12,
-    "positives": 13,
-    "negatives": 18,
-    "fp": 0,
-    "fn": 1,
-    "fp_ids": [],
-    "fn_ids": ["pos-env-upper"],
-    "recall": 0.923,
-    "fp_rate": 0,
-    "ambiguous_flagged": ["amb-yaml-ident", "amb-noext"]
+  "held_out": {
+    "current": {
+      "tp": 10,
+      "positives": 14,
+      "negatives": 7,
+      "fp": 2,
+      "fn": 4,
+      "fp_ids": ["ho-kt-call", "ho-ts-type"],
+      "fn_ids": ["ho-snake-env", "ho-snake-ts", "ho-suffix", "ho-url"],
+      "recall": 0.714,
+      "fp_rate": 0.286,
+      "ambiguous_flagged": []
+    },
+    "proposed": {
+      "tp": 10,
+      "positives": 14,
+      "negatives": 7,
+      "fp": 0,
+      "fn": 4,
+      "fp_ids": [],
+      "fn_ids": ["ho-snake-env", "ho-snake-ts", "ho-suffix", "ho-url"],
+      "recall": 0.714,
+      "fp_rate": 0,
+      "ambiguous_flagged": []
+    },
+    "proposed_prefix": {
+      "tp": 12,
+      "positives": 14,
+      "negatives": 7,
+      "fp": 0,
+      "fn": 2,
+      "fp_ids": [],
+      "fn_ids": ["ho-suffix", "ho-url"],
+      "recall": 0.857,
+      "fp_rate": 0,
+      "ambiguous_flagged": ["ho-test-literal"]
+    }
+  },
+  "total": {
+    "current": {
+      "tp": 22,
+      "positives": 27,
+      "negatives": 25,
+      "fp": 9,
+      "fn": 5,
+      "fp_ids": [
+        "expr-call",
+        "expr-member",
+        "expr-ternary",
+        "expr-ftie1",
+        "var-snake",
+        "var-param",
+        "env-shell",
+        "ho-kt-call",
+        "ho-ts-type"
+      ],
+      "fn_ids": ["pos-env-upper", "ho-snake-env", "ho-snake-ts", "ho-suffix", "ho-url"],
+      "recall": 0.815,
+      "fp_rate": 0.36,
+      "ambiguous_flagged": ["amb-yaml-ident", "amb-noext"]
+    },
+    "proposed": {
+      "tp": 22,
+      "positives": 27,
+      "negatives": 25,
+      "fp": 0,
+      "fn": 5,
+      "fp_ids": [],
+      "fn_ids": ["pos-env-upper", "ho-snake-env", "ho-snake-ts", "ho-suffix", "ho-url"],
+      "recall": 0.815,
+      "fp_rate": 0,
+      "ambiguous_flagged": ["amb-yaml-ident", "amb-noext"]
+    },
+    "proposed_prefix": {
+      "tp": 25,
+      "positives": 27,
+      "negatives": 25,
+      "fp": 3,
+      "fn": 2,
+      "fp_ids": ["sim-placeholder", "sim-example", "fixture-low-entropy"],
+      "fn_ids": ["ho-suffix", "ho-url"],
+      "recall": 0.926,
+      "fp_rate": 0.12,
+      "ambiguous_flagged": ["amb-yaml-ident", "amb-noext", "amb-md", "ho-test-literal"]
+    }
   },
   "rows": [
     {
       "id": "pos-ts-quoted",
+      "set": "diseño",
       "category": "positivo",
       "label": "secret",
       "file": "src/a.ts",
       "current": true,
-      "proposed": true
+      "proposed": true,
+      "proposed_prefix": true
     },
     {
       "id": "pos-ts-single",
+      "set": "diseño",
       "category": "positivo",
       "label": "secret",
       "file": "src/a.ts",
       "current": true,
-      "proposed": true
+      "proposed": true,
+      "proposed_prefix": true
     },
     {
       "id": "pos-py",
+      "set": "diseño",
       "category": "positivo",
       "label": "secret",
       "file": "app.py",
       "current": true,
-      "proposed": true
+      "proposed": true,
+      "proposed_prefix": true
     },
     {
       "id": "pos-json",
+      "set": "diseño",
       "category": "positivo",
       "label": "secret",
       "file": "config.json",
       "current": true,
-      "proposed": true
+      "proposed": true,
+      "proposed_prefix": true
     },
     {
       "id": "pos-yaml",
+      "set": "diseño",
       "category": "positivo",
       "label": "secret",
       "file": "deploy.yaml",
       "current": true,
-      "proposed": true
+      "proposed": true,
+      "proposed_prefix": true
     },
     {
       "id": "pos-yaml-quoted",
+      "set": "diseño",
       "category": "positivo",
       "label": "secret",
       "file": "deploy.yaml",
       "current": true,
-      "proposed": true
+      "proposed": true,
+      "proposed_prefix": true
     },
     {
       "id": "pos-env",
+      "set": "diseño",
       "category": "positivo",
       "label": "secret",
       "file": ".env",
       "current": true,
-      "proposed": true
+      "proposed": true,
+      "proposed_prefix": true
     },
     {
       "id": "pos-env-upper",
+      "set": "diseño",
       "category": "positivo",
       "label": "secret",
       "file": ".env.production",
       "current": false,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": true
     },
     {
       "id": "pos-ini",
+      "set": "diseño",
       "category": "positivo",
       "label": "secret",
       "file": "app.ini",
       "current": true,
-      "proposed": true
+      "proposed": true,
+      "proposed_prefix": true
     },
     {
       "id": "pos-obj",
+      "set": "diseño",
       "category": "positivo",
       "label": "secret",
       "file": "src/client.ts",
       "current": true,
-      "proposed": true
+      "proposed": true,
+      "proposed_prefix": true
     },
     {
       "id": "pos-sh",
+      "set": "diseño",
       "category": "positivo",
       "label": "secret",
       "file": "run.sh",
       "current": true,
-      "proposed": true
+      "proposed": true,
+      "proposed_prefix": true
     },
     {
       "id": "sim-test-literal",
+      "set": "diseño",
       "category": "simulada",
       "label": "secret",
       "file": "test/auth.test.ts",
       "current": true,
-      "proposed": true
+      "proposed": true,
+      "proposed_prefix": true
     },
     {
       "id": "sim-fixture-json",
+      "set": "diseño",
       "category": "fixture",
       "label": "secret",
       "file": "test/fixtures/creds.json",
       "current": true,
-      "proposed": true
+      "proposed": true,
+      "proposed_prefix": true
     },
     {
       "id": "sim-placeholder",
+      "set": "diseño",
       "category": "simulada",
       "label": "clean",
       "file": "test/a.test.ts",
       "current": false,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": true
     },
     {
       "id": "sim-example",
+      "set": "diseño",
       "category": "simulada",
       "label": "clean",
       "file": "docs/x.md",
       "current": false,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": true
     },
     {
       "id": "fixture-low-entropy",
+      "set": "diseño",
       "category": "fixture",
       "label": "clean",
       "file": "test/fixtures/a.yaml",
       "current": false,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": true
     },
     {
       "id": "expr-call",
+      "set": "diseño",
       "category": "expresión",
       "label": "clean",
       "file": "src/a.ts",
       "current": true,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": false
     },
     {
       "id": "expr-member",
+      "set": "diseño",
       "category": "expresión",
       "label": "clean",
       "file": "src/a.ts",
       "current": true,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": false
     },
     {
       "id": "expr-ternary",
+      "set": "diseño",
       "category": "expresión",
       "label": "clean",
       "file": "src/a.ts",
       "current": true,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": false
     },
     {
       "id": "expr-arrow",
+      "set": "diseño",
       "category": "expresión",
       "label": "clean",
       "file": "src/a.ts",
       "current": false,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": false
     },
     {
       "id": "expr-index",
+      "set": "diseño",
       "category": "expresión",
       "label": "clean",
       "file": "src/a.py",
       "current": false,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": false
     },
     {
       "id": "expr-await",
+      "set": "diseño",
       "category": "expresión",
       "label": "clean",
       "file": "src/a.ts",
       "current": false,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": false
     },
     {
       "id": "expr-ftie1",
+      "set": "diseño",
       "category": "expresión",
       "label": "clean",
       "file": "packages/engine/test/x.test.ts",
       "current": true,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": false
     },
     {
       "id": "var-camel",
+      "set": "diseño",
       "category": "nombre de variable",
       "label": "clean",
       "file": "src/a.ts",
       "current": false,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": false
     },
     {
       "id": "var-snake",
+      "set": "diseño",
       "category": "nombre de variable",
       "label": "clean",
       "file": "src/a.py",
       "current": true,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": false
     },
     {
       "id": "var-param",
+      "set": "diseño",
       "category": "nombre de variable",
       "label": "clean",
       "file": "src/a.ts",
       "current": true,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": false
     },
     {
       "id": "env-process",
+      "set": "diseño",
       "category": "referencia de entorno",
       "label": "clean",
       "file": "src/a.ts",
       "current": false,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": false
     },
     {
       "id": "env-template",
+      "set": "diseño",
       "category": "referencia de entorno",
       "label": "clean",
       "file": "ci.yaml",
       "current": false,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": false
     },
     {
       "id": "env-shell",
+      "set": "diseño",
       "category": "referencia de entorno",
       "label": "clean",
       "file": "run.sh",
       "current": true,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": false
     },
     {
       "id": "env-python",
+      "set": "diseño",
       "category": "referencia de entorno",
       "label": "clean",
       "file": "a.py",
       "current": false,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": false
     },
     {
       "id": "env-compose",
+      "set": "diseño",
       "category": "referencia de entorno",
       "label": "clean",
       "file": "docker-compose.yaml",
       "current": false,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": false
     },
     {
       "id": "amb-yaml-ident",
+      "set": "diseño",
       "category": "ambiguo",
       "label": "ambiguous",
       "file": "deploy.yaml",
       "current": true,
-      "proposed": true
+      "proposed": true,
+      "proposed_prefix": true
     },
     {
       "id": "amb-noext",
+      "set": "diseño",
       "category": "ambiguo",
       "label": "ambiguous",
       "file": "Procfile",
       "current": true,
-      "proposed": true
+      "proposed": true,
+      "proposed_prefix": true
     },
     {
       "id": "amb-md",
+      "set": "diseño",
       "category": "ambiguo",
       "label": "ambiguous",
       "file": "README.md",
       "current": false,
-      "proposed": false
+      "proposed": false,
+      "proposed_prefix": true
+    },
+    {
+      "id": "ho-toml",
+      "set": "independiente",
+      "category": "positivo",
+      "label": "secret",
+      "file": "config.toml",
+      "current": true,
+      "proposed": true,
+      "proposed_prefix": true
+    },
+    {
+      "id": "ho-ini",
+      "set": "independiente",
+      "category": "positivo",
+      "label": "secret",
+      "file": "app.ini",
+      "current": true,
+      "proposed": true,
+      "proposed_prefix": true
+    },
+    {
+      "id": "ho-props",
+      "set": "independiente",
+      "category": "positivo",
+      "label": "secret",
+      "file": "application.properties",
+      "current": true,
+      "proposed": true,
+      "proposed_prefix": true
+    },
+    {
+      "id": "ho-go",
+      "set": "independiente",
+      "category": "positivo",
+      "label": "secret",
+      "file": "main.go",
+      "current": true,
+      "proposed": true,
+      "proposed_prefix": true
+    },
+    {
+      "id": "ho-rb",
+      "set": "independiente",
+      "category": "positivo",
+      "label": "secret",
+      "file": "app.rb",
+      "current": true,
+      "proposed": true,
+      "proposed_prefix": true
+    },
+    {
+      "id": "ho-kt",
+      "set": "independiente",
+      "category": "positivo",
+      "label": "secret",
+      "file": "A.kt",
+      "current": true,
+      "proposed": true,
+      "proposed_prefix": true
+    },
+    {
+      "id": "ho-cs",
+      "set": "independiente",
+      "category": "positivo",
+      "label": "secret",
+      "file": "A.cs",
+      "current": true,
+      "proposed": true,
+      "proposed_prefix": true
+    },
+    {
+      "id": "ho-docker",
+      "set": "independiente",
+      "category": "positivo",
+      "label": "secret",
+      "file": "Dockerfile",
+      "current": true,
+      "proposed": true,
+      "proposed_prefix": true
+    },
+    {
+      "id": "ho-export",
+      "set": "independiente",
+      "category": "positivo",
+      "label": "secret",
+      "file": "deploy.sh",
+      "current": true,
+      "proposed": true,
+      "proposed_prefix": true
+    },
+    {
+      "id": "ho-tf",
+      "set": "independiente",
+      "category": "positivo",
+      "label": "secret",
+      "file": "main.tf",
+      "current": true,
+      "proposed": true,
+      "proposed_prefix": true
+    },
+    {
+      "id": "ho-snake-env",
+      "set": "independiente",
+      "category": "prefijo snake_case",
+      "label": "secret",
+      "file": ".env",
+      "current": false,
+      "proposed": false,
+      "proposed_prefix": true
+    },
+    {
+      "id": "ho-snake-ts",
+      "set": "independiente",
+      "category": "prefijo snake_case",
+      "label": "secret",
+      "file": "src/c.ts",
+      "current": false,
+      "proposed": false,
+      "proposed_prefix": true
+    },
+    {
+      "id": "ho-suffix",
+      "set": "independiente",
+      "category": "fuera de alcance",
+      "label": "secret",
+      "file": "ci.yaml",
+      "current": false,
+      "proposed": false,
+      "proposed_prefix": false
+    },
+    {
+      "id": "ho-url",
+      "set": "independiente",
+      "category": "fuera de alcance",
+      "label": "secret",
+      "file": "config.yaml",
+      "current": false,
+      "proposed": false,
+      "proposed_prefix": false
+    },
+    {
+      "id": "ho-actions",
+      "set": "independiente",
+      "category": "referencia de entorno",
+      "label": "clean",
+      "file": ".github/workflows/ci.yml",
+      "current": false,
+      "proposed": false,
+      "proposed_prefix": false
+    },
+    {
+      "id": "ho-kt-call",
+      "set": "independiente",
+      "category": "expresión",
+      "label": "clean",
+      "file": "A.kt",
+      "current": true,
+      "proposed": false,
+      "proposed_prefix": false
+    },
+    {
+      "id": "ho-rs-env",
+      "set": "independiente",
+      "category": "expresión",
+      "label": "clean",
+      "file": "src/main.rs",
+      "current": false,
+      "proposed": false,
+      "proposed_prefix": false
+    },
+    {
+      "id": "ho-cs-config",
+      "set": "independiente",
+      "category": "expresión",
+      "label": "clean",
+      "file": "A.cs",
+      "current": false,
+      "proposed": false,
+      "proposed_prefix": false
+    },
+    {
+      "id": "ho-props-ref",
+      "set": "independiente",
+      "category": "referencia de entorno",
+      "label": "clean",
+      "file": "application.properties",
+      "current": false,
+      "proposed": false,
+      "proposed_prefix": false
+    },
+    {
+      "id": "ho-ts-type",
+      "set": "independiente",
+      "category": "tipo",
+      "label": "clean",
+      "file": "src/t.ts",
+      "current": true,
+      "proposed": false,
+      "proposed_prefix": false
+    },
+    {
+      "id": "ho-go-call",
+      "set": "independiente",
+      "category": "expresión",
+      "label": "clean",
+      "file": "main.go",
+      "current": false,
+      "proposed": false,
+      "proposed_prefix": false
+    },
+    {
+      "id": "ho-test-literal",
+      "set": "independiente",
+      "category": "ambiguo",
+      "label": "ambiguous",
+      "file": "test/a.test.ts",
+      "current": false,
+      "proposed": false,
+      "proposed_prefix": true
     }
   ]
 }

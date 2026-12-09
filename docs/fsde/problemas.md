@@ -117,6 +117,16 @@ suscripciones y contenido efectivo tras compactación.
     - **Sigue abierto:** R1 y R5 (FTIE-4).
     - Este repositorio sigue en `legacy` hasta que la persona active el registro (ftie-3.md §16). Mientras
       tanto, R3c, R4 y R7 se reproducen aquí.
+  - FTIE-4 ([ftie-4.md](ftie-4.md)), pendiente de cierre:
+    - Approval Integrity Gate: R1 deja de reproducirse en legacy y en enforced. Un contenido, HEAD o
+      configuración distintos invalidan la espera y la tarea vuelve a `RUNNING`.
+    - Commit Integrity Engine, attestation y `foker commit verify`. R5 deja de reproducirse: un commit
+      fuera de Foker no tiene attestation y `--require` lo rechaza. La ruta `task commit` solo integra
+      el árbol validado (R5/C).
+    - Baseline Integrity Gate: los cambios previos a `begin` entran en scope, policy y secret-scan (R1/B,
+      la regresión de los 45 cambios del primer cierre de FTIE-3).
+    - **Sigue abierto** hasta el cierre de FTIE-4 y la activación de `enforced` en este repositorio: R3c,
+      R4 y R7 se reproducen en `legacy`.
 - **FSDE-P1-09 · Locks y escrituras del ledger de tareas sin recuperación ni durabilidad** (abierto,
   FTIE-0, por inspección):
   - `withLock` (`packages/engine/src/tasks/storage.ts`) no detecta locks huérfanos. Un proceso que muere
@@ -139,6 +149,43 @@ suscripciones y contenido efectivo tras compactación.
   en éxitos triviales. Incremento 4: `--mode adaptive` opcional, 499 → 404 tokens estimados en
   siete fixtures pequeños frente a 301 originales ([medición](../benchmarks/integration.md)).
   Mitigado, no cerrado: se conserva la referencia y no cambia el contrato por defecto.
+- **FSDE-P2-10 · Catálogo MCP saturado** (FTIE-4, registrado):
+  - Tras FTIE-3, `tools/list` medía 8995 tokens frente al límite de 9000
+    (`packages/schemas/test/wire.test.ts`).
+  - Los estados de FTIE-4 lo llevaban a 9056.
+  - Mitigado sin subir el límite ni quitar información de autorización: las salidas publicadas
+    pierden las cotas de validación (`minLength`, `maximum`, `format`…), que el servidor sigue
+    comprobando. Queda en 8790.
+  - Alternativas y objetivo experimental de ≤7200 tokens en [ftie-4.md §12](ftie-4.md), para un
+    incremento propio.
+- **FSDE-P2-09 · Fallo intermitente de `packages/mcp/test/execution.test.ts`** (FTIE-3, P2 provisional,
+  en investigación):
+  - Síntoma: «stdio de ejecución…» falla con `MCP cerrado en tools/call` tras unos 31 s.
+  - Visto en el intento 1 de la revalidación de FTIE-3 (`tsk_01M9DW3S1K2S7A72J49QN92Y4E`, REJECTED). El
+    intento 2, sobre el mismo árbol, pasó.
+  - Evidencia conservada en `.foker/runs/ftie-3/reval/` (`submit2.json`, `a1-r1-telemetry.json`).
+  - Pasa 3/3 aislado y 234/234 con ejecución directa.
+  - **Causa (confirmada):** `readLog` (`packages/engine/src/exec/store.ts`) crea `readline` y hace
+    `await verifyRevision()` antes del `for await`.
+    - El iterador asíncrono se crea al empezar a iterar, así que las líneas emitidas durante ese `await`
+      se pierden.
+    - Si se pierden todas, la iteración se cuelga: el cliente del test mata el servidor a los 30 s y se
+      ve `MCP cerrado`.
+    - Si se pierden algunas, el cursor sale de la línea: `FKR-INP-001 Offset fuera de línea`, capturado
+      en [evidence/p2-09-dump.txt](evidence/p2-09-dump.txt).
+    - Reproducido 3 veces en 18 ejecuciones vía `foker exec test-ts` (antes 1 de 3 submits), y de forma
+      determinista con un retraso de 1 ms.
+    - No se reproduce con carga de CPU (latencia máxima de 35 ms) ni con 80 ejecuciones aisladas o
+      concurrentes. La diferencia con la ejecución directa es solo de timing.
+  - **Alcance:** solo lectura de logs (`foker log`, salida de `foker exec`, `foker_log`). No interviene
+    en gates, evidencia, autorización ni estado de tareas.
+    - Riesgo: un log mostrado puede omitir líneas en silencio. Un agente podría razonar sobre un log
+      incompleto, pero la decisión de validación no depende de él.
+    - P2 de fiabilidad. No detiene FTIE-4.
+  - **Corrección propuesta**, en una tarea independiente después de FTIE-4: obtener
+    `reader[Symbol.asyncIterator]()` antes del primer `await`, más un test determinista que retrase la
+    comprobación de revisión.
+    - Sin cambiar timeouts, sin reintentos y sin desactivar el test.
 - **FSDE-P2-08 · En sitio, `typecheck` depende de artefactos ignorados** (FTIE-2, medido):
   - En un clon limpio de HEAD, `pnpm typecheck` da 14 errores hasta ejecutar `pnpm build`:
     `scripts/fsde-probe.mjs` importa `packages/cli/dist/main.js`.
@@ -166,6 +213,12 @@ suscripciones y contenido efectivo tras compactación.
     positivos sobre 18 negativos; la propuesta da 0, con el mismo recall (12 de 13).
     - Diff propuesto en [ftie-3.md §17](ftie-3.md). Sin aplicar: sigue pendiente de autorización.
     - Falso negativo anterior (`DB_PASSWORD=` en `.env`, `\b` tras `_`), para corregir por separado.
+  - FTIE-4: corpus ampliado con un conjunto independiente de 22 muestras ([ftie-4.md §13](ftie-4.md)).
+    - La propuesta contextual mantiene 0 FP en los dos conjuntos y no pierde positivos.
+    - El falso negativo de `DB_PASSWORD` es el prefijo snake_case.
+      - La variante con prefijo sube el recall total de 0,815 a 0,926.
+      - Reintroduce 3 FP de marcadores de posición: necesita filtro antes de proponerla.
+    - Policy sin cambios.
 - **FSDE-P3-03 · Falso hallazgo en el parser genérico de `task verify`** (anterior): `parseFindings`
   (`packages/engine/src/findings/index.ts`, rama `generic`) registra cualquier línea que contenga
   «error»; en un `test-ts` en verde anotó `✓ packages/mcp/test/errors.test.ts`. El resumidor de

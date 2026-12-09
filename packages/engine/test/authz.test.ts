@@ -18,6 +18,7 @@ import { consume, listReplayState, recordPending } from '../src/authz/replay.js'
 import { parseSignature, signFile, sshCapabilities, verifySignature } from '../src/authz/sshsig.js';
 import { grantTrust, isTrustedAuthorized, trustChallenge, trustState } from '../src/authz/trust.js';
 import { loadConfig } from '../src/config.js';
+import { verifyCommit } from '../src/integrity/verify-commit.js';
 import { TaskStore } from '../src/tasks/index.js';
 import { submitTask } from '../src/tasks/transaction.js';
 
@@ -479,12 +480,10 @@ describe('Aprobación de tareas (R3, R3c, R4 en modo enforced)', () => {
         }),
       ),
     ).toBe('config_changed');
+    // FTIE-4: el Approval Integrity Gate invalida la espera; hay que revalidar.
+    expect((await r.store.get(id)).state).toBe('RUNNING');
     r.write('foker.config.yaml', cfg);
-    // Rechazo legítimo, nuevo intento con otro árbol y otra evidencia: el desafío viejo ya no vale.
-    const rc = await approveChallenge(r, id, 'approver', 'task.reject');
-    await r.store.reject(id, 'cli:x', undefined, {
-      authorization: { challenge: rc, signature: await signC(rc, approver) },
-    });
+    // Nueva validación con otro árbol y otra evidencia: el desafío viejo ya no vale.
     // En enforced la confianza legacy ya no vale: el resubmit exige trust firmado (si no, BLOCKED).
     const tc = await trustChallenge(r.root, { authorizer: 'admin', requester: 'x' }, { trustBaseDir: r.base });
     await grantTrust(
@@ -502,7 +501,8 @@ describe('Aprobación de tareas (R3, R3c, R4 en modo enforced)', () => {
       ),
     ).toBe('subject_mismatch');
     const fresh = await approveChallenge(r, id);
-    expect(fresh.subject.kind === 'task' && fresh.subject.attempt).toBe(2);
+    expect(fresh.subject.kind === 'task' && fresh.subject.attempt).toBe(1);
+    expect(JSON.stringify(fresh.subject)).not.toBe(JSON.stringify(c.subject));
   });
 
   it('isolation: en standard aprobar exige evidencia de snapshot (sin degradación silenciosa a in_place)', async () => {
@@ -570,6 +570,51 @@ describe('Aprobación de tareas (R3, R3c, R4 en modo enforced)', () => {
         }),
       ),
     ).toBe('identity_revoked');
+  });
+
+  it('FTIE-4: aprobación L2 → APPROVED → commit atestado; el verificador comprueba la firma y la revocación', async () => {
+    const r = await repo();
+    const task = await r.store.begin({ description: 'ftie4', scope: { paths: ['**'] } }, undefined, {
+      commit_required: true,
+    });
+    const id = task.task_id;
+    r.write('AGENTS.md', '# Reglas\n- nueva\n');
+    expect((await submitTask(r.root, id, { trustBaseDir: r.base })).state).toBe('AWAITING_APPROVAL');
+    const { admin } = await genesis(r);
+    const approver = key('approver');
+    const c = await approveChallenge(r, id);
+    await r.store.approve(id, 'cli:x', undefined, {
+      authorization: { challenge: c, signature: await signC(c, approver) },
+    });
+    expect((await r.store.get(id)).state).toBe('APPROVED');
+    const out = await r.store.commit(id, { message: 'docs: reglas aprobadas' });
+    expect(out.commit.attestation.level).toBe('L2');
+    expect(out.commit.attestation.authorization?.identity).toBe('approver');
+    const opts = { require: true, authzBaseDir: r.base };
+    const v = await verifyCommit(r.root, 'HEAD', opts);
+    expect(v.status).toBe('verified');
+    expect(v.checks.find((x) => x.name === 'authorization')?.status).toBe('pass');
+    // Revocada después de aprobar: la firma sigue siendo válida, el verificador lo indica.
+    const rv = await registryChallenge(
+      r.root,
+      { change: { op: 'revoke', identity_id: 'approver', reason: 'rotación' }, authorizer: 'admin', requester: 'x' },
+      { baseDir: r.base },
+    );
+    await applyRegistryChange(
+      r.root,
+      { challenge: rv.challenge, signature: await signC(rv.challenge, admin) },
+      { baseDir: r.base },
+    );
+    const after = await verifyCommit(r.root, 'HEAD', opts);
+    expect(after.checks.find((x) => x.name === 'authorization')?.detail).toMatch(/revocada después/);
+    // Desafío guardado alterado: deja de corresponder a la attestation.
+    const file = join(r.root, out.commit.attestation.authorization?.ref as string);
+    const stored = JSON.parse(readFileSync(file, 'utf8'));
+    writeFileSync(
+      file,
+      JSON.stringify({ ...stored, challenge: { ...stored.challenge, nonce: 'AAAAAAAAAAAAAAAAAAAAAA' } }),
+    );
+    expect((await verifyCommit(r.root, 'HEAD', opts)).status).toBe('failed');
   });
 
   it('interrupción: si la transición falla tras consumir, la autorización queda gastada (falla cerrado)', async () => {

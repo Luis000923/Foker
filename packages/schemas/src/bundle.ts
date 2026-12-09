@@ -125,7 +125,27 @@ export function mcpTools(profile: 'default' | 'execution' = 'default'): McpToolD
 }
 
 /** Anotaciones que no cambian cómo se construye ni se valida una llamada. */
-const WIRE_DROPPED = new Set(['title', 'description', 'examples', '$comment', 'deprecated', '$schema', '$defs']);
+/**
+ * Anotaciones y cotas de validación de salida. Las cotas (longitudes, rangos, tamaños, `format`) solo
+ * restringen; quitarlas relaja el esquema de salida, que el servidor sigue validando completo (FTIE-4: el
+ * catálogo absorbe los estados VALIDATED/APPROVED sin superar el presupuesto ni tocar la entrada).
+ */
+const WIRE_DROPPED = new Set([
+  'title',
+  'description',
+  'examples',
+  '$comment',
+  'deprecated',
+  '$schema',
+  '$defs',
+  'minLength',
+  'maxLength',
+  'minimum',
+  'maximum',
+  'minItems',
+  'maxItems',
+  'format',
+]);
 /** Palabras clave que, relajadas, restringirían más (`not`, condicionales): se eliminan. */
 const WIRE_UNSAFE = new Set(['not', 'if', 'then', 'else', 'contains', 'dependentSchemas', 'unevaluatedProperties']);
 /** Subesquemas que se relajan recursivamente. */

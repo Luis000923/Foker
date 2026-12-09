@@ -3,6 +3,7 @@
  * contextual propuesta. NO modifica la policy: la propuesta se implementa aquí, como filtro sobre los
  * hallazgos de la regla actual, para medir falsos positivos y negativos antes de pedir autorización.
  * Los valores de alta entropía se generan en tiempo de ejecución: este archivo no contiene secretos.
+ * FTIE-4: conjunto independiente (`heldOut`) y variante con prefijo snake_case (falso negativo DB_PASSWORD).
  * Uso: node --experimental-strip-types scripts/eval-p3-05.ts [--json salida.json]
  */
 import { randomBytes } from 'node:crypto';
@@ -239,11 +240,130 @@ const corpus: Sample[] = [
   },
 ];
 
+/**
+ * Conjunto de evaluación independiente (FTIE-4). Se construyó después de fijar la propuesta, con sintaxis
+ * y lenguajes que no se usaron para diseñarla. Limitación: no es un corpus real, lo escribe el mismo equipo.
+ */
+const heldOut: Sample[] = [
+  { id: 'ho-toml', category: 'positivo', label: 'secret', file: 'config.toml', text: `${K('password')} = "${rnd()}"` },
+  { id: 'ho-ini', category: 'positivo', label: 'secret', file: 'app.ini', text: `${K('secret')}=${rnd()}` },
+  {
+    id: 'ho-props',
+    category: 'positivo',
+    label: 'secret',
+    file: 'application.properties',
+    text: `db.${K('password')}=${rnd()}`,
+  },
+  { id: 'ho-go', category: 'positivo', label: 'secret', file: 'main.go', text: `const ${K('token')} = "${rnd()}"` },
+  { id: 'ho-rb', category: 'positivo', label: 'secret', file: 'app.rb', text: `${K('api_key')} = '${rnd()}'` },
+  { id: 'ho-kt', category: 'positivo', label: 'secret', file: 'A.kt', text: `val ${K('password')} = "${rnd()}"` },
+  { id: 'ho-cs', category: 'positivo', label: 'secret', file: 'A.cs', text: `var ${K('secret')} = "${rnd()}";` },
+  { id: 'ho-docker', category: 'positivo', label: 'secret', file: 'Dockerfile', text: `ENV ${K('API_KEY')}=${rnd()}` },
+  {
+    id: 'ho-export',
+    category: 'positivo',
+    label: 'secret',
+    file: 'deploy.sh',
+    text: `export ${K('TOKEN')}="${rnd()}"`,
+  },
+  { id: 'ho-tf', category: 'positivo', label: 'secret', file: 'main.tf', text: `${K('password')} = "${rnd()}"` },
+  // Prefijo snake_case: la causa del falso negativo DB_PASSWORD (\b no separa «_» de la palabra clave).
+  {
+    id: 'ho-snake-env',
+    category: 'prefijo snake_case',
+    label: 'secret',
+    file: '.env',
+    text: `DB_${K('PASSWORD')}=${rnd()}`,
+  },
+  {
+    id: 'ho-snake-ts',
+    category: 'prefijo snake_case',
+    label: 'secret',
+    file: 'src/c.ts',
+    text: `const GITHUB_${K('TOKEN')} = "${rnd()}";`,
+  },
+  // Fuera del alcance de la regla (ni la actual ni la propuesta los cubren): se miden para no ocultarlos.
+  {
+    id: 'ho-suffix',
+    category: 'fuera de alcance',
+    label: 'secret',
+    file: 'ci.yaml',
+    text: `AWS_${K('SECRET')}_KEY: ${rnd()}`,
+  },
+  {
+    id: 'ho-url',
+    category: 'fuera de alcance',
+    label: 'secret',
+    file: 'config.yaml',
+    text: `url: postgres://app:${rnd()}@db:5432/app`,
+  },
+  // Negativos: referencias, expresiones y tipos en lenguajes no usados en el diseño.
+  {
+    id: 'ho-actions',
+    category: 'referencia de entorno',
+    label: 'clean',
+    file: '.github/workflows/ci.yml',
+    text: `${K('token')}: \${{ secrets.GITHUB_TOKEN }}`,
+  },
+  {
+    id: 'ho-kt-call',
+    category: 'expresión',
+    label: 'clean',
+    file: 'A.kt',
+    text: `val ${K('password')} = passwordFromVault()`,
+  },
+  {
+    id: 'ho-rs-env',
+    category: 'expresión',
+    label: 'clean',
+    file: 'src/main.rs',
+    text: `let ${K('secret')} = std::env::var("APP_SECRET_NAME")?;`,
+  },
+  {
+    id: 'ho-cs-config',
+    category: 'expresión',
+    label: 'clean',
+    file: 'A.cs',
+    text: `var ${K('password')} = Configuration["DbPasswordKey"];`,
+  },
+  {
+    id: 'ho-props-ref',
+    category: 'referencia de entorno',
+    label: 'clean',
+    file: 'application.properties',
+    text: `${K('password')}=\${DB_PASSWORD_REF}`,
+  },
+  {
+    id: 'ho-ts-type',
+    category: 'tipo',
+    label: 'clean',
+    file: 'src/t.ts',
+    text: `${K('password')}: PasswordHashString;`,
+  },
+  {
+    id: 'ho-go-call',
+    category: 'expresión',
+    label: 'clean',
+    file: 'main.go',
+    text: `${K('token')} := cfg.LookupToken(ctx)`,
+  },
+  {
+    id: 'ho-test-literal',
+    category: 'ambiguo',
+    label: 'ambiguous',
+    file: 'test/a.test.ts',
+    text: `const ${K('password')} = "correct-horse-battery";`,
+  },
+];
+
 const RULE = /\b(?:password|secret|token|api_key)["']?\s*[:=]\s*(["']?)([^\s"';,}]{12,})/i;
+/** Variante con prefijo snake_case (DB_PASSWORD, GITHUB_TOKEN). Propuesta medida aquí, sin aplicar. */
+const PREFIX_RULE =
+  /(?<![A-Za-z0-9])(?:[A-Za-z0-9]+_)?(?:password|secret|token|api_key)["']?\s*[:=]\s*(["']?)([^\s"';,}]{12,})/i;
 const CODE = /\.(?:[cm]?[jt]sx?|py|rb|go|rs|java|kt|cs|php|swift|scala)$/i;
 /** Clasificación contextual propuesta: true = conserva el hallazgo. */
-function proposedKeeps(text: string, file: string): boolean {
-  const m = RULE.exec(text);
+function proposedKeeps(text: string, file: string, rule = RULE): boolean {
+  const m = rule.exec(text);
   if (!m) return true;
   const quoted = m[1] !== '';
   const value = m[2] as string;
@@ -254,15 +374,19 @@ function proposedKeeps(text: string, file: string): boolean {
 }
 const generic = (f: { rule: string }) => f.rule === 'secret/generic-password-assignment';
 
-const rows = corpus.map((s) => {
+const evaluate = (set: 'diseño' | 'independiente') => (s: Sample) => {
   const found = scanText(s.text, { file: s.file });
   const current = found.length > 0;
   const proposed = found.some((f) => !generic(f)) || (found.some(generic) && proposedKeeps(s.text, s.file));
+  const proposed_prefix =
+    found.some((f) => !generic(f)) || (PREFIX_RULE.test(s.text) && proposedKeeps(s.text, s.file, PREFIX_RULE));
   // El texto no se guarda: la evidencia no debe contener las muestras (el detector actual las marcaría).
-  return { id: s.id, category: s.category, label: s.label, file: s.file, current, proposed };
-});
-const score = (key: 'current' | 'proposed') => {
-  const scored = rows.filter((r) => r.label !== 'ambiguous');
+  return { id: s.id, set, category: s.category, label: s.label, file: s.file, current, proposed, proposed_prefix };
+};
+const rows = [...corpus.map(evaluate('diseño')), ...heldOut.map(evaluate('independiente'))];
+type Key = 'current' | 'proposed' | 'proposed_prefix';
+const score = (key: Key, set?: string) => {
+  const scored = rows.filter((r) => r.label !== 'ambiguous' && (!set || r.set === set));
   const tp = scored.filter((r) => r.label === 'secret' && r[key]).length;
   const fn = scored.filter((r) => r.label === 'secret' && !r[key]).map((r) => r.id);
   const fp = scored.filter((r) => r.label === 'clean' && r[key]).map((r) => r.id);
@@ -278,15 +402,30 @@ const score = (key: 'current' | 'proposed') => {
     fn_ids: fn,
     recall: +(tp / positives).toFixed(3),
     fp_rate: +(fp.length / negatives).toFixed(3),
-    ambiguous_flagged: rows.filter((r) => r.label === 'ambiguous' && r[key]).map((r) => r.id),
+    ambiguous_flagged: rows
+      .filter((r) => r.label === 'ambiguous' && (!set || r.set === set) && r[key])
+      .map((r) => r.id),
   };
 };
+const keys: Key[] = ['current', 'proposed', 'proposed_prefix'];
+const bySet = (set?: string) => Object.fromEntries(keys.map((k) => [k, score(k, set)]));
 const report = {
-  schema: 'foker.eval.p3-05/1',
+  schema: 'foker.eval.p3-05/2',
   samples: rows.length,
-  current: score('current'),
-  proposed: score('proposed'),
+  design: bySet('diseño'),
+  held_out: bySet('independiente'),
+  total: bySet(),
   rows,
 };
-console.log(JSON.stringify({ current: report.current, proposed: report.proposed }, null, 2));
+const table = [
+  '| conjunto | variante | recall | FP | FN | ids FN | ids FP |',
+  '|---|---|---|---|---|---|---|',
+  ...(['design', 'held_out', 'total'] as const).flatMap((set) =>
+    keys.map((k) => {
+      const m = report[set][k] as ReturnType<typeof score>;
+      return `| ${set} | ${k} | ${m.recall} | ${m.fp}/${m.negatives} | ${m.fn}/${m.positives} | ${m.fn_ids.join(' ')} | ${m.fp_ids.join(' ')} |`;
+    }),
+  ),
+].join('\n');
+console.log(table);
 if (values.json) writeFileSync(values.json, `${JSON.stringify(report, null, 2)}\n`);

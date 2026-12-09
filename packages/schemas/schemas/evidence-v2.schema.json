@@ -350,6 +350,29 @@
         }
       }
     },
+    "preexisting": {
+      "description": "FTIE-4 · Baseline Integrity Gate. Cambios ya presentes en begin que siguen en el candidato respecto del commit de begin (trusted_base). Entran en el delta que evalúan scope, policy y secret-scan. Ausente en evidencias anteriores a FTIE-4.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trusted_base", "changes"],
+      "properties": {
+        "trusted_base": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "change", "base_mode", "mode"],
+            "properties": {
+              "path": { "type": "string" },
+              "change": { "enum": ["added", "modified", "deleted"] },
+              "base_mode": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+              "mode": { "anyOf": [{ "type": "string" }, { "type": "null" }] }
+            }
+          }
+        }
+      }
+    },
     "protected": {
       "type": "array",
       "items": {

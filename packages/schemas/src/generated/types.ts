@@ -52,7 +52,7 @@ export type RenderLevel = ("L0" | "L1" | "L2" | "L3")
  * Razón de inclusión (FOKER-SPEC §9.7). SKILL_CONTEXT marca anclas débiles de required_context (§13.2).
  */
 export type Reason = string
-export type TaskState = ("PENDING" | "PLANNED" | "RUNNING" | "VALIDATING" | "REJECTED" | "AWAITING_APPROVAL" | "BLOCKED" | "COMPLETED" | "FAILED" | "CANCELLED")
+export type TaskState = ("PENDING" | "PLANNED" | "RUNNING" | "VALIDATING" | "REJECTED" | "AWAITING_APPROVAL" | "VALIDATED" | "APPROVED" | "BLOCKED" | "COMPLETED" | "FAILED" | "CANCELLED")
 /**
  * Glob relativo al root con separador /.
  */
@@ -64,7 +64,7 @@ export type Actor = string
 /**
  * Qué debe hacer el agente o la persona a continuación.
  */
-export type NextAction = ("work_and_submit" | "fix_and_resubmit" | "await_human_approval" | "blocked_contact_human" | "done" | "failed" | "cancelled")
+export type NextAction = ("work_and_submit" | "fix_and_resubmit" | "await_human_approval" | "blocked_contact_human" | "commit" | "done" | "failed" | "cancelled")
 export type Globs = Glob[]
 export type Name = string
 export type CheckConfig = ({
@@ -247,7 +247,7 @@ gates: McpGateResult[]
  * Ruta relativa al root del evidence.json.
  */
 evidence: string
-next_action: ("done" | "fix_and_resubmit" | "await_human_approval" | "blocked_contact_human" | "failed")
+next_action: ("done" | "fix_and_resubmit" | "await_human_approval" | "blocked_contact_human" | "commit" | "failed")
 diagnostics?: Diagnostics
 } | McpToolError)
 
@@ -666,6 +666,10 @@ last_activity_at?: Timestamp
 created_by: Actor
 baseline: TaskBaseline
 approvals: TaskApproval[]
+/**
+ * FTIE-4. La tarea termina con un commit verificado (foker task commit): la validación sin aprobación pendiente lleva a VALIDATED, la aprobación a APPROVED y solo el commit a COMPLETED.
+ */
+commit_required?: boolean
 last_gates: GateResult[]
 next_action: NextAction
 blocked_reason?: (string | null)
@@ -758,6 +762,17 @@ identity_type: ("developer" | "approver" | "policy_admin" | "agent" | "ci" | "ex
 fingerprint: string
 variant: ("L2a" | "L2b")
 ref: string
+}
+/**
+ * FTIE-4. Commit creado por foker task commit y su attestation.
+ */
+commit?: {
+sha: string
+ref: string
+parent: string
+tree: string
+attestation_digest: string
+attestation_ref: string
 }
 }
 /**
@@ -1755,6 +1770,18 @@ sha256: (Sha256Digest | null)
 node: string
 git: (string | null)
 platform: string
+}
+/**
+ * FTIE-4 · Baseline Integrity Gate. Cambios ya presentes en begin que siguen en el candidato respecto del commit de begin (trusted_base). Entran en el delta que evalúan scope, policy y secret-scan. Ausente en evidencias anteriores a FTIE-4.
+ */
+preexisting?: {
+trusted_base: (string | null)
+changes: {
+path: string
+change: ("added" | "modified" | "deleted")
+base_mode: (string | null)
+mode: (string | null)
+}[]
 }
 protected: {
 path: string

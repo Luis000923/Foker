@@ -20,7 +20,14 @@ import {
 import type { SignedAuthorization } from '../authz/challenge.js';
 import { AuthorizationError, type Operation, requirement } from '../authz/model.js';
 import { consume } from '../authz/replay.js';
+import {
+  type CandidateIntegrity,
+  checkCandidateIntegrity,
+  INVALIDATING,
+  sealedFromLedger,
+} from '../integrity/approval.js';
 import { canonicalJson } from '../integrity/canonical.js';
+import { type CommitOptions, type CommitResult, createVerifiedCommit, findRecoverable } from '../integrity/commit.js';
 import { writeDurable } from '../integrity/evidence.js';
 import { BaselineTamperedError, captureBaseline, diffSinceBaseline } from './baseline.js';
 import { assertTransition, nextAction } from './fsm.js';
@@ -100,7 +107,7 @@ export class TaskStore {
     actor: string,
     reason: string | null,
     evidence?: { ref: string; hash: string },
-    audit?: Pick<TaskEvent, 'assurance' | 'authorization'>,
+    audit?: Pick<TaskEvent, 'assurance' | 'authorization' | 'commit'>,
   ) {
     const previous = from === null ? [] : await this.events(task.task_id);
     const event: TaskEvent = {
@@ -129,7 +136,7 @@ export class TaskStore {
     reason: string | null = null,
     evidence?: { ref: string; hash: string },
     stale = false,
-    audit?: Pick<TaskEvent, 'assurance' | 'authorization'>,
+    audit?: Pick<TaskEvent, 'assurance' | 'authorization' | 'commit'>,
   ) {
     const from = task.state;
     if (!(stale && from === 'RUNNING' && to === 'BLOCKED')) assertTransition(from, to);
@@ -164,7 +171,11 @@ export class TaskStore {
       if (/^tsk_[0-9A-HJKMNP-TV-Z]{26}\.json$/.test(name)) tasks.push(await this.get(name.slice(0, -5)));
     return tasks;
   }
-  async begin(input: FokerTaskBeginInput, resolveScope?: () => Promise<TaskRecord['scope']>): Promise<TaskRecord> {
+  async begin(
+    input: FokerTaskBeginInput,
+    resolveScope?: () => Promise<TaskRecord['scope']>,
+    extra: { commit_required?: boolean } = {},
+  ): Promise<TaskRecord> {
     const normalized = {
       description: input.description,
       scope: input.scope,
@@ -209,6 +220,7 @@ export class TaskStore {
         created_by: this.actor,
         baseline: { git_head: null, dirty_files: [], snapshot_hash: hash({}) },
         approvals: [],
+        ...(extra.commit_required ? { commit_required: true } : {}),
         last_gates: [],
         next_action: 'work_and_submit',
       };
@@ -306,7 +318,9 @@ export class TaskStore {
       task.last_gates = evidence.gates;
       const reason =
         evidence.result === 'BLOCKED' ? blockedReason : evidence.result === 'RUNNING' ? 'evidence_invalidated' : null;
-      await this.move(task, evidence.result, 'foker', reason, {
+      // FTIE-4: con commit obligatorio, pasar los gates deja la tarea en VALIDATED (falta el commit).
+      const to = evidence.result === 'COMPLETED' && task.commit_required ? 'VALIDATED' : evidence.result;
+      await this.move(task, to, 'foker', reason, {
         ref,
         hash: hash(evidence),
       });
@@ -368,10 +382,34 @@ export class TaskStore {
         );
       if (!/^cli:.+/.test(actor)) throw new FokerError('FKR-INP-001', 'Se requiere actor humano cli:<usuario>');
     }
-    return this.mutate(id, async (task) => {
-      const to = action === 'approve' ? 'COMPLETED' : action === 'reject' ? 'REJECTED' : 'RUNNING';
+    let invalidated: AuthorizationError | null = null;
+    const result = await this.mutate(id, async (task) => {
+      const to =
+        action === 'approve'
+          ? task.commit_required
+            ? 'APPROVED'
+            : 'COMPLETED'
+          : action === 'reject'
+            ? 'REJECTED'
+            : 'RUNNING';
       if (task.state !== (action === 'unblock' ? 'BLOCKED' : 'AWAITING_APPROVAL'))
         throw new FokerError('FKR-TSK-002', 'Acción humana no permitida');
+      // Approval Integrity Gate (FTIE-4, R1): lo aprobado debe ser exactamente lo validado. Si no lo es, la
+      // tarea vuelve a RUNNING (toda autorización emitida para el estado anterior deja de valer) y hay que
+      // revalidar.
+      if (action === 'approve') {
+        try {
+          await checkCandidateIntegrity(this.root, task, await this.events(id), {
+            profile: mode.profile,
+            ...(this.options.configPath ? { configPath: this.options.configPath } : {}),
+          });
+        } catch (error) {
+          if (!(error instanceof AuthorizationError) || !INVALIDATING.has(error.reason)) throw error;
+          invalidated = error;
+          await this.move(task, 'RUNNING', 'foker', `approval_invalidated: ${error.reason}`);
+          return;
+        }
+      }
       if (scope) {
         checked('task', { ...task, scope });
         for (const path of scope.paths) {
@@ -438,6 +476,71 @@ export class TaskStore {
         await this.retry(task);
       });
     });
+    if (invalidated) throw invalidated;
+    return result;
+  }
+  /**
+   * FTIE-4 · commit verificado de una tarea en VALIDATED o APPROVED. Bajo el lock de la tarea: comprueba la
+   * integridad del candidato (si falla por cambios, la tarea vuelve a RUNNING), crea el commit del árbol
+   * validado con compare-and-swap sobre la rama y registra commit y attestation en el ledger.
+   */
+  async commit(id: string, options: CommitOptions): Promise<{ task: TaskRecord; commit: CommitResult }> {
+    const mode = await resolveAuthz(this.root, this.authzOptions());
+    let invalidated: AuthorizationError | null = null;
+    let result: CommitResult | null = null;
+    const task = await this.mutate(id, async (task) => {
+      if (task.state !== 'VALIDATED' && task.state !== 'APPROVED')
+        throw new FokerError('FKR-TSK-002', `Commit no permitido en ${task.state}: exige VALIDATED o APPROVED`);
+      const events = await this.events(id);
+      let integrity: CandidateIntegrity | null = null;
+      try {
+        integrity = await checkCandidateIntegrity(this.root, task, events, {
+          profile: mode.profile,
+          ...(this.options.configPath ? { configPath: this.options.configPath } : {}),
+        });
+      } catch (error) {
+        if (!(error instanceof AuthorizationError) || !INVALIDATING.has(error.reason)) throw error;
+        // Commit interrumpido tras publicar la rama: HEAD ya es el commit atestado de esta tarea e intento.
+        if (error.reason === 'head_changed') {
+          const { sealed } = await sealedFromLedger(this.root, events);
+          result = sealed.candidate
+            ? await findRecoverable(this.root, task, {
+                tree: sealed.candidate.tree,
+                parent: sealed.head?.commit ?? null,
+                evidence_digest: sealed.evidence_digest,
+              })
+            : null;
+        }
+        if (!result) {
+          invalidated = error;
+          await this.move(task, 'RUNNING', 'foker', `commit_invalidated: ${error.reason}`);
+          return;
+        }
+      }
+      if (!result && integrity) result = await createVerifiedCommit(this.root, task, events, integrity, options);
+      if (!result) throw new FokerError('FKR-TSK-002', 'Commit no realizado');
+      await this.move(
+        task,
+        'COMPLETED',
+        'foker',
+        result.recovered ? 'committed_recovered' : 'committed',
+        undefined,
+        false,
+        {
+          commit: {
+            sha: result.commit,
+            ref: result.ref,
+            parent: result.parent,
+            tree: result.tree,
+            attestation_digest: result.attestation.attestation_digest,
+            attestation_ref: result.attestation_ref,
+          },
+        },
+      );
+    });
+    if (invalidated) throw invalidated;
+    if (!result) throw new FokerError('FKR-TSK-002', 'Commit no realizado');
+    return { task, commit: result };
   }
   approve(id: string, actor: string, reason?: string, options?: HumanOptions) {
     return this.human(id, 'approve', actor, reason, undefined, options);

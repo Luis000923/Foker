@@ -128,6 +128,17 @@ contenido se validó ni quién autorizó la operación. FTIE-0 reprodujo en repo
       procedimiento están en ftie-3.md §16.
 - **`VALIDATED`** se aplaza al protocolo de tareas 2 (FTIE-4/5): sin gates de aprobación y commit no
   tiene consumidor.
+  - FTIE-4 lo introduce junto con `APPROVED`, solo para tareas con `commit_required` (`task begin
+    --commit`). Las demás conservan el protocolo anterior. Detalle en ftie-4.md §5.
+- **FTIE-4 · decisiones de integración.**
+  - **Cambios previos a `begin`:** se validan contra el commit de `begin`, en lugar de excluirse.
+  - **Aprobación y commit:** recapturan el árbol. Si difiere, invalidan y la tarea vuelve a `RUNNING`.
+  - **Commit:**
+    - se hace con `commit-tree` y `update-ref` como compare-and-swap;
+    - rechaza staging parcial, operaciones Git en curso, HEAD desacoplado y hooks no reconocidos;
+    - la attestation va en `refs/notes/foker-attest`.
+  - **Verificador:** `foker commit verify`, independiente de TaskStore.
+  - **Desviaciones respecto a ftie.md §5.7–5.8:** en ftie-4.md §16.
   - FTIE-2 añade solo `VALIDATING → RUNNING` (evidencia invalidada o validación interrumpida).
 - **Policy efectiva:** la del candidato unida a la del commit de `begin`. El candidato no puede relajar
   la obligación de aprobar ni de proteger una ruta.

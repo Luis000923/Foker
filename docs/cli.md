@@ -127,6 +127,9 @@ Tareas: begin
 | --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
 | --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
 | --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
 
 ## foker task submit
 
@@ -142,6 +145,9 @@ Tareas: submit
 | --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
 | --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
 | --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
 
 ## foker task status
 
@@ -157,6 +163,9 @@ Tareas: status
 | --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
 | --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
 | --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
 
 ## foker task list
 
@@ -172,6 +181,9 @@ Tareas: list
 | --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
 | --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
 | --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
 
 ## foker task approve
 
@@ -187,6 +199,9 @@ Tareas: approve
 | --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
 | --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
 | --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
 
 ## foker task reject
 
@@ -202,6 +217,9 @@ Tareas: reject
 | --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
 | --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
 | --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
 
 ## foker task unblock
 
@@ -217,6 +235,9 @@ Tareas: unblock
 | --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
 | --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
 | --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
 
 ## foker task cancel
 
@@ -232,6 +253,9 @@ Tareas: cancel
 | --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
 | --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
 | --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
 
 ## foker task verify
 
@@ -247,6 +271,35 @@ Tareas: verify
 | --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
 | --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
 | --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
+
+## foker task commit
+
+Tareas: commit
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --scope | string[] | [] | Ámbito (repetible) |
+| --profile | string | "" | Perfil |
+| --skill | string | "" | Skill |
+| --reason | string | "" | Razón |
+| --summary | string | "" | Resumen del intento |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
+
+## foker commit verify
+
+Verifica la attestation Foker de un commit (refs/notes/foker-attest)
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --require | boolean | false | Un commit sin attestation es un fallo (CI, ramas con commits verificados) |
 
 ## foker skill list
 
