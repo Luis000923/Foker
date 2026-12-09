@@ -15,10 +15,11 @@ export const codex: HostAdapter = {
         `description = ${JSON.stringify(role.description)}`,
         `config_file = ${JSON.stringify(`agents/${role.name}.toml`)}`,
       );
+      const model = input.models?.codex?.[role.name];
       desired.push({
         kind: 'file',
         path: `.codex/agents/${role.name}.toml`,
-        content: `# Generado por foker sync; no editar.\nsandbox_mode = ${JSON.stringify(role.native === 'edit' ? 'workspace-write' : 'read-only')}\ndeveloper_instructions = ${JSON.stringify(roleBody(role))}\n`,
+        content: `# Generado por foker sync; no editar.\n${model ? `model = ${JSON.stringify(model)}\n` : ''}sandbox_mode = ${JSON.stringify(role.native === 'edit' ? 'workspace-write' : 'read-only')}\ndeveloper_instructions = ${JSON.stringify(roleBody(role))}\n`,
       });
     }
     desired.push({ kind: 'block', syntax: 'toml', path: '.codex/config.toml', body: `${sections.join('\n')}\n` });

@@ -1,7 +1,7 @@
 # Línea base FSDE sobre `6efda28`
 
 Generado por `scripts/bench-selfdev.ts`; no editar a mano. Tokens estimados con `bytes-lf/3.2@1`,
-no medidos por el tokenizador de un anfitrión. Lectura e hipótesis: [ADR-043](../adr/ADR-043-foker-self-development-engine.md).
+no medidos por el tokenizador de un anfitrión. Lectura e hipótesis: [ADR-047](../adr/ADR-047-foker-self-development-engine.md).
 
 ## Inventario del árbol
 

@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foker.dev/schemas/autofoker-models/v1.json",
+  "title": "Autofoker Models",
+  "description": "Catálogo y política del Model Router (`foker/config/models.yaml`). Lo edita la persona; los agentes no pueden modificarlo (ruta protegida). Foker no inventa modelos, precios ni capacidades: todo dato concreto sale de aquí.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version"],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,127}$" },
+    "tier": { "enum": ["economy", "standard", "advanced", "frontier"] },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "provider", "tier"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "provider": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$" },
+        "tier": { "$ref": "#/$defs/tier" },
+        "authorized": {
+          "type": "boolean",
+          "default": false,
+          "description": "La persona autoriza su uso. Sin autorización nunca se elige."
+        },
+        "capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["code", "tools", "vision", "long-context", "reasoning"] }
+        },
+        "context_tokens": { "type": "integer", "minimum": 1 },
+        "cost": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Precio por millón de tokens según el proveedor. Opcional: sin él se ordena por nivel.",
+          "properties": {
+            "input_per_mtok": { "type": "number", "minimum": 0 },
+            "output_per_mtok": { "type": "number", "minimum": 0 },
+            "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+          }
+        },
+        "host_ids": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Identificador que entiende cada anfitrión (alias o id). Sin entrada, ese anfitrión hereda su modelo.",
+          "properties": {
+            "claude-code": { "$ref": "#/$defs/id" },
+            "codex": { "$ref": "#/$defs/id" },
+            "opencode": { "$ref": "#/$defs/id" }
+          }
+        }
+      }
+    }
+  },
+  "properties": {
+    "schema_version": { "const": 1 },
+    "preference": { "enum": ["cost", "balanced", "quality"], "default": "balanced" },
+    "providers": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]{0,63}$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["enabled"],
+        "properties": { "enabled": { "type": "boolean" } }
+      }
+    },
+    "models": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/model" } },
+    "orchestrator": { "$ref": "#/$defs/id" },
+    "agents": {
+      "type": "object",
+      "propertyNames": { "pattern": "^foker-[a-z0-9-]+$" },
+      "additionalProperties": { "$ref": "#/$defs/id" }
+    },
+    "fallback": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/id" } }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_tokens": { "type": "integer", "minimum": 1 },
+        "max_cost": { "type": "number", "minimum": 0 },
+        "per_task_tokens": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "escalation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_escalations": { "type": "integer", "minimum": 0, "maximum": 3, "default": 2 },
+        "cooldown_minutes": { "type": "integer", "minimum": 1, "maximum": 1440, "default": 30 }
+      }
+    }
+  }
+}

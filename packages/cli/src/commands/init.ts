@@ -3,7 +3,9 @@ import { lstat, readdir, readFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  FOKER_GITIGNORE_RULES,
   FokerError,
+  installHooks,
   installSkills,
   normalizePath,
   renderTokensCss,
@@ -22,6 +24,7 @@ import {
 } from '@foker/schemas';
 import { parse, stringify } from 'yaml';
 import { type Command, flag } from '../types.js';
+import { lifecycleAttribution } from './attribution.js';
 import { collectSpec, specFlags, specTarget, writeSpec } from './spec.js';
 import { runSync } from './sync.js';
 
@@ -205,6 +208,8 @@ export const initCommand: Command = {
     flag('force', 'boolean', 'Sobrescribe archivos de la plantilla o config/reglas; conserva archivos ajenos'),
     ...specFlags,
     flag('skip-spec', 'boolean', 'No ejecuta el asistente de requisitos (REQUIREMENTS.md)'),
+    flag('skip-git-hooks', 'boolean', 'No instala los hooks del Git Commit Sanitizer'),
+    flag('skip-attribution', 'boolean', 'No aplica Foker Attribution (badge, FOKER.md, metadatos)'),
   ],
   async run(ctx) {
     const root = resolve(ctx.cwd, ctx.args[0] ?? '.');
@@ -275,7 +280,7 @@ export const initCommand: Command = {
       (existsSync(gitignorePath) ? readFileSync(gitignorePath, 'utf8') : '');
     const needsIgnore = !gitignore
       .split(/\r?\n/)
-      .some((l) => ['.foker', '.foker/', '/.foker', '/.foker/'].includes(l.trim()));
+      .some((l) => ['.foker', '.foker/', '/.foker', '/.foker/', '.foker/*', '/.foker/*'].includes(l.trim()));
     // Skills zero-config: foker.md declara `architecture`; init copia las incluidas necesarias.
     let archSpec = spec;
     if (!archSpec && !template && existsSync(join(root, 'foker.md')))
@@ -311,7 +316,7 @@ export const initCommand: Command = {
         await writeFileAtomic(
           root,
           '.gitignore',
-          `${gitignore}${gitignore && !gitignore.endsWith('\n') ? '\n' : ''}.foker/\n`,
+          `${gitignore}${gitignore && !gitignore.endsWith('\n') ? '\n' : ''}${FOKER_GITIGNORE_RULES.join('\n')}\n`,
         );
       await writeSpec(root, [...specFiles.values()]);
     }
@@ -337,11 +342,46 @@ export const initCommand: Command = {
       };
     }
     const synced = plan.writes.map((w) => w.path);
+    // Git Commit Sanitizer (ADR-045): hooks prepare-commit-msg y commit-msg, compuestos con los existentes.
+    let gitHooks: { dir: string; changes: { hook: string; action: string }[] } | undefined;
+    if (!ctx.flags['skip-git-hooks'] && existsSync(join(root, '.git'))) {
+      try {
+        gitHooks = await installHooks(root, { dryRun });
+        for (const change of gitHooks.changes.filter((c) => c.action === 'skipped'))
+          warnings.push({
+            code: 'FKR-INP-001',
+            message: `Git Commit Sanitizer: ${change.hook} sin instalar`,
+            hint: 'foker git-sanitizer status',
+          });
+      } catch (error) {
+        warnings.push({
+          code: 'FKR-INP-001',
+          message: `Git Commit Sanitizer sin instalar: ${error instanceof Error ? error.message : String(error)}`,
+          hint: 'foker git-sanitizer install',
+        });
+      }
+    }
+    // Foker Attribution (ADR-046): automática en proyectos creados desde plantilla; en uno existente pregunta.
+    const attribution = ctx.flags['skip-attribution']
+      ? undefined
+      : await lifecycleAttribution(ctx, root, { dryRun, existing: !template });
+    warnings.push(...(attribution?.warnings ?? []));
     const human = `${dryRun ? 'Se crearían o modificarían' : 'Foker inicializado. Archivos'}:\n${[...files, ...synced]
       .map((f) => `  ${f}`)
-      .join('\n')}\n${dryRun ? '' : '\nSiguiente: revisa foker.config.yaml y ejecuta foker trust y foker map.\n'}`;
+      .join(
+        '\n',
+      )}\n${gitHooks ? `Git Commit Sanitizer: ${gitHooks.changes.map((c) => `${c.hook} ${c.action}`).join(', ')}\n` : ''}${attribution?.human ?? ''}${dryRun ? '' : '\nSiguiente: revisa foker.config.yaml y ejecuta foker trust y foker map.\n'}`;
     return {
-      data: { root, targets: [...new Set(targets)].sort(), files, synced, applied, ...(skills ? { skills } : {}) },
+      data: {
+        root,
+        targets: [...new Set(targets)].sort(),
+        files,
+        synced,
+        applied,
+        ...(skills ? { skills } : {}),
+        ...(gitHooks ? { git_hooks: gitHooks } : {}),
+        ...(attribution ? { attribution: attribution.data } : {}),
+      },
       warnings,
       human:
         human +

@@ -4,7 +4,7 @@
 FTIE-3 corrige R3, R3c, R4 y R7 en modo `enforced`, pero R1 y R5 quedan para FTIE-4.
 Benchmark: [../benchmarks/ftie-3.md](../benchmarks/ftie-3.md). Reproducción:
 [evidence/ftie-3-repro.md](evidence/ftie-3-repro.md). Decisión marco:
-[ADR-044](../adr/ADR-044-ftie-integridad-transaccional.md).
+[ADR-048](../adr/ADR-048-ftie-integridad-transaccional.md).
 
 ## 1. Alcance
 
@@ -273,8 +273,8 @@ resumen legible.
 
 No se ha modificado `foker.config.yaml` ni se ha registrado ninguna confianza.
 
-**Requisito pendiente (ADR-044, decisión 5):** el valor por defecto sigue siendo `in_place`, mientras
-ADR-044 pide `snapshot` para las operaciones protegidas.
+**Requisito pendiente (ADR-048, decisión 5):** el valor por defecto sigue siendo `in_place`, mientras
+ADR-048 pide `snapshot` para las operaciones protegidas.
 
 - FTIE-3 ya lo hace cumplir en el dominio: en `standard` y `high`, aprobar sin evidencia `snapshot`
   falla con `isolation_required`. No hay degradación silenciosa, y si el aislamiento no está disponible

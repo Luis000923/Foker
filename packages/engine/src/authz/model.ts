@@ -1,6 +1,6 @@
 /**
  * FTIE-3 · Modelo de autorización: operaciones protegidas, tipos de identidad, perfiles de seguridad y
- * niveles de garantía (ADR-044, docs/fsde/ftie-3.md).
+ * niveles de garantía (ADR-048, docs/fsde/ftie-3.md).
  *
  * Nada de este archivo prueba identidad por sí mismo: describe qué exige cada operación. La prueba es una
  * firma SSHSIG verificada contra el registro (sshsig.ts, registry.ts).

@@ -1,9 +1,9 @@
-import { agentsBlock, claudeBlock, MCP_ARGS, roleBody, skillFiles, yamlString } from '../content.js';
+import { agentsBlock, claudeBlock, devCommandFile, MCP_ARGS, roleBody, skillFiles, yamlString } from '../content.js';
 import type { Desired, HostAdapter, Role, SyncInput } from '../types.js';
 
 const HOOK = 'npx --no-install foker policy check --hook claude-code';
 
-function agent(role: Role): string {
+function agent(role: Role, model: string | undefined): string {
   const native =
     role.native === 'edit' ? ['Read', 'Glob', 'Grep', 'Edit', 'MultiEdit', 'Write', 'Bash'] : ['Read', 'Glob', 'Grep'];
   const tools = [...native, ...role.fokerTools.map((t) => `mcp__foker__${t}`)].join(', ');
@@ -12,6 +12,7 @@ function agent(role: Role): string {
     `name: ${role.name}`,
     `description: ${yamlString(role.description)}`,
     `tools: ${tools}`,
+    ...(model ? [`model: ${yamlString(model)}`] : []),
     '---',
     '',
     roleBody(role),
@@ -65,8 +66,13 @@ export const claudeCode: HostAdapter = {
     for (const skill of input.skills) {
       for (const file of skillFiles('.claude/skills', skill)) desired.push({ kind: 'file', ...file });
     }
+    desired.push({ kind: 'file', path: '.claude/commands/foker.md', content: devCommandFile() });
     for (const role of input.roles) {
-      desired.push({ kind: 'file', path: `.claude/agents/${role.name}.md`, content: agent(role) });
+      desired.push({
+        kind: 'file',
+        path: `.claude/agents/${role.name}.md`,
+        content: agent(role, input.models?.['claude-code']?.[role.name]),
+      });
     }
     return desired;
   },

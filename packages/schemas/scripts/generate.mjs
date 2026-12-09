@@ -31,6 +31,11 @@ const files = {
   'candidate-manifest': 'candidate-manifest.schema.json',
   'evidence-v2': 'evidence-v2.schema.json',
   authz: 'authz.schema.json',
+  'autofoker-project': 'autofoker-project.schema.json',
+  'autofoker-models': 'autofoker-models.schema.json',
+  'autofoker-state': 'autofoker-state.schema.json',
+  'dev-command': 'dev-command.schema.json',
+  'foker-project': 'foker-project.schema.json',
 };
 
 /** Nombres TypeScript de cada documento y de los $defs que chocarían con globales (File, Symbol, Event…). */
@@ -103,6 +108,28 @@ const TYPE_NAMES = {
     operation: 'AuthzOperation',
     identityId: 'AuthzIdentityId',
     identityType: 'AuthzIdentityType',
+  },
+  'autofoker-project': { '': 'AutofokerProject' },
+  'autofoker-models': { '': 'AutofokerModels', model: 'AutofokerModel', tier: 'ModelTier' },
+  'autofoker-state': {
+    '': 'AutofokerState',
+    item: 'AutofokerItem',
+    finding: 'AutofokerFinding',
+    phase: 'AutofokerPhase',
+    status: 'AutofokerItemStatus',
+    tier: 'AutofokerTier',
+  },
+  'dev-command': { '': 'DevCommand', mode: 'DevMode', permission: 'DevPermission' },
+  'foker-project': {
+    '': 'FokerProject',
+    url: 'AttributionUrl',
+    relativeFile: 'AttributionRelativeFile',
+    toggle: 'AttributionToggle',
+    badge: 'AttributionBadge',
+    readme: 'AttributionReadme',
+    fokerFile: 'AttributionFokerFile',
+    attribution: 'AttributionConfig',
+    managed: 'AttributionManaged',
   },
 };
 
@@ -179,6 +206,12 @@ const root = {
     authzRegistry: ref('authz', '#/$defs/registry'),
     authzConsumed: ref('authz', '#/$defs/consumed'),
     trustEntryV2: ref('authz', '#/$defs/trustEntry'),
+    autofokerProject: ref('autofoker-project'),
+    autofokerModels: ref('autofoker-models'),
+    autofokerState: ref('autofoker-state'),
+    devCommand: ref('dev-command'),
+    fokerProject: ref('foker-project'),
+    attributionConfig: ref('foker-project', '#/$defs/attribution'),
     ...Object.fromEntries(
       mcp.tools.flatMap((/** @type {{name: string}} */ tool, /** @type {number} */ i) => [
         [`${tool.name}_input`, ref('mcp-tools', `#/tools/${i}/inputSchema`)],

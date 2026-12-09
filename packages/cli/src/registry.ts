@@ -1,9 +1,13 @@
 import { agentCommands } from './commands/agent.js';
+import { attributionCommand } from './commands/attribution.js';
 import { authCommands } from './commands/auth.js';
+import { autofokerCommand } from './commands/autofoker.js';
 import { contextCommand } from './commands/context.js';
 import { checkDepsCommand } from './commands/deps.js';
+import { devCommand } from './commands/dev.js';
 import { doctorCommand } from './commands/doctor.js';
 import { execCommand, logCommand } from './commands/exec.js';
+import { gitSanitizerCommand } from './commands/git-sanitizer.js';
 import { initCommand } from './commands/init.js';
 import { mapCommand } from './commands/map.js';
 import { mcpCommand } from './commands/mcp.js';
@@ -20,6 +24,10 @@ import { flag } from './types.js';
 export const commands = [
   initCommand,
   specCommand,
+  autofokerCommand,
+  devCommand,
+  gitSanitizerCommand,
+  attributionCommand,
   mapCommand,
   contextCommand,
   mcpCommand,

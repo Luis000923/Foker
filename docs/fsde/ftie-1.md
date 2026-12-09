@@ -1,6 +1,6 @@
 # FTIE-1 · Candidate Snapshot y Manifest Engine
 
-Primera etapa de [FTIE](ftie.md) ([ADR-044](../adr/ADR-044-ftie-integridad-transaccional.md)).
+Primera etapa de [FTIE](ftie.md) ([ADR-048](../adr/ADR-048-ftie-integridad-transaccional.md)).
 Implementa la identidad verificable del contenido candidato:
 
 - El código vive en `packages/engine/src/integrity/`.

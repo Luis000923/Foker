@@ -1,10 +1,10 @@
-# ADR-044 · FTIE: integridad transaccional y autorización humana verificable
+# ADR-048 · FTIE: integridad transaccional y autorización humana verificable
 
 - **Estado**: Aceptada (2026-12-09). La persona autorizó la arquitectura y el modelo de amenazas, con
   las decisiones 1 a 9 de «Decisiones autorizadas». Se implementa por etapas: FTIE-1 hecha
   ([ftie-1.md](../fsde/ftie-1.md)); FTIE-2 hecha ([ftie-2.md](../fsde/ftie-2.md)); FTIE-3 a FTIE-7
   pendientes.
-- **Relacionada**: ADR-043 (FSDE). Defectos FSDE-P0-02 y P2-07. Diseño completo en
+- **Relacionada**: ADR-047 (FSDE). Defectos FSDE-P0-02 y P2-07. Diseño completo en
   [docs/fsde/ftie.md](../fsde/ftie.md).
 
 ## Contexto

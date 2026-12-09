@@ -122,7 +122,7 @@ export const taskCommands: Command[] = [
     let code = 0;
     const scope = ctx.flags['scope'] as [string, ...string[]];
     if (['approve', 'reject', 'unblock'].includes(action)) {
-      // FTIE-3: --ci y CI=true ya no sustituyen una autorización humana (ADR-044, decisión 6).
+      // FTIE-3: --ci y CI=true ya no sustituyen una autorización humana (ADR-048, decisión 6).
       const actor = `cli:${userInfo().username}`;
       const reason = ctx.flags['reason'] ? String(ctx.flags['reason']) : undefined;
       const human = await humanOptions(ctx, `¿Confirmar ${action} ${id}? [s/N] `);

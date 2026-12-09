@@ -93,10 +93,10 @@ Los defaults de objetos resumen la configuración efectiva sin archivo. `<nombre
 
 | Clave | Tipo | Default | Descripción |
 |---|---|---|---|
-| policy | object | {"secret_globs":[".env",".env.*","**/*.pem","**/*.key","**/id_rsa*","**/*.p12","**/.npmrc","**/secrets/**"],"protected_paths":[".git/**",".foker/**","foker.config.yaml","foker/rules.md","foker/skills/**","foker/roles/**","foker/sync-manifest.json",".claude/**",".opencode/**",".agents/**","opencode.json",".mcp.json"],"approval_required":{"paths":[".github/workflows/**","**/next.config.*","**/middleware.ts","AGENTS.md","CLAUDE.md"],"dependency_changes":true,"file_deletions_outside_scope":true},"env_allowlist":["PATH","HOME","USERPROFILE","SystemRoot","TEMP","TMP","LANG","LC_ALL","CI","NODE_OPTIONS","NODE_ENV"],"tasks":{"max_attempts_default":3,"max_active":5}} | FOKER-SPEC §11.3. El proyecto solo puede añadir restricciones (REQ-POL-001); relajar exige overrides. Opcional. |
+| policy | object | {"secret_globs":[".env",".env.*","**/*.pem","**/*.key","**/id_rsa*","**/*.p12","**/.npmrc","**/secrets/**"],"protected_paths":[".git/**",".foker/**","foker.config.yaml","foker/rules.md","foker/skills/**","foker/roles/**","foker/config/**","foker/commands/**","foker/sync-manifest.json",".claude/**",".opencode/**",".agents/**","opencode.json",".mcp.json"],"approval_required":{"paths":[".github/workflows/**","**/next.config.*","**/middleware.ts","AGENTS.md","CLAUDE.md"],"dependency_changes":true,"file_deletions_outside_scope":true},"env_allowlist":["PATH","HOME","USERPROFILE","SystemRoot","TEMP","TMP","LANG","LC_ALL","CI","NODE_OPTIONS","NODE_ENV"],"tasks":{"max_attempts_default":3,"max_active":5}} | FOKER-SPEC §11.3. El proyecto solo puede añadir restricciones (REQ-POL-001); relajar exige overrides. Opcional. |
 | policy.secret_globs | array | [".env",".env.*","**/*.pem","**/*.key","**/id_rsa*","**/*.p12","**/.npmrc","**/secrets/**"] | Rutas de secretos excluidas antes de leer archivos para el mapa. Opcional. |
 | policy.secret_globs[] | string | Sin default | Glob relativo al root con separador /. Opcional. Patrón: ^(?!/)[^\\\u0000]+$. Longitud mínima: 1. Longitud máxima: 512. |
-| policy.protected_paths | array | [".git/**",".foker/**","foker.config.yaml","foker/rules.md","foker/skills/**","foker/roles/**","foker/sync-manifest.json",".claude/**",".opencode/**",".agents/**","opencode.json",".mcp.json"] | Cambios en estas rutas bloquean la tarea. Opcional. |
+| policy.protected_paths | array | [".git/**",".foker/**","foker.config.yaml","foker/rules.md","foker/skills/**","foker/roles/**","foker/config/**","foker/commands/**","foker/sync-manifest.json",".claude/**",".opencode/**",".agents/**","opencode.json",".mcp.json"] | Cambios en estas rutas bloquean la tarea. Opcional. |
 | policy.protected_paths[] | string | Sin default | Glob relativo al root con separador /. Opcional. Patrón: ^(?!/)[^\\\u0000]+$. Longitud mínima: 1. Longitud máxima: 512. |
 | policy.approval_required | object | {"paths":[".github/workflows/**","**/next.config.*","**/middleware.ts","AGENTS.md","CLAUDE.md"],"dependency_changes":true,"file_deletions_outside_scope":true} | Opcional. |
 | policy.approval_required.paths | array | [".github/workflows/**","**/next.config.*","**/middleware.ts","AGENTS.md","CLAUDE.md"] | Cambios que requieren aprobación humana. Opcional. |
@@ -159,6 +159,21 @@ Los defaults de objetos resumen la configuración efectiva sin archivo. `<nombre
 | integrations | object | {"targets":[]} | Opcional. |
 | integrations.targets | array | [] | Anfitriones para generar integraciones mediante sync. Opcional. |
 | integrations.targets[] | "claude-code" / "opencode" / "antigravity" / "codex" | Sin default | Opcional. Valores: ["claude-code","opencode","antigravity","codex"]. |
+
+## commit_sanitizer
+
+| Clave | Tipo | Default | Descripción |
+|---|---|---|---|
+| commit_sanitizer | object | Sin default | Git Commit Sanitizer (ADR-045): limpia menciones internas de agentes (@claude, @codex…) de los mensajes de commit mediante los hooks prepare-commit-msg y commit-msg. Opcional. |
+| commit_sanitizer.enabled | boolean | true | false: los hooks instalados no tocan el mensaje y Git se comporta como siempre. Opcional. |
+| commit_sanitizer.agents | array | Sin default | Identidades internas cuya mención @nombre se elimina. Sustituye a la lista por defecto (claude, codex, devin, opencode, antigravity, foker). Opcional. |
+| commit_sanitizer.agents[] | string | Sin default | Opcional. Patrón: ^[A-Za-z0-9][A-Za-z0-9_-]{0,38}$. |
+| commit_sanitizer.cleanup | object | Sin default | Opcional. |
+| commit_sanitizer.cleanup.remove_agent_mentions | boolean | true | Elimina las menciones configuradas. Opcional. |
+| commit_sanitizer.cleanup.remove_empty_lines | boolean | true | Elimina las líneas que quedan vacías por la limpieza y compacta líneas en blanco consecutivas. Opcional. |
+| commit_sanitizer.cleanup.normalize_whitespace | boolean | true | Compacta espacios en las líneas modificadas; nunca toca líneas sin menciones. Opcional. |
+| commit_sanitizer.cleanup.preserve_commit_body | const true | true | Garantía: el cuerpo se conserva salvo las menciones. No se puede desactivar. Opcional. |
+| commit_sanitizer.cleanup.preserve_conventional_commits | const true | true | Garantía: el prefijo tipo(ámbito)!: del título nunca se modifica. No se puede desactivar. Opcional. |
 
 ## authorization
 
@@ -251,6 +266,8 @@ policy:
     - foker/rules.md
     - foker/skills/**
     - foker/roles/**
+    - foker/config/**
+    - foker/commands/**
     - foker/sync-manifest.json
     - .claude/**
     - .opencode/**

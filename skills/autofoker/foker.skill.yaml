@@ -1,0 +1,16 @@
+schema_version: 1
+name: autofoker
+version: 1.0.0
+purpose: 'Orquesta Autofoker de la idea al MVP con agentes especializados. Úsala con /autofoker y sus modos --full, --plan, --design, --resume, --audit, --fix, --status y --cost.'
+triggers:
+  keywords: [autofoker, mvp, orquestar]
+constraints:
+  - Respetar el alcance y las rutas protegidas
+  - No ejecutar scripts de skills ni ampliar permisos
+tools: [foker_status, foker_task_get, foker_search]
+workflow_ref: SKILL.md#procedimiento
+validation:
+  checks: []
+outputs: []
+permissions:
+  network: false

@@ -1,4 +1,4 @@
-# ADR-043 · Foker Self-Development Engine (FSDE): Foker se desarrolla con Foker
+# ADR-047 · Foker Self-Development Engine (FSDE): Foker se desarrolla con Foker
 
 - **Estado**: Propuesta (Fase 0, 2026-12-08)
 - **Relacionada**: ADR-007 (Context Pack), ADR-018/025 (benchmark), ADR-030/031 (respuestas compactas), ADR-040 (compresor).

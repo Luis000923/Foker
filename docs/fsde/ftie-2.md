@@ -1,7 +1,7 @@
 # FTIE-2 · Validation Transaction y Sealed Evidence Engine
 
 Tarea `tsk_01M9DBR32HF36F7GWPMV3HFRHR`, base `d585300` (FTIE-1 en `adbec20`, P3-04 en `d585300`).
-Diseño de partida: [ftie.md](ftie.md) §5.3–5.4 y [ADR-044](../adr/ADR-044-ftie-integridad-transaccional.md).
+Diseño de partida: [ftie.md](ftie.md) §5.3–5.4 y [ADR-048](../adr/ADR-048-ftie-integridad-transaccional.md).
 Esta página documenta lo implementado, dónde se aparta del diseño, qué garantiza cada modo y qué sigue
 abierto. **FSDE-P0-02 sigue abierto**: FTIE-2 no toca `approve`, `unblock`, `trust` ni el commit.
 
@@ -287,7 +287,7 @@ R8:
   - `evidence_invalidated`: la captura posterior o el snapshot cambiaron;
   - `validation_interrupted`: recuperación.
 - `finishValidation` exige coherencia entre el resultado v1 y el sellado: `RUNNING` ⇔ `INVALIDATED`.
-- **`VALIDATED` se aplaza.** ADR-044 lo define dentro del protocolo de tareas 2, junto con `APPROVED`,
+- **`VALIDATED` se aplaza.** ADR-048 lo define dentro del protocolo de tareas 2, junto con `APPROVED`,
   y `COMPLETED` pasa a significar «commit verificado».
   - Sin el gate de aprobación ni el de commit (FTIE-4) no tendría consumidor.
   - Introducirlo ahora obligaría a migrar a los consumidores del enum dos veces.
@@ -357,7 +357,7 @@ Salida de `node scripts/ftie-repro.ts` tras FTIE-2:
 ## 12. Limitaciones
 
 - `in_place` sigue siendo el modo por defecto sin `validation.isolation`.
-  - ADR-044 (decisión 5) pide snapshot por defecto en operaciones protegidas.
+  - ADR-048 (decisión 5) pide snapshot por defecto en operaciones protegidas.
   - Las operaciones protegidas (aprobación y commit) llegan en FTIE-4. Activarlo en este repositorio
     exige editar `foker.config.yaml`, que es protegido: lo hace la persona y requiere `foker trust`
     (§13).

@@ -45,6 +45,8 @@ Inicializa Foker en un repositorio (o crea uno desde plantilla) y ejecuta sync
 | --force | boolean | false | Sobrescribe archivos de la plantilla o config/reglas; conserva archivos ajenos |
 | --answers | string | "" | Respuestas del asistente de requisitos (JSON o YAML); evita preguntas |
 | --skip-spec | boolean | false | No ejecuta el asistente de requisitos (REQUIREMENTS.md) |
+| --skip-git-hooks | boolean | false | No instala los hooks del Git Commit Sanitizer |
+| --skip-attribution | boolean | false | No aplica Foker Attribution (badge, FOKER.md, metadatos) |
 
 ## foker spec
 
@@ -54,6 +56,89 @@ Asistente de requisitos: genera REQUIREMENTS.md y Design Tokens desde una entrev
 |---|---|---|---|
 | --answers | string | "" | Respuestas del asistente de requisitos (JSON o YAML); evita preguntas |
 | --force | boolean | false | Sobrescribe REQUIREMENTS.md y tokens existentes (con copia en .foker/backups/) |
+
+## foker autofoker
+
+Autofoker: de la idea al MVP con agentes especializados. Sin acción: descubre y planifica o reanuda. Acciones: next, claim <id>, brief <id>, route, reconcile, approve-design, model-error <modelo>, usage, bench
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --full | boolean | false | Modo autónomo: descubrimiento reducido; solo para ante acciones críticas |
+| --plan | boolean | false | Genera requisitos, arquitectura, plan y backlog sin desarrollar |
+| --design | boolean | false | Crea o regenera el prototipo navegable y muestra el gate de diseño |
+| --resume | boolean | false | Reconcilia con el ledger y muestra el siguiente trabajo |
+| --audit | boolean | false | Auditoría determinista (secretos, seguridad, dependencias) → tareas de corrección |
+| --fix | boolean | false | Reconcilia y prioriza las tareas de corrección pendientes |
+| --status | boolean | false | Estado de la ejecución |
+| --cost | boolean | false | Consumo y costes registrados por agente, tarea y modelo |
+| --answers | string | "" | Respuestas de descubrimiento (autofoker-project/v1, JSON o YAML) |
+| --force | boolean | false | Sobrescribe documentos existentes (copia en .foker/backups/) |
+| --skip-attribution | boolean | false | No aplica Foker Attribution al crear el proyecto |
+| --host | string | "" | Anfitrión: claude-code|codex|opencode|antigravity|devin |
+| --limit | string | "" | Máximo de tareas listas en next (default 4) |
+| --gate | boolean | false | approve-design: aprueba solo con el gate determinista (modo --full) |
+| --checks | boolean | false | --audit: ejecuta también el perfil default (requiere trust) |
+| --reason | string | "" | model-error: motivo |
+| --agent | string | "" | usage: rol que consumió |
+| --item | string | "" | usage: elemento del backlog |
+| --task | string | "" | usage: task_id de Foker |
+| --model | string | "" | usage: modelo del catálogo |
+| --input-tokens | string | "" | usage: tokens de entrada informados por el anfitrión |
+| --output-tokens | string | "" | usage: tokens de salida informados por el anfitrión |
+| --amount | string | "" | usage: coste informado por el proveedor |
+| --currency | string | "" | usage: moneda ISO del coste |
+
+## foker dev
+
+Developer Commands: asistencia especializada bajo demanda (analyze, explain, debug, security, review…). Ayuda: foker dev help | commands | agents | skills | models | status | finish <run_id>
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --mode | string | "" | analyze (solo lectura) | assist (propone) | execute (edita en una tarea Foker) |
+| --target | string | "" | Rutas, globs o símbolos objetivo separados por comas |
+| --host | string | "" | Anfitrión: claude-code|codex|opencode|antigravity|devin |
+| --staged | boolean | false | review/diff/commit: solo cambios en staging |
+| --base | string | "" | Referencia git de comparación (rama, tag o commit) |
+| --to | string | "" | trace: destino (archivo o módulo) |
+| --log | string | "" | logs/debug/root-cause: archivo de log dentro del proyecto |
+| --url | string | "" | pentest: origen autorizado en foker/config/authorized-targets.yaml |
+| --retry | string | "" | Reintenta una ejecución (run_id) escalando un nivel de modelo |
+| --fresh | boolean | false | Ignora la caché de contexto |
+| --budget | string | "" | Presupuesto de tokens del pack de contexto (1000–200000) |
+| --category | string | "" | commands: filtra por categoría |
+| --result | string | "" | finish: success|failed|partial |
+| --note | string | "" | finish: nota breve del resultado |
+| --input-tokens | string | "" | finish: tokens de entrada informados por el anfitrión |
+| --output-tokens | string | "" | finish: tokens de salida informados por el anfitrión |
+| --amount | string | "" | finish: coste real informado por el proveedor |
+| --currency | string | "" | finish: moneda ISO del coste |
+
+## foker git-sanitizer
+
+Git Commit Sanitizer: elimina menciones internas de agentes (@claude, @codex…) de los mensajes de commit mediante hooks
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --add-agent | string | "" | config: añade identidades separadas por comas (sin @) |
+| --remove-agent | string | "" | config: quita identidades separadas por comas |
+| --enable | boolean | false | config: activa la limpieza |
+| --disable | boolean | false | config: desactiva la limpieza (los hooks no tocan el mensaje) |
+| --rule | string | "" | config: reglas separadas por comas (remove_agent_mentions|remove_empty_lines|normalize_whitespace=true|false) |
+| --path | string | "" | test: lee el mensaje de un archivo |
+| --limit | string | "" | test: revisa los últimos N commits sin modificarlos |
+
+## foker attribution
+
+Foker Attribution: badge «Built with Foker» en el README, FOKER.md y metadatos del proyecto. Acciones: install, remove, status (por defecto), update, config, preview [install|update|remove], verify
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --force | boolean | false | Sobrescribe o quita contenido con cambios manuales o que no generó Foker |
+| --create-readme | boolean | false | install: crea README.md si no existe |
+| --global | boolean | false | config: edita la configuración global del usuario |
+| --set | string[] | [] | config: clave=valor (repetible). Claves: enabled, repository, badge.{enabled,label,color,style}, readme.{enabled,position,create}, markdownFile.{enabled,path,template}, metadata.enabled |
+| --enable | boolean | false | config: activa la atribución; install: la reactiva si estaba desactivada |
+| --disable | boolean | false | config: desactiva la atribución |
 
 ## foker map
 

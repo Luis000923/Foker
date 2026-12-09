@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { normalizePath } from '@foker/core';
 
-/** Documentos de requisitos, en orden de preferencia. */
-export const REQUIREMENTS_FILES = ['REQUIREMENTS.md', 'foker.md'] as const;
+/** Documentos de requisitos, en orden de preferencia (PROJECT.md de Autofoker es el más completo, ADR-043). */
+export const REQUIREMENTS_FILES = ['foker/project/PROJECT.md', 'REQUIREMENTS.md', 'foker.md'] as const;
 /** Tope de la sección de requisitos en el pack (estimador de Foker: bytes·5/16). */
 export const REQUIREMENTS_MAX_TOKENS = 1500;
 

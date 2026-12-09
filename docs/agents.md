@@ -8,10 +8,17 @@ el LLM y sus subagentes; Foker guarda estado y evidencia por `task_id`.
 | Implementer | MVP: `roles/implementer.md`; begin → context → editar → check → submit. No aprueba. |
 | Reviewer | MVP consultivo: `roles/reviewer.md`; lectura del diff, reglas y skill; comentarios Markdown. Su juicio no es gate ni cambia estados. |
 | Validation | MVP determinista: `packages/engine/src/tasks/gates.ts`; ejecuta checks confiados y registra evidencia. No es LLM. |
-| Planner | PENDIENTE V0.2 (§12.2; sin issue FKR asignado en el backlog): propone tareas PENDING y alcance para revisión. |
-| Architect | PENDIENTE V0.2 (§12.2; sin issue FKR asignado): propone ADRs/estructura desde foker.md, con aprobación humana. |
+| Planner | Cubierto por Autofoker (ADR-043): `foker-product-manager` y el planificador determinista de `@foker/autofoker` generan PLAN.md y BACKLOG.md. |
+| Architect | Cubierto por Autofoker (ADR-043): `roles/foker-architect.md` refina `foker/project/ARCHITECTURE.md` (tarea A01). |
 
-Sync exporta los dos roles MVP: subagentes en Claude Code/OpenCode/Codex y reglas en Antigravity.
+Autofoker añade diez roles con nivel mínimo de modelo (`tier`) y skills bajo demanda: `foker-orchestrator`,
+`foker-product-manager`, `foker-ux-designer`, `foker-architect`, `foker-frontend`, `foker-backend`,
+`foker-database`, `foker-qa`, `foker-security` y `foker-lifecycle`. Cada uno trabaja sobre una tarea
+Foker con alcance propio y solo cuenta como hecho con COMPLETED y evidencia. Developer Commands
+(ADR-044) añade `foker-analyst` (solo lectura), `foker-debugger` y `foker-docs-writer`. Ver
+[Developer Commands](dev-commands/README.md), [Autofoker](autofoker/README.md) y [su arquitectura](autofoker/ARCHITECTURE.md).
+
+Sync exporta los roles MVP y los de Autofoker: subagentes en Claude Code/OpenCode/Codex y reglas en Antigravity.
 Su comportamiento real depende del anfitrión: **PENDIENTE FKR-070**, ver [integraciones](integrations/README.md).
 Codex registra `config_file` por rol en `.codex/config.toml` y genera instrucciones TOML
 en `.codex/agents/`. El anfitrión decide cuándo delegar; la ejecución real de estos roles

@@ -57,10 +57,12 @@
     "build": "node ../../scripts/copy-data.mjs templates packages/cli/templates && tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@foker/autofoker": "workspace:*",
+    "@foker/core": "workspace:*",
+    "@foker/devcmd": "workspace:*",
     "@foker/engine": "workspace:*",
     "@foker/integrations": "workspace:*",
     "@foker/mcp": "workspace:*",
-    "@foker/core": "workspace:*",
     "@foker/schemas": "workspace:*",
     "yaml": "2.9.1"
   },

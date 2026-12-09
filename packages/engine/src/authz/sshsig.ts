@@ -1,5 +1,5 @@
 /**
- * FTIE-3 · Proveedor SSHSIG sobre `ssh-keygen -Y` (ADR-044, decisión 2).
+ * FTIE-3 · Proveedor SSHSIG sobre `ssh-keygen -Y` (ADR-048, decisión 2).
  *
  * - Sin criptografía propia: la verificación la hace `ssh-keygen -Y verify`. Este módulo solo analiza el
  *   formato (PROTOCOL.sshsig) para identificar la clave y el algoritmo antes de llamarlo, y para leer las
@@ -7,7 +7,7 @@
  * - Foker nunca pide ni lee claves privadas. `sign` delega en `ssh-keygen -Y sign`, que pide la
  *   passphrase o el toque a la persona; sin `useAgent` se retira `SSH_AUTH_SOCK` para que una clave
  *   cargada en `ssh-agent` no firme en silencio.
- * - Una clave accesible al agente no es frontera de autorización humana (ADR-044, decisión 2).
+ * - Una clave accesible al agente no es frontera de autorización humana (ADR-048, decisión 2).
  */
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';

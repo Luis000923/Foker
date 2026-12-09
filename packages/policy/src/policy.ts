@@ -9,6 +9,8 @@ export const DEFAULT_POLICY = {
     'foker/rules.md',
     'foker/skills/**',
     'foker/roles/**',
+    'foker/config/**',
+    'foker/commands/**',
     'foker/sync-manifest.json',
     '.claude/**',
     '.opencode/**',

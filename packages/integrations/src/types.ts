@@ -15,6 +15,10 @@ export interface SkillInput {
   files: SkillFile[];
 }
 
+/** Niveles de modelo del Model Router de Autofoker (ADR-043), de menor a mayor coste. */
+export const MODEL_TIERS = ['economy', 'standard', 'advanced', 'frontier'] as const;
+export type ModelTier = (typeof MODEL_TIERS)[number];
+
 /** Rol canónico de `roles/` (FOKER-SPEC §12.1). */
 export interface Role {
   name: string;
@@ -25,6 +29,10 @@ export interface Role {
   native: 'edit' | 'read';
   /** Instrucciones (cuerpo Markdown). */
   body: string;
+  /** Nivel mínimo de modelo (Autofoker); ausente en roles que heredan el modelo de la sesión. */
+  tier?: ModelTier;
+  /** Skills que el rol puede cargar bajo demanda. */
+  skills?: string[];
 }
 
 /** Datos que `sync` necesita; los reúne la CLI desde @foker/engine. */
@@ -35,6 +43,11 @@ export interface SyncInput {
   /** Política efectiva: rutas protegidas y globs de secretos. */
   protectedPaths: string[];
   secretGlobs: string[];
+  /**
+   * Modelo por rol y anfitrión, ya resuelto por el Model Router desde `foker/config/models.yaml`.
+   * Sin entrada, el adaptador no escribe `model` y el subagente hereda el de la sesión.
+   */
+  models?: Partial<Record<HostId, Record<string, string>>>;
 }
 
 /** Lo que un adaptador quiere que exista en el proyecto. */

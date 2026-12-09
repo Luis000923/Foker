@@ -7,13 +7,22 @@
   "additionalProperties": false,
   "required": ["version"],
   "properties": {
-    "version": { "const": 1 },
+    "version": {
+      "const": 1
+    },
     "project": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "name": { "type": "string", "minLength": 1, "maxLength": 214 },
-        "description": { "type": "string", "maxLength": 1024 }
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 214
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1024
+        }
       }
     },
     "template": {
@@ -22,29 +31,60 @@
       "additionalProperties": false,
       "required": ["name", "version"],
       "properties": {
-        "name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
-        "version": { "$ref": "../common/v1.json#/$defs/semver" },
-        "options": { "type": "object" }
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "version": {
+          "$ref": "../common/v1.json#/$defs/semver"
+        },
+        "options": {
+          "type": "object"
+        }
       }
     },
     "map": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "include": { "$ref": "#/$defs/globs" },
-        "exclude": { "$ref": "#/$defs/globs" },
-        "tsconfig": { "$ref": "#/$defs/globs" },
-        "max_file_bytes": { "type": "integer", "minimum": 1024, "maximum": 67108864, "default": 1048576 },
-        "max_files": { "type": "integer", "minimum": 1, "maximum": 500000, "default": 50000 },
+        "include": {
+          "$ref": "#/$defs/globs"
+        },
+        "exclude": {
+          "$ref": "#/$defs/globs"
+        },
+        "tsconfig": {
+          "$ref": "#/$defs/globs"
+        },
+        "max_file_bytes": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 67108864,
+          "default": 1048576
+        },
+        "max_files": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500000,
+          "default": 50000
+        },
         "kinds": {
           "description": "Globs que asignan files[].kind; el resto es source.",
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "test": { "$ref": "#/$defs/globs" },
-            "declaration": { "$ref": "#/$defs/globs" },
-            "config": { "$ref": "#/$defs/globs" },
-            "generated": { "$ref": "#/$defs/globs" }
+            "test": {
+              "$ref": "#/$defs/globs"
+            },
+            "declaration": {
+              "$ref": "#/$defs/globs"
+            },
+            "config": {
+              "$ref": "#/$defs/globs"
+            },
+            "generated": {
+              "$ref": "#/$defs/globs"
+            }
           }
         }
       }
@@ -53,7 +93,12 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "default_budget_tokens": { "type": "integer", "minimum": 1000, "maximum": 200000, "default": 8000 },
+        "default_budget_tokens": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 200000,
+          "default": 8000
+        },
         "core_files": {
           "description": "N archivos de mayor PageRank global en la sección core.",
           "type": "integer",
@@ -83,24 +128,39 @@
         },
         "profiles": {
           "type": "object",
-          "propertyNames": { "$ref": "#/$defs/name" },
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
           "additionalProperties": {
             "type": "object",
             "additionalProperties": false,
             "required": ["checks"],
             "properties": {
-              "checks": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/name" } }
+              "checks": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/name"
+                }
+              }
             }
           }
         },
         "checks": {
           "type": "object",
-          "propertyNames": { "$ref": "#/$defs/name" },
-          "additionalProperties": { "$ref": "#/$defs/check" }
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/check"
+          }
         }
       }
     },
-    "policy": { "$ref": "#/$defs/policy" },
+    "policy": {
+      "$ref": "#/$defs/policy"
+    },
     "skills": {
       "type": "object",
       "additionalProperties": false,
@@ -108,7 +168,9 @@
         "disabled": {
           "description": "Skills incluidas que no se exportan ni se sugieren.",
           "type": "array",
-          "items": { "$ref": "#/$defs/name" }
+          "items": {
+            "$ref": "#/$defs/name"
+          }
         }
       }
     },
@@ -119,7 +181,62 @@
         "targets": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["claude-code", "opencode", "antigravity", "codex"] }
+          "items": {
+            "enum": ["claude-code", "opencode", "antigravity", "codex"]
+          }
+        }
+      }
+    },
+    "commit_sanitizer": {
+      "description": "Git Commit Sanitizer (ADR-045): limpia menciones internas de agentes (@claude, @codex…) de los mensajes de commit mediante los hooks prepare-commit-msg y commit-msg.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "false: los hooks instalados no tocan el mensaje y Git se comporta como siempre."
+        },
+        "agents": {
+          "description": "Identidades internas cuya mención @nombre se elimina. Sustituye a la lista por defecto (claude, codex, devin, opencode, antigravity, foker).",
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,38}$"
+          }
+        },
+        "cleanup": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "remove_agent_mentions": {
+              "type": "boolean",
+              "default": true,
+              "description": "Elimina las menciones configuradas."
+            },
+            "remove_empty_lines": {
+              "type": "boolean",
+              "default": true,
+              "description": "Elimina las líneas que quedan vacías por la limpieza y compacta líneas en blanco consecutivas."
+            },
+            "normalize_whitespace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Compacta espacios en las líneas modificadas; nunca toca líneas sin menciones."
+            },
+            "preserve_commit_body": {
+              "const": true,
+              "default": true,
+              "description": "Garantía: el cuerpo se conserva salvo las menciones. No se puede desactivar."
+            },
+            "preserve_conventional_commits": {
+              "const": true,
+              "default": true,
+              "description": "Garantía: el prefijo tipo(ámbito)!: del título nunca se modifica. No se puede desactivar."
+            }
+          }
         }
       }
     },
@@ -137,13 +254,27 @@
     }
   },
   "$defs": {
-    "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$" },
-    "globs": { "type": "array", "items": { "$ref": "../common/v1.json#/$defs/glob" } },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "globs": {
+      "type": "array",
+      "items": {
+        "$ref": "../common/v1.json#/$defs/glob"
+      }
+    },
     "argument": {
       "description": "Argumento de argv. ${affected_packages} es el único marcador permitido y debe ocupar el argumento entero.",
       "anyOf": [
-        { "const": "${affected_packages}" },
-        { "type": "string", "minLength": 1, "pattern": "^(?![\\s\\S]*\\$\\{)" }
+        {
+          "const": "${affected_packages}"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?![\\s\\S]*\\$\\{)"
+        }
       ]
     },
     "check": {
@@ -157,16 +288,32 @@
             "run": {
               "type": "array",
               "minItems": 1,
-              "prefixItems": [{ "type": "string", "minLength": 1, "pattern": "^(?![\\s\\S]*\\$\\{)" }],
-              "items": { "$ref": "#/$defs/argument" }
+              "prefixItems": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^(?![\\s\\S]*\\$\\{)"
+                }
+              ],
+              "items": {
+                "$ref": "#/$defs/argument"
+              }
             },
-            "timeout_s": { "type": "integer", "minimum": 1, "maximum": 3600, "default": 300 },
+            "timeout_s": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3600,
+              "default": 300
+            },
             "network": {
               "description": "El check necesita red (p. ej. pnpm audit).",
               "type": "boolean",
               "default": false
             },
-            "cwd": { "description": "Directorio relativo al root.", "$ref": "../common/v1.json#/$defs/glob" },
+            "cwd": {
+              "description": "Directorio relativo al root.",
+              "$ref": "../common/v1.json#/$defs/glob"
+            },
             "parser": {
               "description": "Parser de hallazgos de la salida.",
               "enum": ["tsc", "eslint", "vitest", "generic"],
@@ -180,8 +327,14 @@
           "additionalProperties": false,
           "required": ["builtin"],
           "properties": {
-            "builtin": { "enum": ["secret-scan", "static-security", "dependency-security"] },
-            "timeout_s": { "type": "integer", "minimum": 1, "maximum": 3600 }
+            "builtin": {
+              "enum": ["secret-scan", "static-security", "dependency-security"]
+            },
+            "timeout_s": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3600
+            }
           }
         }
       ]
@@ -191,15 +344,27 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "secret_globs": { "$ref": "#/$defs/globs" },
-        "protected_paths": { "$ref": "#/$defs/globs" },
+        "secret_globs": {
+          "$ref": "#/$defs/globs"
+        },
+        "protected_paths": {
+          "$ref": "#/$defs/globs"
+        },
         "approval_required": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "paths": { "$ref": "#/$defs/globs" },
-            "dependency_changes": { "type": "boolean", "default": true },
-            "file_deletions_outside_scope": { "type": "boolean", "default": true }
+            "paths": {
+              "$ref": "#/$defs/globs"
+            },
+            "dependency_changes": {
+              "type": "boolean",
+              "default": true
+            },
+            "file_deletions_outside_scope": {
+              "type": "boolean",
+              "default": true
+            }
           }
         },
         "dependency_security": {
@@ -209,14 +374,27 @@
         "env_allowlist": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" }
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          }
         },
         "tasks": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "max_attempts_default": { "type": "integer", "minimum": 1, "maximum": 5, "default": 3 },
-            "max_active": { "type": "integer", "minimum": 1, "maximum": 20, "default": 5 }
+            "max_attempts_default": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5,
+              "default": 3
+            },
+            "max_active": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 5
+            }
           }
         },
         "overrides": {
@@ -228,10 +406,20 @@
             "required": ["justification"],
             "minProperties": 2,
             "properties": {
-              "remove_secret_globs": { "$ref": "#/$defs/globs" },
-              "remove_protected_paths": { "$ref": "#/$defs/globs" },
-              "remove_approval_paths": { "$ref": "#/$defs/globs" },
-              "justification": { "type": "string", "minLength": 10, "maxLength": 1000 }
+              "remove_secret_globs": {
+                "$ref": "#/$defs/globs"
+              },
+              "remove_protected_paths": {
+                "$ref": "#/$defs/globs"
+              },
+              "remove_approval_paths": {
+                "$ref": "#/$defs/globs"
+              },
+              "justification": {
+                "type": "string",
+                "minLength": 10,
+                "maxLength": 1000
+              }
             }
           }
         }

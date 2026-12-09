@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { FokerError } from '@foker/core';
 
 /**
- * JSON canónico para identidades de seguridad (FTIE, ADR-044).
+ * JSON canónico para identidades de seguridad (FTIE, ADR-048).
  *
  * - Tipos admitidos: objetos, arrays, strings Unicode bien formados, enteros seguros, booleanos y null.
  *   Se rechazan floats, `undefined`, enteros fuera de rango y surrogates sueltos: así no hay

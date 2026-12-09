@@ -17,7 +17,7 @@ Las evidencias enlazan a los documentos de la auditoría; no se repiten aquí.
 | FSDE-P2-02 | Catálogo MCP de Foker grande | 28 726 B (8 977 tokens est.) por conexión | 10 herramientas con esquemas | Coste fijo si el cliente lo inyecta | `mcp`, `schemas` | Medir uso real por herramienta antes de recortar; ADR-040 ya lo comprimió desde 25 k | S | `bench:tokens` `tools_list` |
 | FSDE-P2-03 | Coste fijo del anfitrión | 1.ª petición 64–129 k tokens en escritorio vs ~20–28 k headless | Conectores y listas de herramientas del cliente | Fuera de Foker | anfitrión | Documentar perfil de sesión mínima por proyecto; no es código de Foker | S | `fsde-transcripts.py`: `first_request_context` |
 | FSDE-P2-04 | Búsqueda de OpenAI Docs costosa e irrelevante | 35 618 tokens est. sin señales, 3 sesiones ([mcp](mcp.md)) | Resultado de búsqueda sin recorte | Contexto desperdiciado | cliente | Preferir Context7 o `fetch_openai_doc` con URL | S | Sonda `fsde-mcp.ts` |
-| FSDE-P2-05 | Dos esfuerzos FSDE paralelos sin integrar | Checkout principal con `docs/fsde/` sin commit; este worktree con ADR-043 | Sesiones distintas sin checkpoint común | Trabajo duplicado | proceso | Integrar ambos en una rama; un único índice `docs/fsde/README.md` | S | `git status` limpio en `main` tras merge |
+| FSDE-P2-05 | Dos esfuerzos FSDE paralelos sin integrar | Checkout principal con `docs/fsde/` sin commit; este worktree con ADR-047 | Sesiones distintas sin checkpoint común | Trabajo duplicado | proceso | Integrar ambos en una rama; un único índice `docs/fsde/README.md` | S | `git status` limpio en `main` tras merge |
 | FSDE-P3-01 | Compresión con modelo (LLMLingua, etc.) | No evaluada | — | Desconocido | — | Solo si P1-04 y P1-01 no bastan (ley 10) | L | A/B con recall y tareas completadas |
 
 Fuera de alcance de Foker y sin medir: razonamiento interno de Claude Code, coste facturado de
@@ -92,7 +92,7 @@ suscripciones y contenido efectivo tras compactación.
       - Los archivos protegidos sucios antes de `begin` escapan a policy y entran en el commit (R8).
       - `unblock --scope` amplía el alcance con la misma autorización débil.
     - Diseño y solución propuesta en [ftie.md](ftie.md) y
-      [ADR-044](../adr/ADR-044-ftie-integridad-transaccional.md). Se resuelve en FTIE-1 a FTIE-5, junto
+      [ADR-048](../adr/ADR-048-ftie-integridad-transaccional.md). Se resuelve en FTIE-1 a FTIE-5, junto
       con P2-07 (FTIE-2) y P1-09.
   - FTIE-1 (2026-12-09, tarea `tsk_01M9DAKMP0EVZH05CE7FRD18RH`):
     - Hay primitivas de identidad del candidato: árbol de bytes crudos, manifiesto SHA-256

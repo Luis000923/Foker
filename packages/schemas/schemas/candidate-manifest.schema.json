@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://foker.dev/schemas/candidate-manifest/v1.json",
   "title": "Candidate Manifest",
-  "description": "Manifiesto del contenido candidato de una tarea (FTIE-1, ADR-044). Identifica byte a byte el árbol que se pretende commitear. `manifest_digest` = SHA-256 del JSON canónico de `header`; la cabecera fija `entries_digest` e `issues_digest`. No contiene contenido de archivos ni hashes de rutas que coinciden con `secret_globs`. Las entradas externas que influyen en los checks van aparte, en `inputs`.",
+  "description": "Manifiesto del contenido candidato de una tarea (FTIE-1, ADR-048). Identifica byte a byte el árbol que se pretende commitear. `manifest_digest` = SHA-256 del JSON canónico de `header`; la cabecera fija `entries_digest` e `issues_digest`. No contiene contenido de archivos ni hashes de rutas que coinciden con `secret_globs`. Las entradas externas que influyen en los checks van aparte, en `inputs`.",
   "type": "object",
   "additionalProperties": false,
   "required": ["header", "entries", "issues"],

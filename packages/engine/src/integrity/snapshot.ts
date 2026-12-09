@@ -8,7 +8,7 @@ import { canonicalDigest, canonicalJson, compareBytes, sha256 } from './canonica
 import { gitOptional, gitRaw, gitText, splitZ } from './git-io.js';
 
 /**
- * Candidate Snapshot Engine (FTIE-1, ADR-044).
+ * Candidate Snapshot Engine (FTIE-1, ADR-048).
  *
  * El candidato es el contenido del working tree: archivos rastreados más los no rastreados que
  * `.gitignore` no excluye, leídos como bytes crudos. El árbol se construye en un índice temporal

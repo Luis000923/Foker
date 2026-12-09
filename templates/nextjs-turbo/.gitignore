@@ -1,6 +1,7 @@
 .env*
 !.env.example
-.foker/
+.foker/*
+!.foker/project.json
 .next/
 node_modules/
 dist/

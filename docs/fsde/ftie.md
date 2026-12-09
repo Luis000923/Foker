@@ -1,7 +1,7 @@
 # FTIE · Foker Transactional Integrity Engine
 
 Incremento correctivo de FSDE-P0-02 ([problemas.md](problemas.md)). Decisión de arquitectura en
-[ADR-044](../adr/ADR-044-ftie-integridad-transaccional.md). Este documento recoge FTIE-0: auditoría,
+[ADR-048](../adr/ADR-048-ftie-integridad-transaccional.md). Este documento recoge FTIE-0: auditoría,
 reproducción, modelo de amenazas y diseño de FTIE-1 a FTIE-7. **No hay nada implementado.** La
 implementación espera la autorización humana sobre la arquitectura y el modelo de amenazas.
 

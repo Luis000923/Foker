@@ -35,7 +35,7 @@ candidato pierde retención que el baseline tenía o si una salida no es determi
 
 ## Línea base de autodesarrollo (`selfdev.md`)
 
-`selfdev.md` y `selfdev.json` los genera `scripts/bench-selfdev.ts` (ADR-043); no se editan a mano.
+`selfdev.md` y `selfdev.json` los genera `scripts/bench-selfdev.ts` (ADR-047); no se editan a mano.
 
 ```sh
 pnpm build:native && pnpm build

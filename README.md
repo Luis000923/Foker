@@ -161,6 +161,7 @@ Detalle completo: [referencia CLI](docs/cli.md).
 - [Project Map](docs/project-map.md) y [Context Engine](docs/context-engine.md)
 - [Agentes](docs/agents.md), [tareas](docs/tasks.md) y [skills](docs/skills.md)
 - [MCP](docs/mcp.md)
+- [Developer Commands](docs/dev-commands/README.md), [Autofoker](docs/autofoker/README.md), [Git Commit Sanitizer](docs/git-sanitizer.md) y [Foker Attribution](docs/attribution.md)
 - [Integraciones](docs/integrations/README.md)
 - [Plantilla nextjs-turbo](docs/templates.md) y [asistente de requisitos](docs/requirements.md)
 - [Seguridad](docs/security.md), [hallazgos y secretos](docs/findings-secrets.md) y [divulgación](SECURITY.md)

@@ -1,0 +1,52 @@
+{
+  "name": "@foker/autofoker",
+  "version": "0.1.2",
+  "description": "Autofoker: deterministic multi-agent orchestration for Foker — planner, model router, workflow engine, design prototype, lifecycle audits and context benchmark.",
+  "keywords": [
+    "foker",
+    "ai-agents",
+    "multi-agent",
+    "orchestration",
+    "model-router",
+    "mcp"
+  ],
+  "license": "Apache-2.0",
+  "author": "Luis (@Luis000923)",
+  "homepage": "https://foker.pdsx.org/",
+  "bugs": {
+    "url": "https://github.com/Luis000923/Foker/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Luis000923/Foker.git",
+    "directory": "packages/autofoker"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "@foker/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@foker/core": "workspace:*",
+    "@foker/engine": "workspace:*",
+    "@foker/integrations": "workspace:*",
+    "@foker/schemas": "workspace:*",
+    "yaml": "2.9.1"
+  }
+}

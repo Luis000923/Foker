@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://foker.dev/schemas/evidence-v2/v1.json",
   "title": "Sealed Evidence v2",
-  "description": "Evidencia sellada de una transacción de validación (FTIE-2, ADR-044). `evidence.json` es la parte estable: JSON canónico; `evidence_digest` = SHA-256 del JSON canónico de todos los demás campos. La telemetría (horas, duraciones, salida, mensajes) va aparte y no entra en la equivalencia. `seal.json` se escribe el último: sin sello el registro está incompleto. Estos archivos no son inmutables frente a un proceso con permisos sobre `.foker/`; su integridad se comprueba contra un ancla externa.",
+  "description": "Evidencia sellada de una transacción de validación (FTIE-2, ADR-048). `evidence.json` es la parte estable: JSON canónico; `evidence_digest` = SHA-256 del JSON canónico de todos los demás campos. La telemetría (horas, duraciones, salida, mensajes) va aparte y no entra en la equivalencia. `seal.json` se escribe el último: sin sello el registro está incompleto. Estos archivos no son inmutables frente a un proceso con permisos sobre `.foker/`; su integridad se comprueba contra un ancla externa.",
   "type": "object",
   "additionalProperties": false,
   "required": [

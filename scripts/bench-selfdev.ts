@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Línea base FSDE: ¿cuánto contexto necesita un agente para desarrollar Foker con Foker? (ADR-043)
+ * Línea base FSDE: ¿cuánto contexto necesita un agente para desarrollar Foker con Foker? (ADR-047)
  *
  *   pnpm bench:selfdev -- [--commits 40] [--max-files 6] [--out docs/benchmarks/selfdev.md] [--json …]
  *
@@ -224,7 +224,7 @@ const md = [
   `# Línea base FSDE sobre \`${rev}\``,
   '',
   'Generado por `scripts/bench-selfdev.ts`; no editar a mano. Tokens estimados con `bytes-lf/3.2@1`,',
-  'no medidos por el tokenizador de un anfitrión. Lectura e hipótesis: [ADR-043](../adr/ADR-043-foker-self-development-engine.md).',
+  'no medidos por el tokenizador de un anfitrión. Lectura e hipótesis: [ADR-047](../adr/ADR-047-foker-self-development-engine.md).',
   '',
   '## Inventario del árbol',
   '',

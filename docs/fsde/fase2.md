@@ -1,6 +1,6 @@
 # FSDE · Propuesta técnica para la Fase 2
 
-Orden por impacto medido y coste; cada incremento reutiliza un componente existente (ADR-043) y se
+Orden por impacto medido y coste; cada incremento reutiliza un componente existente (ADR-047) y se
 valida con el benchmark que lo justifica. IDs en [problemas](problemas.md).
 
 | # | Incremento | Problema | Componente reutilizado | Criterio de aceptación |
