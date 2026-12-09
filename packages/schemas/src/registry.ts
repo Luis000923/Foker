@@ -16,6 +16,7 @@ export const SCHEMA_NAMES = [
   'mcp-tools',
   'dependency-security',
   'requirements-answers',
+  'candidate-manifest',
 ] as const;
 
 export type SchemaName = (typeof SCHEMA_NAMES)[number];
@@ -38,6 +39,7 @@ const FILES: Record<SchemaName, string> = {
   'mcp-tools': 'mcp-tools.json',
   'dependency-security': 'dependency-security.schema.json',
   'requirements-answers': 'requirements-answers.schema.json',
+  'candidate-manifest': 'candidate-manifest.schema.json',
 };
 
 /** Base de los `$id`: `https://foker.dev/schemas/<nombre>/v1.json`. */

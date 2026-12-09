@@ -47,4 +47,4 @@ Copia de `spec/adr/`. Una decisi처n nueva o modificada exige un ADR nuevo con n�
 | [ADR-041](ADR-041-perfil-security-y-contrato-design-system.md) | Perfil can처nico de seguridad y contrato `design_system` | Aceptada |
 | [ADR-042](ADR-042-asistente-de-requisitos.md) | Asistente de requisitos y extensi처n aditiva de Design Tokens | Aceptada |
 | [ADR-043](ADR-043-foker-self-development-engine.md) | Foker Self-Development Engine: Foker se desarrolla con Foker | Propuesta |
-| [ADR-044](ADR-044-ftie-integridad-transaccional.md) | FTIE: integridad transaccional y autorizaci처n humana verificable | Propuesta |
+| [ADR-044](ADR-044-ftie-integridad-transaccional.md) | FTIE: integridad transaccional y autorizaci처n humana verificable | Aceptada |

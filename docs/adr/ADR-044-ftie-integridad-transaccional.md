@@ -1,6 +1,8 @@
 # ADR-044 · FTIE: integridad transaccional y autorización humana verificable
 
-- **Estado**: Propuesta (FTIE-0, 2026-12-09). Pendiente de autorización humana antes de implementar.
+- **Estado**: Aceptada (2026-12-09). La persona autorizó la arquitectura y el modelo de amenazas, con
+  las decisiones 1 a 9 de «Decisiones autorizadas». Se implementa por etapas: FTIE-1 hecha
+  ([ftie-1.md](../fsde/ftie-1.md)); FTIE-2 a FTIE-7 pendientes.
 - **Relacionada**: ADR-043 (FSDE). Defectos FSDE-P0-02 y P2-07. Diseño completo en
   [docs/fsde/ftie.md](../fsde/ftie.md).
 
@@ -67,3 +69,35 @@ contenido se validó ni quién autorizó la operación. FTIE-0 reprodujo en repo
 - Ed25519 de `node:crypto` con clave en disco: no aporta presencia humana.
 - GPG: mayor complejidad operativa sin ventaja sobre SSHSIG.
 - WebAuthn directo: requiere un origen y una UI. Queda como opción de L3.
+
+## Decisiones autorizadas (2026-12-09)
+
+1. Se acepta el modelo de amenazas documentado, con sus limitaciones y fronteras de confianza.
+2. SSHSIG es el mecanismo criptográfico inicial de autorización. Una firma SSHSIG **no demuestra
+   intervención humana** si la clave privada es accesible al agente: clave sin passphrase, o cargada
+   en `ssh-agent` sin confirmación.
+3. FIDO2 es opcional en proyectos individuales y configurable como requisito en perfiles de alta
+   seguridad. Una firma FIDO2 demuestra presencia (y PIN con UV) en el momento de firmar; **no
+   garantiza que la persona comprendiera** el contenido autorizado.
+4. Se incorporan los estados `VALIDATED` y `APPROVED`, con compatibilidad y migración explícitas
+   (protocolo de tareas 2; las tareas legacy no cambian).
+5. La validación sobre snapshot aislado es el modo por defecto para las operaciones protegidas.
+   `in_place` queda como modo declarado, con garantías menores.
+6. `--ci` y `CI=true` no sustituyen una autorización humana.
+7. La automatización en CI usa una identidad y una política propias, distinguibles en la evidencia de
+   una autorización humana.
+8. Las notas Git (`refs/notes/foker`) transportan atestaciones. No se consideran inmutables ni
+   suficientes por sí mismas: la validez la decide la verificación de firma, árbol y cadena.
+9. La verificación independiente en CI y las políticas de ramas protegidas llegan en etapas
+   posteriores.
+
+### Ajuste de FTIE-1 a la decisión 1 del diseño (identidad del candidato)
+
+- El árbol no se obtiene con `git add -A` sobre una copia del índice, sino con un índice temporal
+  **nuevo**, rellenado con `update-index --index-info` a partir de los bytes crudos hasheados por
+  Foker.
+- Motivo: `git add` ejecutaría filtros clean configurables y reutilizaría la caché de estado del
+  índice (timestamps).
+- Las diferencias con lo que guardaría `git add` (EOL, `filter`, `working-tree-encoding`) se detectan
+  y se registran como avisos del manifiesto. Detalle en [ftie-1.md](../fsde/ftie-1.md).
+

@@ -339,6 +339,16 @@ Recupera un log de foker exec (rango, subcadena o stream)
 | --stream | string | "" | stdout o stderr |
 | --limit | string | "" | Máximo de líneas (defecto 200) |
 
+## foker snapshot
+
+Captura el árbol candidato y su manifiesto SHA-256 (FTIE-1)
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --baseline | string | "" | Commit del baseline operativo (por defecto HEAD) |
+| --store | boolean | false | Guarda el manifiesto en .foker/objects/ |
+| --against | string | "" | Compara con un manifiesto guardado (sha256:…); sale con 1 si difiere |
+
 ## foker agent detect
 
 Identifica marcadores del cliente sin ejecutar programas del proyecto

@@ -128,6 +128,10 @@ verificador local no fue manipulado; **CI** = la detecta el verificador externo;
 
 ### 5.1 Candidate Snapshot Engine (FTIE-1)
 
+> **Implementado en FTIE-1 con un cambio respecto de este diseño.** El índice temporal es nuevo y se
+> rellena desde los bytes crudos, no con `git add -A`. Así se evitan filtros clean y la caché de estado
+> del índice. El detalle vigente está en [ftie-1.md](ftie-1.md); lo que sigue es el diseño de FTIE-0.
+
 - El **candidato** es el contenido del working tree: archivos rastreados más los no rastreados que
   `.gitignore` no excluye. El índice de la persona no se toca: se usa un índice temporal
   (`GIT_INDEX_FILE` = copia del índice, `git add -A`, `git write-tree`). Efecto lateral: se escriben
@@ -504,7 +508,10 @@ FTIE-6 medirá:
   (1 captura más `commit-tree`);
 - coste del modo `snapshot`.
 
-Objetivos: ≤ 150 ms de sobrecoste por operación en modo `in_place` y salida de CLI ≤ 15 líneas. El
+Objetivos: ≤ 150 ms de sobrecoste por operación en modo `in_place` y salida de CLI ≤ 15 líneas.
+FTIE-1 midió 251 ms por captura completa en este repo, con dos pasadas sin caché
+([benchmark](../benchmarks/ftie-1.md)). El objetivo de 150 ms no se cumple mientras se rehashee
+todo. FTIE-6 decidirá si se acepta ese coste o se añade una caché segura. El
 manifiesto completo se consulta bajo demanda con `foker task manifest ID`, y la salida JSON solo
 lleva digests.
 

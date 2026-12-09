@@ -10,6 +10,7 @@ import { pendingCommands } from './commands/pending.js';
 import { policyCheckCommand } from './commands/policy.js';
 import { checkSecurityCommand } from './commands/security.js';
 import { skillCommands, skillInstallCommand } from './commands/skills.js';
+import { snapshotCommand } from './commands/snapshot.js';
 import { specCommand } from './commands/spec.js';
 import { syncCommand } from './commands/sync.js';
 import { taskCommands, validateCommand } from './commands/tasks.js';
@@ -35,6 +36,7 @@ export const commands = [
   doctorCommand,
   execCommand,
   logCommand,
+  snapshotCommand,
   ...agentCommands,
 ];
 export const globalFlags = [

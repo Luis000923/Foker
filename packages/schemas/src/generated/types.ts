@@ -100,6 +100,13 @@ export type TextList = []|[Text]|[Text, Text]|[Text, Text, Text]|[Text, Text, Te
 export type Identifier = string
 export type Hex = string
 export type FontStack = string
+export type Sha256Digest = string
+export type GitOid = string
+/**
+ * Ruta relativa a la raíz del worktree, separador /, bytes UTF-8 tal como los da Git, sin normalización Unicode.
+ */
+export type CandidatePath = string
+export type GitMode = ("100644" | "100755" | "120000" | "160000")
 export type FokerCheckOutput = ({
 ok: boolean
 results: McpCheckResult[]
@@ -257,6 +264,9 @@ benchmarkManifest?: BenchmarkManifest
 dependencyAuditReport?: DependencyAuditReport
 dependencyWaivers?: DependencyWaiversFile
 requirementsAnswers?: RequirementsAnswers
+candidateManifest?: CandidateManifest
+candidateInputs?: CandidateInputs
+protectedClassification?: ProtectedClassification
 foker_check_input?: FokerCheckInput
 foker_check_output?: FokerCheckOutput
 foker_check_deps_input?: FokerCheckDepsInput
@@ -1516,6 +1526,105 @@ js_kb?: number
 }
 security?: TextList
 }
+}
+/**
+ * Manifiesto del contenido candidato de una tarea (FTIE-1, ADR-044). Identifica byte a byte el árbol que se pretende commitear. `manifest_digest` = SHA-256 del JSON canónico de `header`; la cabecera fija `entries_digest` e `issues_digest`. No contiene contenido de archivos ni hashes de rutas que coinciden con `secret_globs`. Las entradas externas que influyen en los checks van aparte, en `inputs`.
+ */
+export interface CandidateManifest {
+header: ManifestHeader
+entries: ManifestEntry[]
+issues: ManifestIssue[]
+}
+export interface ManifestHeader {
+schema: "foker.manifest/1"
+hash_algorithm: "sha256"
+object_format: ("sha1" | "sha256")
+repo_id: Sha256Digest
+worktree_id: Sha256Digest
+head: {
+commit: (GitOid | null)
+ref: (string | null)
+}
+/**
+ * Commit contra el que se calcula `status` (baseline operativo, normalmente `baseline.git_head` de la tarea). No implica que su contenido esté autorizado.
+ */
+baseline: (GitOid | null)
+candidate_tree: GitOid
+scope_digest: (Sha256Digest | null)
+entries_count: number
+deleted_count: number
+bytes_total: number
+entries_digest: Sha256Digest
+issues_digest: Sha256Digest
+}
+export interface ManifestEntry {
+path: CandidatePath
+type: ("file" | "symlink" | "gitlink")
+status: ("added" | "modified" | "unchanged" | "deleted")
+mode: GitMode
+/**
+ * Bytes del contenido (destino del symlink como texto); 0 en gitlink y borrados.
+ */
+size: number
+/**
+ * SHA-256 de los bytes crudos del working tree. null en gitlink, borrados y rutas redactadas.
+ */
+sha256: (Sha256Digest | null)
+/**
+ * Oid del objeto en el árbol candidato (blob de los bytes crudos o commit del submódulo). null en borrados y rutas redactadas.
+ */
+git_oid: (GitOid | null)
+/**
+ * Modo y oid en el baseline; null si la ruta no existía.
+ */
+base: ({
+mode: GitMode
+git_oid: GitOid
+} | null)
+redacted?: true
+renamed_from?: CandidatePath
+}
+export interface ManifestIssue {
+code: ("eol_normalization" | "filter_attribute" | "working_tree_encoding" | "submodule_dirty" | "submodule_uninitialized" | "nested_repository" | "secret_tracked" | "secret_untracked_excluded" | "beyond_symlink" | "special_file" | "filemode_ignored")
+path: CandidatePath
+}
+/**
+ * Entradas fuera del árbol candidato que pueden influir en los checks (FTIE-1 §inputs). Solo digests y versiones: ni valores de entorno ni contenido.
+ */
+export interface CandidateInputs {
+schema: "foker.inputs/1"
+node: string
+git: string
+platform: string
+git_config: {
+[k: string]: string | undefined
+}
+ignore_sources: {
+source: string
+sha256: (Sha256Digest | null)
+}[]
+env: {
+name: string
+sha256: Sha256Digest
+}[]
+ignored: {
+entries: number
+}
+declared: {
+path: CandidatePath
+sha256: Sha256Digest
+size: number
+}[]
+digest?: Sha256Digest
+}
+/**
+ * Clasificación de una ruta protegida frente al baseline confiable (primitiva R8; la integración en policy es posterior).
+ */
+export interface ProtectedClassification {
+path: CandidatePath
+class: ("trusted" | "authorized" | "pending_before_begin" | "pending_task" | "deleted_pending")
+sha256: (Sha256Digest | null)
+trusted_oid: (GitOid | null)
 }
 export interface FokerCheckInput {
 profile?: string

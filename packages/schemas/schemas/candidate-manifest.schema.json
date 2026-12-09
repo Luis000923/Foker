@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foker.dev/schemas/candidate-manifest/v1.json",
+  "title": "Candidate Manifest",
+  "description": "Manifiesto del contenido candidato de una tarea (FTIE-1, ADR-044). Identifica byte a byte el árbol que se pretende commitear. `manifest_digest` = SHA-256 del JSON canónico de `header`; la cabecera fija `entries_digest` e `issues_digest`. No contiene contenido de archivos ni hashes de rutas que coinciden con `secret_globs`. Las entradas externas que influyen en los checks van aparte, en `inputs`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["header", "entries", "issues"],
+  "properties": {
+    "header": { "$ref": "#/$defs/header" },
+    "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" } },
+    "issues": { "type": "array", "items": { "$ref": "#/$defs/issue" } }
+  },
+  "$defs": {
+    "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "oid": { "type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
+    "path": {
+      "description": "Ruta relativa a la raíz del worktree, separador /, bytes UTF-8 tal como los da Git, sin normalización Unicode.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*//)(?!(.*/)?\\.\\.?(/|$))[^\\u0000]+$"
+    },
+    "mode": { "enum": ["100644", "100755", "120000", "160000"] },
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "hash_algorithm",
+        "object_format",
+        "repo_id",
+        "worktree_id",
+        "head",
+        "baseline",
+        "candidate_tree",
+        "scope_digest",
+        "entries_count",
+        "deleted_count",
+        "bytes_total",
+        "entries_digest",
+        "issues_digest"
+      ],
+      "properties": {
+        "schema": { "const": "foker.manifest/1" },
+        "hash_algorithm": { "const": "sha256" },
+        "object_format": { "enum": ["sha1", "sha256"] },
+        "repo_id": { "$ref": "#/$defs/digest" },
+        "worktree_id": { "$ref": "#/$defs/digest" },
+        "head": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["commit", "ref"],
+          "properties": {
+            "commit": { "anyOf": [{ "$ref": "#/$defs/oid" }, { "type": "null" }] },
+            "ref": { "type": ["string", "null"] }
+          }
+        },
+        "baseline": {
+          "description": "Commit contra el que se calcula `status` (baseline operativo, normalmente `baseline.git_head` de la tarea). No implica que su contenido esté autorizado.",
+          "anyOf": [{ "$ref": "#/$defs/oid" }, { "type": "null" }]
+        },
+        "candidate_tree": { "$ref": "#/$defs/oid" },
+        "scope_digest": { "anyOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }] },
+        "entries_count": { "type": "integer", "minimum": 0 },
+        "deleted_count": { "type": "integer", "minimum": 0 },
+        "bytes_total": { "type": "integer", "minimum": 0 },
+        "entries_digest": { "$ref": "#/$defs/digest" },
+        "issues_digest": { "$ref": "#/$defs/digest" }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "type", "status", "mode", "size", "sha256", "git_oid", "base"],
+      "properties": {
+        "path": { "$ref": "#/$defs/path" },
+        "type": { "enum": ["file", "symlink", "gitlink"] },
+        "status": { "enum": ["added", "modified", "unchanged", "deleted"] },
+        "mode": { "$ref": "#/$defs/mode" },
+        "size": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Bytes del contenido (destino del symlink como texto); 0 en gitlink y borrados."
+        },
+        "sha256": {
+          "description": "SHA-256 de los bytes crudos del working tree. null en gitlink, borrados y rutas redactadas.",
+          "anyOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }]
+        },
+        "git_oid": {
+          "description": "Oid del objeto en el árbol candidato (blob de los bytes crudos o commit del submódulo). null en borrados y rutas redactadas.",
+          "anyOf": [{ "$ref": "#/$defs/oid" }, { "type": "null" }]
+        },
+        "base": {
+          "description": "Modo y oid en el baseline; null si la ruta no existía.",
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["mode", "git_oid"],
+              "properties": { "mode": { "$ref": "#/$defs/mode" }, "git_oid": { "$ref": "#/$defs/oid" } }
+            },
+            { "type": "null" }
+          ]
+        },
+        "redacted": { "const": true },
+        "renamed_from": { "$ref": "#/$defs/path" }
+      }
+    },
+    "issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "path"],
+      "properties": {
+        "code": {
+          "enum": [
+            "eol_normalization",
+            "filter_attribute",
+            "working_tree_encoding",
+            "submodule_dirty",
+            "submodule_uninitialized",
+            "nested_repository",
+            "secret_tracked",
+            "secret_untracked_excluded",
+            "beyond_symlink",
+            "special_file",
+            "filemode_ignored"
+          ]
+        },
+        "path": { "$ref": "#/$defs/path" }
+      }
+    },
+    "inputs": {
+      "description": "Entradas fuera del árbol candidato que pueden influir en los checks (FTIE-1 §inputs). Solo digests y versiones: ni valores de entorno ni contenido.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "node", "git", "platform", "git_config", "ignore_sources", "env", "ignored", "declared"],
+      "properties": {
+        "schema": { "const": "foker.inputs/1" },
+        "node": { "type": "string" },
+        "git": { "type": "string" },
+        "platform": { "type": "string" },
+        "git_config": { "type": "object", "additionalProperties": { "type": "string" } },
+        "ignore_sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "sha256"],
+            "properties": {
+              "source": { "type": "string" },
+              "sha256": { "anyOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }] }
+            }
+          }
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "sha256"],
+            "properties": { "name": { "type": "string" }, "sha256": { "$ref": "#/$defs/digest" } }
+          }
+        },
+        "ignored": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["entries"],
+          "properties": { "entries": { "type": "integer", "minimum": 0 } }
+        },
+        "declared": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "sha256", "size"],
+            "properties": {
+              "path": { "$ref": "#/$defs/path" },
+              "sha256": { "$ref": "#/$defs/digest" },
+              "size": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "digest": { "$ref": "#/$defs/digest" }
+      }
+    },
+    "protectedClass": {
+      "description": "Clasificación de una ruta protegida frente al baseline confiable (primitiva R8; la integración en policy es posterior).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "class", "sha256", "trusted_oid"],
+      "properties": {
+        "path": { "$ref": "#/$defs/path" },
+        "class": { "enum": ["trusted", "authorized", "pending_before_begin", "pending_task", "deleted_pending"] },
+        "sha256": { "anyOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }] },
+        "trusted_oid": { "anyOf": [{ "$ref": "#/$defs/oid" }, { "type": "null" }] }
+      }
+    }
+  }
+}

@@ -94,6 +94,13 @@ suscripciones y contenido efectivo tras compactación.
     - Diseño y solución propuesta en [ftie.md](ftie.md) y
       [ADR-044](../adr/ADR-044-ftie-integridad-transaccional.md). Se resuelve en FTIE-1 a FTIE-5, junto
       con P2-07 (FTIE-2) y P1-09.
+  - FTIE-1 (2026-12-09, tarea `tsk_01M9DAKMP0EVZH05CE7FRD18RH`):
+    - Hay primitivas de identidad del candidato: árbol de bytes crudos, manifiesto SHA-256
+      `candidate-manifest/v1` y `foker snapshot`.
+    - Hay clasificación de rutas protegidas frente a un baseline confiable, en [ftie-1.md](ftie-1.md).
+    - **Sigue abierto:** `approve`, `verify`, el commit y policy todavía no usan esas primitivas, y
+      `scripts/ftie-repro.ts` sigue reproduciendo R1 a R9. R8 no se declara corregido hasta integrarlo
+      en el policy gate y demostrarlo.
 - **FSDE-P1-09 · Locks y escrituras del ledger de tareas sin recuperación ni durabilidad** (abierto,
   FTIE-0, por inspección):
   - `withLock` (`packages/engine/src/tasks/storage.ts`) no detecta locks huérfanos. Un proceso que muere
@@ -115,5 +122,10 @@ suscripciones y contenido efectivo tras compactación.
   (`packages/engine/src/findings/index.ts`, rama `generic`) registra cualquier línea que contenga
   «error»; en un `test-ts` en verde anotó `✓ packages/mcp/test/errors.test.ts`. El resumidor de
   `foker exec` no tiene este fallo (reconoce formatos anclados).
+- **FSDE-P3-04 · Artefacto de 52 MB versionado** (abierto, FTIE-1):
+  - `bench/.exec-big.log` (52.669.577 bytes) se versionó en `1d1bdb0` (incremento 3). Ningún archivo lo
+    referencia: `scripts/bench-exec.ts` usa `foker-bench-exec-big.log` en el directorio temporal.
+  - Es el 93 % de los bytes que hashea cada captura FTIE (unos 100 de los 251 ms) y engorda cada clon.
+  - Retirarlo del árbol requiere decisión humana. La historia no se reescribe.
 
 - **FSDE-P2-07 · Comparación de evidencia variable.** En 2.4, task verify reprodujo COMPLETED, gates y mapa sobre el árbol limpio, con matches=false. En tasks/gates.ts, verifyTask descarta duration_ms de cada check pero conserva output_tail y findings con horas, tiempos y orden de workers. Impacta la portabilidad y la atribución de diferencias. Propuesta futura: capturar árbol y hashes de contenido por ruta en el submit, separar telemetría y bytes originales de una vista semántica versionada (exit, estado y hallazgos normalizados); comparar esa vista sin sustituir ni sobrescribir la evidencia original. P1-07, P2-06 y P3-03 continúan abiertos. P3-02 queda delimitado por las mediciones de 2.5.
