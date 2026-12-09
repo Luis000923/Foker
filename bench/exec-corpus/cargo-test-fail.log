@@ -1,0 +1,51 @@
+   Compiling corpus v0.1.0 (<tmp>/rs-test)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running unittests src/lib.rs (<tmp>/target/debug/deps/corpus-32b77363d48985da)
+
+running 12 tests
+test tests::t00 ... ok
+test tests::t01 ... ok
+test tests::t02 ... FAILED
+test tests::t04 ... ok
+test tests::t03 ... ok
+test tests::t05 ... FAILED
+test tests::t07 ... ok
+test tests::t06 ... ok
+test tests::t08 ... ok
+test tests::t09 ... FAILED
+test tests::t10 ... ok
+test tests::t11 ... ok
+
+failures:
+
+---- tests::t02 stdout ----
+
+thread 'tests::t02' (398680) panicked at src/lib.rs:7:24:
+assertion `left == right` failed
+  left: 4
+ right: 5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- tests::t05 stdout ----
+
+thread 'tests::t05' (398683) panicked at src/lib.rs:10:24:
+assertion `left == right` failed
+  left: 10
+ right: 11
+
+---- tests::t09 stdout ----
+
+thread 'tests::t09' (398687) panicked at src/lib.rs:14:24:
+assertion `left == right` failed
+  left: 18
+ right: 19
+
+
+failures:
+    tests::t02
+    tests::t05
+    tests::t09
+
+test result: FAILED. 9 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--lib`

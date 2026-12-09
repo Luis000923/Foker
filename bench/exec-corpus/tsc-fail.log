@@ -1,0 +1,7 @@
+a.ts(1,14): error TS2322: Type 'string' is not assignable to type 'number'.
+a.ts(2,41): error TS2551: Property 'toFixed' does not exist on type 'string'. Did you mean 'fixed'?
+a.ts(3,22): error TS2307: Cannot find module './nope.js' or its corresponding type declarations.
+a.ts(4,25): error TS2304: Cannot find name 'desconocida'.
+a.ts(5,47): error TS18048: 'x' is possibly 'undefined'.
+a.ts(6,31): error TS2322: Type 'number' is not assignable to type 'string'.
+a.ts(6,34): error TS2322: Type 'number' is not assignable to type 'string'.

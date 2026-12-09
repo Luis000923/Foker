@@ -1,0 +1,39 @@
+{
+  "schema": "foker.bench-ftie4/1",
+  "runs": 5,
+  "node": "v22.23.2",
+  "median_ms": {
+    "submit_pre0": 233,
+    "approve_gate_pre0": 94,
+    "commit_pre0": 135,
+    "verify_pre0": 28,
+    "verify_sin_evidencia_pre0": 27,
+    "submit_pre45": 488,
+    "approve_gate_pre45": 97,
+    "commit_pre45": 132,
+    "verify_pre45": 29,
+    "verify_sin_evidencia_pre45": 25,
+    "submit_pre450": 2926,
+    "approve_gate_pre450": 164,
+    "commit_pre450": 195,
+    "verify_pre450": 29,
+    "verify_sin_evidencia_pre450": 28
+  },
+  "max_ms": {
+    "submit_pre0": 263,
+    "approve_gate_pre0": 99,
+    "commit_pre0": 141,
+    "verify_pre0": 29,
+    "verify_sin_evidencia_pre0": 29,
+    "submit_pre45": 493,
+    "approve_gate_pre45": 98,
+    "commit_pre45": 141,
+    "verify_pre45": 30,
+    "verify_sin_evidencia_pre45": 29,
+    "submit_pre450": 2956,
+    "approve_gate_pre450": 179,
+    "commit_pre450": 204,
+    "verify_pre450": 32,
+    "verify_sin_evidencia_pre450": 32
+  }
+}

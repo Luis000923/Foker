@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foker.dev/schemas/authz/v1.json",
+  "title": "AuthzChallenge",
+  "description": "FTIE-3 · Desafío de autorización foker.authz/1. Se firma con SSHSIG (namespace foker-authz-v1) sobre su JSON canónico más LF. Otros documentos en $defs: identidad, registro, marcador de consumo y entrada de trust v2.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "domain",
+    "operation",
+    "profile",
+    "repo_id",
+    "worktree_id",
+    "subject",
+    "params",
+    "requester",
+    "authorizer",
+    "nonce",
+    "issued_at",
+    "expires_at"
+  ],
+  "properties": {
+    "protocol": { "const": "foker.authz/1" },
+    "domain": { "const": "foker.authz.challenge/1" },
+    "operation": { "$ref": "#/$defs/operation" },
+    "profile": { "enum": ["legacy", "standard", "high"] },
+    "repo_id": { "$ref": "#/$defs/digest" },
+    "worktree_id": { "anyOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }] },
+    "subject": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": { "kind": { "enum": ["task", "trust", "registry", "policy"] } }
+    },
+    "params": { "type": "object" },
+    "requester": {
+      "description": "Declarativo (L0): no prueba nada.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actor", "identity"],
+      "properties": { "actor": { "type": "string" }, "identity": { "type": ["string", "null"] } }
+    },
+    "authorizer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity", "type"],
+      "properties": { "identity": { "$ref": "#/$defs/identityId" }, "type": { "$ref": "#/$defs/identityType" } }
+    },
+    "nonce": { "description": "128 bits en base64url.", "type": "string", "pattern": "^[A-Za-z0-9_-]{22}$" },
+    "issued_at": { "type": "string" },
+    "expires_at": { "type": "string" }
+  },
+  "$defs": {
+    "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "identityId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{1,62}$" },
+    "identityType": { "enum": ["developer", "approver", "policy_admin", "agent", "ci", "external_verifier"] },
+    "operation": {
+      "enum": [
+        "task.approve",
+        "task.reject",
+        "task.unblock",
+        "task.scope_expand",
+        "trust.grant",
+        "trust.revoke",
+        "policy.change",
+        "registry.genesis",
+        "registry.add",
+        "registry.update",
+        "registry.revoke",
+        "security.level"
+      ]
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "public_key",
+        "fingerprint",
+        "operations",
+        "scope",
+        "assurance",
+        "key_options",
+        "status",
+        "valid_from",
+        "valid_until",
+        "revocation"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/identityId" },
+        "type": { "$ref": "#/$defs/identityType" },
+        "public_key": { "description": "Clave pública OpenSSH sin comentario.", "type": "string" },
+        "fingerprint": { "type": "string", "pattern": "^SHA256:[A-Za-z0-9+/]{43}$" },
+        "operations": { "type": "array", "items": { "$ref": "#/$defs/operation" } },
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["repos"],
+          "properties": {
+            "repos": { "type": "array", "items": { "anyOf": [{ "const": "*" }, { "$ref": "#/$defs/digest" }] } }
+          }
+        },
+        "assurance": { "enum": ["L2", "L3"] },
+        "key_options": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["verify_required"],
+          "properties": { "verify_required": { "type": "boolean" } }
+        },
+        "status": { "enum": ["active", "suspended", "revoked"] },
+        "valid_from": { "type": "string" },
+        "valid_until": { "type": ["string", "null"] },
+        "revocation": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["at", "reason", "by"],
+              "properties": { "at": { "type": "string" }, "reason": { "type": "string" }, "by": { "type": "string" } }
+            }
+          ]
+        }
+      }
+    },
+    "registry": {
+      "description": "foker.authz-registry/1: cadena de desafíos firmados. El digest de la entrada 0 es el ancla.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "repo_id", "entries"],
+      "properties": {
+        "schema": { "const": "foker.authz-registry/1" },
+        "repo_id": { "$ref": "#/$defs/digest" },
+        "entries": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["seq", "prev", "challenge", "signature"],
+            "properties": {
+              "seq": { "type": "integer", "minimum": 0 },
+              "prev": { "anyOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }] },
+              "challenge": { "$ref": "#" },
+              "signature": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "consumed": {
+      "description": "Marcador de consumo único (O_EXCL). consuming = interrumpido entre consumo y transición.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "status", "challenge_digest", "operation", "signer", "signature_digest", "at", "reason"],
+      "properties": {
+        "schema": { "const": "foker.authz-consumed/1" },
+        "status": { "enum": ["consuming", "applied", "aborted", "invalidated"] },
+        "challenge_digest": { "$ref": "#/$defs/digest" },
+        "operation": { "type": "string" },
+        "signer": { "type": ["string", "null"] },
+        "signature_digest": { "anyOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }] },
+        "at": { "type": "string" },
+        "reason": { "type": ["string", "null"] }
+      }
+    },
+    "trustEntry": {
+      "description": "foker.trust/2: confianza firmada. Se verifica al leer, no al escribir.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "root_realpath",
+        "commands_hash",
+        "approved_at",
+        "approved_by",
+        "repo_id",
+        "worktree_id",
+        "config_digest",
+        "policy_digest",
+        "identity",
+        "assurance",
+        "variant",
+        "authorization"
+      ],
+      "properties": {
+        "schema": { "const": "foker.trust/2" },
+        "root_realpath": { "type": "string" },
+        "commands_hash": { "type": "string" },
+        "approved_at": { "type": "string" },
+        "approved_by": { "type": "string" },
+        "repo_id": { "$ref": "#/$defs/digest" },
+        "worktree_id": { "$ref": "#/$defs/digest" },
+        "config_digest": { "$ref": "#/$defs/digest" },
+        "policy_digest": { "$ref": "#/$defs/digest" },
+        "identity": { "$ref": "#/$defs/identityId" },
+        "assurance": { "const": "L2" },
+        "variant": { "enum": ["L2a", "L2b"] },
+        "authorization": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["challenge", "signature"],
+          "properties": { "challenge": { "$ref": "#" }, "signature": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

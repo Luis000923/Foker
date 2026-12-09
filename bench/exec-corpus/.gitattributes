@@ -1,0 +1,2 @@
+# Salidas literales de herramientas: los espacios finales y líneas en blanco son datos.
+*.log -whitespace

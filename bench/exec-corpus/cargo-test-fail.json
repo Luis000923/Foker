@@ -1,0 +1,23 @@
+{
+  "name": "cargo-test-fail",
+  "tool": "cargo-test",
+  "check": "test-rust",
+  "case": "fail",
+  "gold_source": "manual",
+  "exit_code": 101,
+  "signal": null,
+  "gold": [
+    {
+      "code": "cargo-test/fail",
+      "key": "tests::t02"
+    },
+    {
+      "code": "cargo-test/fail",
+      "key": "tests::t05"
+    },
+    {
+      "code": "cargo-test/fail",
+      "key": "tests::t09"
+    }
+  ]
+}

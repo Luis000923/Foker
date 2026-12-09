@@ -1,35 +1,263 @@
+/**
+ * FTIE-5 · Persistencia durable y Lock Manager (FSDE-P1-09).
+ *
+ * Persistencia (`atomicJson`, `replaceFileDurable`, `appendDurable`):
+ * - temporal exclusivo (`O_EXCL`, `O_NOFOLLOW`, 0600), escritura completa, `fsync` del archivo, `rename`
+ *   atómico y `fsync` del directorio padre;
+ * - atomicidad visible: un lector ve el archivo anterior o el nuevo, nunca uno parcial;
+ * - durabilidad ante corte de energía: depende de que el sistema de archivos y el disco respeten `fsync`
+ *   (ext4/xfs/btrfs en Linux sí; algunos FS de red o discos con caché volátil no). No se declara
+ *   resistencia a fallos físicos del almacenamiento.
+ *
+ * Lock Manager (`acquireLock`, `withLock`):
+ * - el lock se crea con contenido completo: temporal + `link()` atómico (falla si existe); nunca queda un
+ *   lock vacío por un corte entre crear y escribir;
+ * - propietario: token aleatorio, pid, host, `boot_id` y hora de inicio del proceso (`/proc/<pid>/stat`);
+ * - huérfano solo si es del MISMO host y (el arranque cambió, el pid no existe, o el pid existe pero con otra
+ *   hora de inicio: reutilización de PID). La antigüedad nunca basta. Un lock de otro host (repositorio
+ *   compartido) o de formato desconocido (versión anterior, escritura ajena) no se rompe: falla cerrado al
+ *   agotar la espera y pide intervención humana;
+ * - la recuperación renombra el lock a un nombre único y comprueba que era el huérfano (token); si otro
+ *   proceso lo adquirió entretanto, lo devuelve;
+ * - espera con reintentos acotados y jitter; sin cola justa (posible inanición bajo contención extrema);
+ *   orden de adquisición documentado en docs/fsde/ftie-5.md para evitar interbloqueos.
+ * Los locks son cooperativos: no protegen frente a un proceso que ignore el protocolo.
+ */
 import { randomUUID } from 'node:crypto';
-import { mkdir, open, rename, unlink, writeFile } from 'node:fs/promises';
+import { constants, readFileSync } from 'node:fs';
+import { link, mkdir, open, rename, unlink } from 'node:fs/promises';
+import { hostname } from 'node:os';
 import { dirname } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { FokerError } from '@foker/core';
-export async function atomicJson(path: string, value: unknown): Promise<void> {
+import { fsyncDir } from '../integrity/evidence.js';
+
+/** Puntos de inyección de fallos (pruebas FTIE-5): termina el proceso con SIGKILL en el punto indicado. */
+export function faultPoint(name: string): void {
+  if (process.env['FOKER_FAULT_INJECT'] === name) process.kill(process.pid, 'SIGKILL');
+}
+
+/** Reemplazo atómico y durable de un archivo completo. */
+export async function replaceFileDurable(path: string, data: string, mode = 0o600): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
   const temporary = `${path}.${randomUUID()}.tmp`;
   try {
-    await writeFile(temporary, `${JSON.stringify(value)}\n`, { flag: 'wx' });
+    const handle = await open(
+      temporary,
+      constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW,
+      mode,
+    );
+    try {
+      await handle.writeFile(data);
+      faultPoint('durable.before-sync');
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
+    faultPoint('durable.before-rename');
     await rename(temporary, path);
+    faultPoint('durable.after-rename');
+    await fsyncDir(dirname(path));
   } finally {
     await unlink(temporary).catch(() => {});
   }
 }
-export async function withLock<T>(path: string, body: () => Promise<T>): Promise<T> {
-  await mkdir(dirname(path), { recursive: true });
-  for (let i = 0; i < 100; i++) {
-    let handle: Awaited<ReturnType<typeof open>>;
+
+export async function atomicJson(path: string, value: unknown): Promise<void> {
+  await replaceFileDurable(path, `${JSON.stringify(value)}\n`);
+}
+
+/** Añade una línea completa con `fsync`. Un corte puede dejar una línea parcial: la detecta el journal. */
+export async function appendDurable(path: string, line: string): Promise<void> {
+  const handle = await open(
+    path,
+    constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW,
+    0o600,
+  );
+  try {
+    await handle.writeFile(line);
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
+}
+
+export interface LockOwner {
+  /** Ausente en locks del formato FTIE-2. */
+  schema?: 'foker.lock/1';
+  token: string;
+  pid: number;
+  host: string;
+  boot_id: string | null;
+  start_time: string | null;
+  acquired_at: string;
+}
+export type LockVerdict = 'alive' | 'stale' | 'foreign_host' | 'unknown';
+
+function bootId(): string | null {
+  try {
+    return readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim() || null;
+  } catch {
+    return null;
+  }
+}
+/** Hora de inicio del proceso en ticks desde el arranque (Linux). `null` si no se puede saber. */
+export function processStartTime(pid: number): string | null {
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
+    return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19] ?? null;
+  } catch {
+    return null;
+  }
+}
+function processAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+/** Clasifica un propietario. Conservador: ante la duda, `alive` o `unknown`, nunca `stale`. */
+export function lockVerdict(owner: LockOwner | null): LockVerdict {
+  // Formato FTIE-2 (`{pid, host, started_at}`, validate.lock) se acepta: un pid inexistente en el mismo host
+  // prueba que el propietario terminó; un pid vivo se trata como vivo (posible reutilización: conservador).
+  // Un lock vacío (ledger anterior a FTIE-5) o ilegible es `unknown`.
+  if (!owner || !Number.isInteger(owner.pid) || typeof owner.host !== 'string') return 'unknown';
+  if (owner.schema !== undefined && owner.schema !== 'foker.lock/1') return 'unknown';
+  if (owner.host !== hostname()) return 'foreign_host';
+  const boot = bootId();
+  if (boot && owner.boot_id && boot !== owner.boot_id) return 'stale';
+  if (!processAlive(owner.pid)) return 'stale';
+  const start = processStartTime(owner.pid);
+  if (start && owner.start_time && start !== owner.start_time) return 'stale';
+  return 'alive';
+}
+
+export async function readLockOwner(path: string): Promise<LockOwner | null> {
+  try {
+    const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
     try {
-      handle = await open(path, 'wx');
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-      await setTimeout(10);
-      continue;
-    }
-    try {
-      return await body();
+      return JSON.parse(await handle.readFile('utf8')) as LockOwner;
     } finally {
       await handle.close();
-      await unlink(path);
     }
+  } catch {
+    return null;
   }
-  throw new FokerError('FKR-VAL-003', 'Ledger ocupado');
+}
+
+/** Recupera un lock huérfano sin poder robar uno vivo adquirido entretanto. */
+async function reclaim(path: string, stale: LockOwner): Promise<boolean> {
+  const moved = `${path}.stale.${randomUUID()}`;
+  try {
+    await rename(path, moved);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    throw error;
+  }
+  const owner = await readLockOwner(moved);
+  if (owner && JSON.stringify(owner) === JSON.stringify(stale)) {
+    await unlink(moved).catch(() => {});
+    await fsyncDir(dirname(path)).catch(() => {});
+    return true;
+  }
+  // Carrera: el lock movido era de otro proceso. Se devuelve si el hueco sigue libre.
+  await link(moved, path).catch(() => {});
+  await unlink(moved).catch(() => {});
+  return false;
+}
+
+export interface HeldLock {
+  owner: LockOwner;
+  recovered: boolean;
+  release(): Promise<void>;
+}
+
+export interface LockOptions {
+  /** Espera máxima en ms (0: un solo intento). */
+  waitMs?: number;
+  /** Mensaje del error al agotar la espera. */
+  busy?: string;
+}
+
+export async function acquireLock(path: string, options: LockOptions = {}): Promise<HeldLock> {
+  const waitMs = options.waitMs ?? 10_000;
+  await mkdir(dirname(path), { recursive: true });
+  const owner: LockOwner = {
+    schema: 'foker.lock/1',
+    token: randomUUID(),
+    pid: process.pid,
+    host: hostname(),
+    boot_id: bootId(),
+    start_time: processStartTime(process.pid),
+    acquired_at: new Date().toISOString(),
+  };
+  const temporary = `${path}.${owner.token}.tmp`;
+  const handle = await open(
+    temporary,
+    constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW,
+    0o600,
+  );
+  try {
+    await handle.writeFile(`${JSON.stringify(owner)}\n`);
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
+  const deadline = Date.now() + waitMs;
+  let recovered = false;
+  let last: { owner: LockOwner | null; verdict: LockVerdict } | undefined;
+  try {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await link(temporary, path);
+        await fsyncDir(dirname(path)).catch(() => {});
+        faultPoint('lock.acquired');
+        return {
+          owner,
+          recovered,
+          async release() {
+            const current = await readLockOwner(path);
+            if (current?.token !== owner.token)
+              throw new FokerError('FKR-VAL-003', `El lock ${path} ya no pertenece a este proceso`);
+            await unlink(path);
+            await fsyncDir(dirname(path)).catch(() => {});
+          },
+        };
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      }
+      const holder = await readLockOwner(path);
+      const verdict = lockVerdict(holder);
+      last = { owner: holder, verdict };
+      if (verdict === 'stale' && holder && (await reclaim(path, holder))) {
+        recovered = true;
+        continue;
+      }
+      if (Date.now() >= deadline) break;
+      await setTimeout(Math.min(50, 5 + attempt * 2) + Math.floor(Math.random() * 5));
+    }
+  } finally {
+    await unlink(temporary).catch(() => {});
+  }
+  const detail =
+    last?.verdict === 'foreign_host'
+      ? ` (propietario en otro host: ${last.owner?.host}; no se rompe automáticamente)`
+      : last?.verdict === 'unknown'
+        ? ` (propietario desconocido: formato anterior o escritura ajena; si no hay procesos de Foker activos, elimina ${path} manualmente)`
+        : last?.owner
+          ? ` (pid ${last.owner.pid} activo)`
+          : '';
+  throw new FokerError('FKR-VAL-003', `${options.busy ?? 'Recurso ocupado'}${detail}`);
+}
+
+export async function withLock<T>(path: string, body: () => Promise<T>, options: LockOptions = {}): Promise<T> {
+  const lock = await acquireLock(path, { busy: 'Ledger ocupado', ...options });
+  try {
+    return await body();
+  } finally {
+    await lock.release();
+  }
 }

@@ -22,6 +22,7 @@ export {
   TrustStore,
 } from '@foker/policy';
 export * from './attribution/index.js';
+export * from './authz/index.js';
 export * from './compressor/index.js';
 export { loadConfig, resolveConfig } from './config.js';
 export { gatherContextInputs } from './context.js';
@@ -33,9 +34,11 @@ export {
   toGateFinding as toDependencyGateFinding,
 } from './dependencies.js';
 export { renderTokensCss } from './design/tokens.js';
+export * from './exec/index.js';
 export * from './findings/index.js';
 export { drainGitWarnings, GIT_UNAVAILABLE_WARNING } from './git.js';
 export * from './git-hooks.js';
+export * from './integrity/index.js';
 export * from './requirements/index.js';
 export { gatherRequirements, REQUIREMENTS_FILES, selectRequirements, splitSections } from './requirements.js';
 export {

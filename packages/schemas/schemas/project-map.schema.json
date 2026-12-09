@@ -25,7 +25,7 @@
       "type": "string"
     },
     "schema_version": {
-      "const": 1
+      "const": 2
     },
     "foker_version": {
       "$ref": "../common/v1.json#/$defs/semver"
@@ -216,7 +216,7 @@
           ]
         },
         "language": {
-          "enum": ["typescript", "tsx", "javascript", "jsx"]
+          "enum": ["typescript", "tsx", "javascript", "jsx", "rust"]
         },
         "kind": {
           "enum": ["source", "test", "declaration", "config", "generated"]
@@ -283,7 +283,10 @@
             "type_alias",
             "enum",
             "variable",
-            "namespace"
+            "namespace",
+            "struct",
+            "trait",
+            "macro"
           ]
         },
         "tags": {

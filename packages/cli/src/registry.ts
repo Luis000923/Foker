@@ -1,9 +1,12 @@
+import { agentCommands } from './commands/agent.js';
 import { attributionCommand } from './commands/attribution.js';
+import { authCommands } from './commands/auth.js';
 import { autofokerCommand } from './commands/autofoker.js';
 import { contextCommand } from './commands/context.js';
 import { checkDepsCommand } from './commands/deps.js';
 import { devCommand } from './commands/dev.js';
 import { doctorCommand } from './commands/doctor.js';
+import { execCommand, logCommand } from './commands/exec.js';
 import { gitSanitizerCommand } from './commands/git-sanitizer.js';
 import { initCommand } from './commands/init.js';
 import { mapCommand } from './commands/map.js';
@@ -12,9 +15,10 @@ import { pendingCommands } from './commands/pending.js';
 import { policyCheckCommand } from './commands/policy.js';
 import { checkSecurityCommand } from './commands/security.js';
 import { skillCommands, skillInstallCommand } from './commands/skills.js';
+import { snapshotCommand } from './commands/snapshot.js';
 import { specCommand } from './commands/spec.js';
 import { syncCommand } from './commands/sync.js';
-import { taskCommands, validateCommand } from './commands/tasks.js';
+import { commitVerifyCommand, recoverCommand, taskCommands, validateCommand } from './commands/tasks.js';
 import { trustCommand } from './commands/trust.js';
 import { flag } from './types.js';
 export const commands = [
@@ -32,6 +36,8 @@ export const commands = [
     .map((c) => (c.name === 'trust' ? trustCommand : c)),
   validateCommand,
   ...taskCommands,
+  commitVerifyCommand,
+  recoverCommand,
   ...skillCommands,
   skillInstallCommand,
   checkSecurityCommand,
@@ -39,6 +45,11 @@ export const commands = [
   syncCommand,
   policyCheckCommand,
   doctorCommand,
+  execCommand,
+  logCommand,
+  snapshotCommand,
+  ...authCommands,
+  ...agentCommands,
 ];
 export const globalFlags = [
   flag('dry-run', 'boolean', 'Previsualiza archivos sin escribir'),

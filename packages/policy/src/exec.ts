@@ -106,6 +106,13 @@ export interface ExecOptions {
   root: string;
   /** Salida completa capturada (hasta 1 MiB), ya redactada. */
   onOutput?: (output: string) => void;
+  /**
+   * Cada fragmento crudo (sin redactar) en cuanto llega, por stream. Para quien guarda o resume la
+   * salida completa sin el tope de 1 MiB (`foker exec`); debe redactar antes de persistir.
+   */
+  onChunk?: (stream: 'stdout' | 'stderr', chunk: Buffer) => void;
+  /** Código y señal reales del proceso al cerrarse (`exit_code` es null si lo mató una señal). */
+  onExit?: (code: number | null, signal: NodeJS.Signals | null) => void;
   affectedPackages?: string[];
   env?: NodeJS.ProcessEnv;
   envAllowlist?: string[];
@@ -224,8 +231,14 @@ export async function runCheck(
       output = Buffer.concat([output, chunk]);
       if (output.length > 1024 * 1024) output = output.subarray(output.length - 1024 * 1024);
     };
-    child.stdout.on('data', capture);
-    child.stderr.on('data', capture);
+    child.stdout.on('data', (chunk: Buffer) => {
+      options.onChunk?.('stdout', chunk);
+      capture(chunk);
+    });
+    child.stderr.on('data', (chunk: Buffer) => {
+      options.onChunk?.('stderr', chunk);
+      capture(chunk);
+    });
     const kill = () => {
       timedOut = true;
       if (!child.pid) return;
@@ -254,8 +267,9 @@ export async function runCheck(
     options.signal?.addEventListener('abort', kill, { once: true });
     if (options.signal?.aborted) kill();
     child.on('error', () => finish({ ...result('skipped', null), notExecuted: true, code: 'FKR-VAL-004' }));
-    child.on('close', (code) =>
-      finish(result(timedOut ? 'timeout' : code === 0 ? 'pass' : 'fail', code, output.toString('utf8'))),
-    );
+    child.on('close', (code, signal) => {
+      options.onExit?.(code, signal);
+      finish(result(timedOut ? 'timeout' : code === 0 ? 'pass' : 'fail', code, output.toString('utf8')));
+    });
   });
 }

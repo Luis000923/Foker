@@ -1,0 +1,1333 @@
+{
+  "summary": {
+    "fixtures": 19,
+    "estimator": "bytes-lf/3.2@1 (estimado)",
+    "tokens_total": {
+      "raw": 28824,
+      "tail50": 7243,
+      "shrink": 20505,
+      "compact": 2568,
+      "standard": 3192
+    },
+    "gold_total": 497,
+    "lost": {
+      "compact": 0,
+      "standard": 0,
+      "tail50": 469,
+      "shrink": 408
+    },
+    "false_positives_compact": 0,
+    "exit_code_integrity": "19/19",
+    "over_budget": ["clippy-repetitive"],
+    "latency_ms_median_max": 1.15,
+    "ram": {
+      "rss_base_kib": 108148,
+      "rss_largest_fixture_kib": 111288,
+      "largest_fixture": "tsc-repetitive",
+      "synthetic_bytes": 52669577,
+      "rss_synthetic_kib": 138880,
+      "synthetic_wall_ms_incl_spawn": 941
+    },
+    "machine": "13th Gen Intel(R) Core(TM) i7-13620H ×16, node v22.23.2"
+  },
+  "rows": [
+    {
+      "name": "biome-fail",
+      "tool": "biome",
+      "case": "fail",
+      "status": "fail",
+      "bytes": {
+        "raw": 3688,
+        "compact": 686,
+        "standard": 645
+      },
+      "tokens": {
+        "raw": 1153,
+        "tail50": 615,
+        "shrink": 829,
+        "compact": 215,
+        "standard": 202
+      },
+      "reduction_pct": {
+        "compact": 81.4,
+        "standard": 82.5
+      },
+      "budget": "ok",
+      "latency_ms_median": 0.18,
+      "cpu_us_mean": 445,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 6,
+          "in_summary": 5,
+          "referenced": 1,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 6,
+          "in_summary": 6,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 6,
+          "in_summary": 3,
+          "referenced": 0,
+          "lost": 3,
+          "lost_keys": ["lint/style/useConst a.js:1", "lint/suspicious/noDoubleEquals a.js:2", "format a.js"],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 6,
+          "in_summary": 5,
+          "referenced": 0,
+          "lost": 1,
+          "lost_keys": ["lint/style/useConst a.js:1"],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 6,
+          "in_summary": 6,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        }
+      }
+    },
+    {
+      "name": "biome-pass-repo",
+      "tool": "biome",
+      "case": "pass",
+      "status": "pass",
+      "bytes": {
+        "raw": 61,
+        "compact": 177,
+        "standard": 177
+      },
+      "tokens": {
+        "raw": 20,
+        "tail50": 20,
+        "shrink": 19,
+        "compact": 56,
+        "standard": 56
+      },
+      "reduction_pct": {
+        "compact": -180,
+        "standard": -180
+      },
+      "budget": "ok",
+      "latency_ms_median": 0.01,
+      "cpu_us_mean": 12,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        }
+      }
+    },
+    {
+      "name": "cargo-check-fail",
+      "tool": "cargo-check",
+      "case": "fail",
+      "status": "fail",
+      "bytes": {
+        "raw": 1608,
+        "compact": 478,
+        "standard": 612
+      },
+      "tokens": {
+        "raw": 503,
+        "tail50": 503,
+        "shrink": 434,
+        "compact": 150,
+        "standard": 192
+      },
+      "reduction_pct": {
+        "compact": 70.2,
+        "standard": 61.8
+      },
+      "budget": "ok",
+      "latency_ms_median": 0.07,
+      "cpu_us_mean": 68,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 4,
+          "in_summary": 4,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 4,
+          "in_summary": 4,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 4,
+          "in_summary": 4,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 4,
+          "in_summary": 4,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 4,
+          "in_summary": 4,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        }
+      }
+    },
+    {
+      "name": "cargo-check-pass-repo",
+      "tool": "cargo-check",
+      "case": "pass",
+      "status": "pass",
+      "bytes": {
+        "raw": 72,
+        "compact": 206,
+        "standard": 206
+      },
+      "tokens": {
+        "raw": 23,
+        "tail50": 23,
+        "shrink": 23,
+        "compact": 65,
+        "standard": 65
+      },
+      "reduction_pct": {
+        "compact": -182.6,
+        "standard": -182.6
+      },
+      "budget": "ok",
+      "latency_ms_median": 0.01,
+      "cpu_us_mean": 6,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        }
+      }
+    },
+    {
+      "name": "cargo-test-fail",
+      "tool": "cargo-test",
+      "case": "fail",
+      "status": "fail",
+      "bytes": {
+        "raw": 1223,
+        "compact": 486,
+        "standard": 486
+      },
+      "tokens": {
+        "raw": 383,
+        "tail50": 369,
+        "shrink": 311,
+        "compact": 152,
+        "standard": 152
+      },
+      "reduction_pct": {
+        "compact": 60.3,
+        "standard": 60.3
+      },
+      "budget": "ok",
+      "latency_ms_median": 0.07,
+      "cpu_us_mean": 120,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 3,
+          "in_summary": 3,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 3,
+          "in_summary": 3,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 3,
+          "in_summary": 3,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 3,
+          "in_summary": 3,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 3,
+          "in_summary": 3,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        }
+      }
+    },
+    {
+      "name": "cargo-test-pass-repo",
+      "tool": "cargo-test",
+      "case": "large-pass",
+      "status": "pass",
+      "bytes": {
+        "raw": 3601,
+        "compact": 420,
+        "standard": 1053
+      },
+      "tokens": {
+        "raw": 1126,
+        "tail50": 612,
+        "shrink": 763,
+        "compact": 132,
+        "standard": 330
+      },
+      "reduction_pct": {
+        "compact": 88.3,
+        "standard": 70.7
+      },
+      "budget": "ok",
+      "latency_ms_median": 0.11,
+      "cpu_us_mean": 111,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        }
+      }
+    },
+    {
+      "name": "clippy-pass-repo",
+      "tool": "clippy",
+      "case": "pass",
+      "status": "pass",
+      "bytes": {
+        "raw": 72,
+        "compact": 202,
+        "standard": 202
+      },
+      "tokens": {
+        "raw": 23,
+        "tail50": 23,
+        "shrink": 23,
+        "compact": 64,
+        "standard": 64
+      },
+      "reduction_pct": {
+        "compact": -178.3,
+        "standard": -178.3
+      },
+      "budget": "ok",
+      "latency_ms_median": 0.01,
+      "cpu_us_mean": 8,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        }
+      }
+    },
+    {
+      "name": "clippy-repetitive",
+      "tool": "clippy",
+      "case": "repetitive",
+      "status": "pass",
+      "bytes": {
+        "raw": 25624,
+        "compact": 723,
+        "standard": 765
+      },
+      "tokens": {
+        "raw": 8008,
+        "tail50": 546,
+        "shrink": 2145,
+        "compact": 226,
+        "standard": 240
+      },
+      "reduction_pct": {
+        "compact": 97.2,
+        "standard": 97
+      },
+      "budget": "excedido",
+      "latency_ms_median": 1.15,
+      "cpu_us_mean": 3631,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 62,
+          "in_summary": 5,
+          "referenced": 57,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 62,
+          "in_summary": 8,
+          "referenced": 54,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 62,
+          "in_summary": 5,
+          "referenced": 0,
+          "lost": 57,
+          "lost_keys": [
+            "clippy::needless_return src/lib.rs:1",
+            "clippy::identity_op src/lib.rs:1",
+            "clippy::needless_return src/lib.rs:2",
+            "clippy::needless_return src/lib.rs:3",
+            "clippy::needless_return src/lib.rs:4"
+          ],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 62,
+          "in_summary": 62,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 62,
+          "in_summary": 62,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        }
+      }
+    },
+    {
+      "name": "dependency-security-repo",
+      "tool": "dependency-security",
+      "case": "pass",
+      "status": "pass",
+      "bytes": {
+        "raw": 301,
+        "compact": 320,
+        "standard": 320
+      },
+      "tokens": {
+        "raw": 95,
+        "tail50": 95,
+        "shrink": 94,
+        "compact": 100,
+        "standard": 100
+      },
+      "reduction_pct": {
+        "compact": -5.3,
+        "standard": -5.3
+      },
+      "budget": "ok",
+      "latency_ms_median": 0.01,
+      "cpu_us_mean": 16,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 1,
+          "in_summary": 1,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 1,
+          "in_summary": 1,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 1,
+          "in_summary": 1,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 1,
+          "in_summary": 1,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 1,
+          "in_summary": 1,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        }
+      }
+    },
+    {
+      "name": "killed-loop",
+      "tool": "generic",
+      "case": "interrupted",
+      "status": "killed",
+      "bytes": {
+        "raw": 1852,
+        "compact": 357,
+        "standard": 357
+      },
+      "tokens": {
+        "raw": 579,
+        "tail50": 297,
+        "shrink": 126,
+        "compact": 112,
+        "standard": 112
+      },
+      "reduction_pct": {
+        "compact": 80.7,
+        "standard": 80.7
+      },
+      "budget": "ok",
+      "latency_ms_median": 0.1,
+      "cpu_us_mean": 392,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        }
+      }
+    },
+    {
+      "name": "secret-scan-fail",
+      "tool": "secret-scan",
+      "case": "fail",
+      "status": "fail",
+      "bytes": {
+        "raw": 192,
+        "compact": 287,
+        "standard": 287
+      },
+      "tokens": {
+        "raw": 60,
+        "tail50": 60,
+        "shrink": 60,
+        "compact": 90,
+        "standard": 90
+      },
+      "reduction_pct": {
+        "compact": -50,
+        "standard": -50
+      },
+      "budget": "ok",
+      "latency_ms_median": 0.01,
+      "cpu_us_mean": 11,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 2,
+          "in_summary": 2,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 2,
+          "in_summary": 2,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 2,
+          "in_summary": 2,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 2,
+          "in_summary": 2,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 2,
+          "in_summary": 2,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        }
+      }
+    },
+    {
+      "name": "static-security-fail",
+      "tool": "static-security",
+      "case": "fail",
+      "status": "fail",
+      "bytes": {
+        "raw": 581,
+        "compact": 722,
+        "standard": 722
+      },
+      "tokens": {
+        "raw": 182,
+        "tail50": 182,
+        "shrink": 182,
+        "compact": 226,
+        "standard": 226
+      },
+      "reduction_pct": {
+        "compact": -24.2,
+        "standard": -24.2
+      },
+      "budget": "ok",
+      "latency_ms_median": 0.01,
+      "cpu_us_mean": 15,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 3,
+          "in_summary": 3,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 3,
+          "in_summary": 3,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 3,
+          "in_summary": 3,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 3,
+          "in_summary": 3,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 3,
+          "in_summary": 3,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        }
+      }
+    },
+    {
+      "name": "static-security-repo",
+      "tool": "static-security",
+      "case": "fail",
+      "status": "fail",
+      "bytes": {
+        "raw": 1065,
+        "compact": 917,
+        "standard": 917
+      },
+      "tokens": {
+        "raw": 333,
+        "tail50": 333,
+        "shrink": 333,
+        "compact": 287,
+        "standard": 287
+      },
+      "reduction_pct": {
+        "compact": 13.8,
+        "standard": 13.8
+      },
+      "budget": "ok",
+      "latency_ms_median": 0.02,
+      "cpu_us_mean": 21,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 5,
+          "in_summary": 5,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 5,
+          "in_summary": 5,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 5,
+          "in_summary": 5,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 5,
+          "in_summary": 5,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 5,
+          "in_summary": 5,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        }
+      }
+    },
+    {
+      "name": "tsc-fail",
+      "tool": "tsc",
+      "case": "fail",
+      "status": "fail",
+      "bytes": {
+        "raw": 539,
+        "compact": 580,
+        "standard": 580
+      },
+      "tokens": {
+        "raw": 169,
+        "tail50": 169,
+        "shrink": 169,
+        "compact": 182,
+        "standard": 182
+      },
+      "reduction_pct": {
+        "compact": -7.7,
+        "standard": -7.7
+      },
+      "budget": "ok",
+      "latency_ms_median": 0.02,
+      "cpu_us_mean": 22,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 7,
+          "in_summary": 7,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 7,
+          "in_summary": 7,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 7,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 7,
+          "lost_keys": ["TS2322 a.ts:1", "TS2551 a.ts:2", "TS2307 a.ts:3", "TS2304 a.ts:4", "TS18048 a.ts:5"],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 7,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 7,
+          "lost_keys": ["TS2322 a.ts:1", "TS2551 a.ts:2", "TS2307 a.ts:3", "TS2304 a.ts:4", "TS18048 a.ts:5"],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 7,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 7,
+          "lost_keys": ["TS2322 a.ts:1", "TS2551 a.ts:2", "TS2307 a.ts:3", "TS2304 a.ts:4", "TS18048 a.ts:5"],
+          "false_positives": 0
+        }
+      }
+    },
+    {
+      "name": "tsc-pass-repo",
+      "tool": "tsc",
+      "case": "pass",
+      "status": "pass",
+      "bytes": {
+        "raw": 221,
+        "compact": 160,
+        "standard": 160
+      },
+      "tokens": {
+        "raw": 70,
+        "tail50": 70,
+        "shrink": 69,
+        "compact": 50,
+        "standard": 50
+      },
+      "reduction_pct": {
+        "compact": 28.6,
+        "standard": 28.6
+      },
+      "budget": "ok",
+      "latency_ms_median": 0.01,
+      "cpu_us_mean": 16,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        }
+      }
+    },
+    {
+      "name": "tsc-repetitive",
+      "tool": "tsc",
+      "case": "repetitive",
+      "status": "fail",
+      "bytes": {
+        "raw": 31892,
+        "compact": 324,
+        "standard": 354
+      },
+      "tokens": {
+        "raw": 9967,
+        "tail50": 1250,
+        "shrink": 9966,
+        "compact": 102,
+        "standard": 111
+      },
+      "reduction_pct": {
+        "compact": 99,
+        "standard": 98.9
+      },
+      "budget": "ok",
+      "latency_ms_median": 0.54,
+      "cpu_us_mean": 935,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 400,
+          "in_summary": 2,
+          "referenced": 398,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 400,
+          "in_summary": 5,
+          "referenced": 395,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 400,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 400,
+          "lost_keys": ["TS2322 rep.ts:1", "TS2322 rep.ts:2", "TS2322 rep.ts:3", "TS2322 rep.ts:4", "TS2322 rep.ts:5"],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 400,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 400,
+          "lost_keys": ["TS2322 rep.ts:1", "TS2322 rep.ts:2", "TS2322 rep.ts:3", "TS2322 rep.ts:4", "TS2322 rep.ts:5"],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 400,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 400,
+          "lost_keys": ["TS2322 rep.ts:1", "TS2322 rep.ts:2", "TS2322 rep.ts:3", "TS2322 rep.ts:4", "TS2322 rep.ts:5"],
+          "false_positives": 0
+        }
+      }
+    },
+    {
+      "name": "vitest-fail",
+      "tool": "vitest",
+      "case": "fail",
+      "status": "fail",
+      "bytes": {
+        "raw": 2547,
+        "compact": 717,
+        "standard": 787
+      },
+      "tokens": {
+        "raw": 796,
+        "tail50": 499,
+        "shrink": 590,
+        "compact": 225,
+        "standard": 246
+      },
+      "reduction_pct": {
+        "compact": 71.7,
+        "standard": 69.1
+      },
+      "budget": "ok",
+      "latency_ms_median": 0.08,
+      "cpu_us_mean": 86,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 4,
+          "in_summary": 4,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 4,
+          "in_summary": 4,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 4,
+          "in_summary": 2,
+          "referenced": 0,
+          "lost": 2,
+          "lost_keys": ["vitest/fail lanza", "vitest/fail caso 0"],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 4,
+          "in_summary": 4,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 4,
+          "in_summary": 4,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        }
+      }
+    },
+    {
+      "name": "vitest-interrupted",
+      "tool": "vitest",
+      "case": "interrupted",
+      "status": "killed",
+      "bytes": {
+        "raw": 29,
+        "compact": 172,
+        "standard": 172
+      },
+      "tokens": {
+        "raw": 10,
+        "tail50": 10,
+        "shrink": 9,
+        "compact": 54,
+        "standard": 54
+      },
+      "reduction_pct": {
+        "compact": -440,
+        "standard": -440
+      },
+      "budget": "ok",
+      "latency_ms_median": 0.01,
+      "cpu_us_mean": 7,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        }
+      }
+    },
+    {
+      "name": "vitest-pass-repo-verbose",
+      "tool": "vitest",
+      "case": "large-pass",
+      "status": "pass",
+      "bytes": {
+        "raw": 17034,
+        "compact": 254,
+        "standard": 1383
+      },
+      "tokens": {
+        "raw": 5324,
+        "tail50": 1567,
+        "shrink": 4360,
+        "compact": 80,
+        "standard": 433
+      },
+      "reduction_pct": {
+        "compact": 98.5,
+        "standard": 91.9
+      },
+      "budget": "ok",
+      "latency_ms_median": 0.34,
+      "cpu_us_mean": 381,
+      "exit_code_integrity": true,
+      "diagnostics": {
+        "compact": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "standard": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "tail50": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "shrink": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        },
+        "raw": {
+          "gold": 0,
+          "in_summary": 0,
+          "referenced": 0,
+          "lost": 0,
+          "lost_keys": [],
+          "false_positives": 0
+        }
+      }
+    }
+  ]
+}

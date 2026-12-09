@@ -32,6 +32,30 @@ Resumen de FOKER-SPEC §7.7 y §19.
 - Los tests y `pnpm typecheck` consumen el código fuente de otros paquetes del workspace sin
   compilar: Vitest usa un alias y `tsc` la condición de exportación `@foker/source`.
 
+### Contrato de compilación y validación (FSDE-P2-08)
+
+- **Typecheck.** `pnpm typecheck` no lee `dist/`. Comprueba el candidato desde un checkout limpio sin
+  compilar. Los scripts de `scripts/` también toman sus tipos de `packages/*/src`:
+  - en TS, con `typeof import('../packages/<paquete>/src/index.js')`;
+  - en `.mjs`, con el equivalente JSDoc.
+  - Un `dist/` desactualizado no puede hacer pasar ni fallar el typecheck.
+- **Ejecución de scripts.** Node no ejecuta el TS de los paquetes, así que los scripts cargan los
+  artefactos compilados solo con `loadBuilt` o `builtPath` (`scripts/lib/built.mjs`). Antes de cargar,
+  se exige:
+  - que el artefacto exista;
+  - que ningún archivo de `src/` de un paquete compilado sea posterior a su `dist/index.js`.
+  - Si no se cumple, falla con un error que pide `pnpm build`. No ejecuta código desactualizado en
+    silencio.
+- **Prohibido:** un `import` estático de `../packages/*/dist/...` en `scripts/`.
+- **Límite.** La frescura se decide por mtime:
+  - detecta ediciones y checkouts posteriores a la compilación;
+  - no detecta un `dist/` con fechas falsificadas.
+- **Validación con Foker.**
+  - En `in_place`, los checks usan el working tree y `typecheck` ya no depende de `dist/`.
+  - En `snapshot`, `prepare` (`install`, `build`) reconstruye `dist/` dentro de la copia aislada del
+    candidato. Así los checks que ejecutan código compilado prueban artefactos derivados del
+    candidato.
+
 ## Esquemas y tipos
 
 `packages/schemas/schemas/*.json` (JSON Schema 2020-12) son la fuente única de los formatos de Foker

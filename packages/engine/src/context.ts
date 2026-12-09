@@ -10,7 +10,10 @@ async function optionalFile(path: string): Promise<string | undefined> {
   try {
     return await readFile(path, 'utf8');
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    // ENOTDIR: un archivo ocupa un segmento intermedio (p. ej. un ejecutable `foker` en la raíz);
+    // bajo él no puede existir el archivo pedido. Mismo criterio que requirements/index.ts.
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT' || code === 'ENOTDIR') return undefined;
     throw error;
   }
 }

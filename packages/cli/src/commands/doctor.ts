@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { estimateTokens, versionInfo } from '@foker/core';
 import { FOKER_GITIGNORE_RULES, FokerError, isTrusted, loadConfig, matchGlobs } from '@foker/engine';
-import { type HostId, MANIFEST_PATH } from '@foker/integrations';
+import { type HostId, hostBinaries, MANIFEST_PATH } from '@foker/integrations';
 import { type Command, flag } from '../types.js';
 import { runSync } from './sync.js';
 
@@ -41,13 +41,7 @@ export async function checkHost(
     await exec(command, args, { cwd: root, env, timeout: 5000, maxBuffer: 64 * 1024 });
   },
 ): Promise<Check[]> {
-  const commands: Record<HostId, string> = {
-    'claude-code': 'claude',
-    codex: 'codex',
-    opencode: 'opencode',
-    antigravity: 'agy',
-  };
-  const command = commands[target];
+  const command = hostBinaries[target];
   const id = `host:${target}`;
   try {
     await probe(command, ['--version']);

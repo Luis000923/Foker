@@ -1,6 +1,6 @@
 {
   "$schema": "https://foker.dev/schemas/project-map/v1.json",
-  "schema_version": 1,
+  "schema_version": 2,
   "foker_version": "0.1.0",
   "generator": {
     "engine": "0.1.0",

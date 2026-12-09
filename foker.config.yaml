@@ -1,0 +1,19 @@
+# Foker gestionando su propio repositorio (FSDE, ADR-043). Ruta protegida: la edita una persona
+# y cualquier cambio en validation o env_allowlist exige volver a ejecutar «foker trust».
+# Sin sección map: se usan los defaults del núcleo, los mismos que mide `pnpm bench:selfdev`.
+version: 1
+project:
+  name: foker
+validation:
+  profiles:
+    quick: { checks: [typecheck, lint, secrets] }
+    default: { checks: [typecheck, lint, test-ts, test-rust, secrets] }
+    security: { checks: [static-security, dependency-security, secrets] }
+  checks:
+    typecheck: { run: ["pnpm", "typecheck"], timeout_s: 300 }
+    lint: { run: ["pnpm", "lint"], timeout_s: 120 }
+    test-ts: { run: ["pnpm", "exec", "vitest", "run"], timeout_s: 600 }
+    test-rust: { run: ["cargo", "test", "--workspace", "-q"], timeout_s: 900 }
+    secrets: { builtin: secret-scan }
+    static-security: { builtin: static-security }
+    dependency-security: { builtin: dependency-security }

@@ -1,9 +1,12 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import {
   assertUnprotectedScope,
   canonicalAnswers,
   FokerError,
   hashCanonicalJson,
   loadConfig,
+  matchGlobs,
   protectedPathsInScope,
   renderTokensCss,
   TaskStore,
@@ -262,6 +265,30 @@ export async function buildBrief(root: string, item: AutofokerItem, decision: Ro
   };
 }
 
+const run = promisify(execFile);
+
+/**
+ * Cambios sin commitear (modificados o nuevos no ignorados) fuera del alcance. Desde FTIE-4 el Baseline
+ * Integrity Gate valida contra el alcance todo lo que difiere del commit de `begin`: una tarea reclamada con
+ * el plan sin commitear acabaría BLOCKED. Se rechaza antes de crearla, con la causa y la acción.
+ */
+async function dirtyOutsideScope(root: string, scope: string[]): Promise<string[]> {
+  const { stdout } = await run('git', ['status', '--porcelain=v1', '-z', '--untracked-files=all'], {
+    cwd: root,
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const paths: string[] = [];
+  const entries = stdout.split('\0');
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i] ?? '';
+    if (entry.length < 4) continue;
+    paths.push(entry.slice(3));
+    // En renombrados y copias la ruta de origen va en la entrada siguiente.
+    if (entry[0] === 'R' || entry[0] === 'C') paths.push(entries[++i] ?? '');
+  }
+  return paths.filter((p) => p && !matchGlobs(p, scope)).sort();
+}
+
 export interface ClaimOptions {
   host?: HostTarget;
   actor?: string;
@@ -290,6 +317,12 @@ export async function claimItem(root: string, id: string, options: ClaimOptions 
           : `${id} no está listo (estado ${item.status}; dependencias ${item.deps.filter((d) => !done(state.items, d)).join(', ') || 'ok'})`,
       );
     }
+    const dirty = await dirtyOutsideScope(root, item.scope);
+    if (dirty.length)
+      throw new FokerError(
+        'FKR-TSK-002',
+        `${id}: hay ${dirty.length} cambios sin commitear fuera de su alcance (${dirty.slice(0, 5).join(', ')}${dirty.length > 5 ? ', …' : ''}). Foker valida contra el alcance todo lo que difiere del commit inicial de la tarea: commitea el plan y el trabajo terminado antes de reclamar.`,
+      );
     const decision = route({
       config: models,
       features: classifyTask(item, floors[item.agent] ?? 'economy'),

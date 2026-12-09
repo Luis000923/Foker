@@ -808,7 +808,14 @@
                 "pattern": "^\\.foker/runs/tsk_[0-9A-HJKMNP-TV-Z]{26}/[1-5]/evidence(\\.[0-9]+)?\\.json$"
               },
               "next_action": {
-                "enum": ["done", "fix_and_resubmit", "await_human_approval", "blocked_contact_human", "failed"]
+                "enum": [
+                  "done",
+                  "fix_and_resubmit",
+                  "await_human_approval",
+                  "blocked_contact_human",
+                  "commit",
+                  "failed"
+                ]
               },
               "diagnostics": {
                 "$ref": "#/$defs/diagnostics"
@@ -827,6 +834,63 @@
         "openWorldHint": false
       },
       "timeout_s": 600
+    }
+  ],
+  "executionTools": [
+    {
+      "name": "foker_exec",
+      "title": "Check autorizado",
+      "description": "Ejecuta un check autorizado. Devuelve estado y ref.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["check"],
+        "properties": { "check": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$" } }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref", "exit", "status"],
+        "properties": {
+          "ref": { "type": "string" },
+          "exit": { "type": "integer" },
+          "status": { "type": "string" },
+          "incomplete": { "type": "boolean" }
+        }
+      },
+      "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": true },
+      "timeout_s": 900
+    },
+    {
+      "name": "foker_log",
+      "title": "Página de log",
+      "description": "Lee log redactado por ref. Continúa con next.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref"],
+        "properties": {
+          "ref": { "type": "string", "pattern": "^LOG-[0-9]{4,9}$" },
+          "line": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+          "offset": { "type": "integer", "minimum": 0, "maximum": 2147483647 }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref"],
+        "properties": {
+          "ref": { "type": "string" },
+          "next": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["line", "offset"],
+            "properties": { "line": { "type": "integer" }, "offset": { "type": "integer" } }
+          }
+        }
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
+      "timeout_s": 30
     }
   ],
   "$defs": {

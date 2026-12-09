@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "declared_before": "cambios de producción del incremento 6 sobre tests asociados",
+  "oracle": "tareas v1 de scripts/bench-selfdev.ts (ref 6efda28, 200 commits, ≤6 archivos de código); v1 no se modifica",
+  "split": {
+    "rule": "parseInt(commit corto, 16) % 2 === 0 → cal; si no → eval",
+    "note": "regla fija y ciega a resultados; la calibración ajusta parámetros, la evaluación se abre una vez"
+  },
+  "hypothesis": "Un test que importa o usa un archivo seleccionado por señal directa es contexto necesario para cambiarlo; referenciarlo en L0 recupera omisiones de oro sin coste relevante.",
+  "acceptance": {
+    "eval_recall_ts": "mayor que la línea base",
+    "eval_recall_global": "no menor que la línea base",
+    "eval_tokens_used_mean": "aumento ≤ 5 % con el presupuesto por defecto",
+    "eval_file_precision": "registrar; no puede caer más de un 10 % relativo",
+    "v2_eval": "las 6 consultas de bench/retrieval-v2 no empeoran en F",
+    "budgets": [1000, 2000, 4000, 8000, 16000]
+  },
+  "reporting": "en v1 una entrada L0 cuenta como recuperada; se informa además el recall solo de entradas L1+ para no inflar el resultado"
+}

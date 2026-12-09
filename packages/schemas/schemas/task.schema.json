@@ -42,6 +42,10 @@
     "created_by": { "$ref": "#/$defs/actor" },
     "baseline": { "$ref": "#/$defs/baseline" },
     "approvals": { "type": "array", "items": { "$ref": "#/$defs/approval" } },
+    "commit_required": {
+      "description": "FTIE-4. La tarea termina con un commit verificado (foker task commit): la validación sin aprobación pendiente lleva a VALIDATED, la aprobación a APPROVED y solo el commit a COMPLETED.",
+      "type": "boolean"
+    },
     "last_gates": { "type": "array", "items": { "$ref": "../common/v1.json#/$defs/gateResult" } },
     "next_action": { "$ref": "#/$defs/nextAction" },
     "blocked_reason": { "type": ["string", "null"] }
@@ -55,6 +59,8 @@
         "VALIDATING",
         "REJECTED",
         "AWAITING_APPROVAL",
+        "VALIDATED",
+        "APPROVED",
         "BLOCKED",
         "COMPLETED",
         "FAILED",
@@ -68,15 +74,16 @@
         "fix_and_resubmit",
         "await_human_approval",
         "blocked_contact_human",
+        "commit",
         "done",
         "failed",
         "cancelled"
       ]
     },
     "actor": {
-      "description": "mcp:<clientInfo.name> | cli:<usuario> | foker (transiciones automáticas).",
+      "description": "mcp:<clientInfo.name> | cli:<usuario> (declarativo) | id:<identidad> (autorización firmada verificada, FTIE-3) | foker (transiciones automáticas).",
       "type": "string",
-      "pattern": "^(mcp:.+|cli:.+|foker)$"
+      "pattern": "^(mcp:.+|cli:.+|id:[a-z0-9][a-z0-9._-]{1,62}|foker)$"
     },
     "scope": {
       "type": "object",
@@ -130,7 +137,48 @@
         "reason": { "type": ["string", "null"] },
         "evidence_ref": { "type": ["string", "null"] },
         "evidence_hash": { "$ref": "../common/v1.json#/$defs/hash" },
-        "prev_hash": { "anyOf": [{ "$ref": "../common/v1.json#/$defs/hash" }, { "type": "null" }] }
+        "prev_hash": { "anyOf": [{ "$ref": "../common/v1.json#/$defs/hash" }, { "type": "null" }] },
+        "assurance": {
+          "description": "FTIE-3. Nivel de garantía de una acción humana: L0/L1 son declarativos y no distinguen persona de agente; L2 = desafío firmado verificado.",
+          "enum": ["L0", "L1", "L2", "L3"]
+        },
+        "authorization": {
+          "description": "FTIE-3. Autorización firmada consumida en esta transición (solo L2). El desafío y la firma están en ref.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "challenge_digest",
+            "signature_digest",
+            "identity",
+            "identity_type",
+            "fingerprint",
+            "variant",
+            "ref"
+          ],
+          "properties": {
+            "challenge_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+            "signature_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+            "identity": { "type": "string" },
+            "identity_type": { "enum": ["developer", "approver", "policy_admin", "agent", "ci", "external_verifier"] },
+            "fingerprint": { "type": "string", "pattern": "^SHA256:[A-Za-z0-9+/]{43}$" },
+            "variant": { "enum": ["L2a", "L2b"] },
+            "ref": { "type": "string" }
+          }
+        },
+        "commit": {
+          "description": "FTIE-4. Commit creado por foker task commit y su attestation.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sha", "ref", "parent", "tree", "attestation_digest", "attestation_ref"],
+          "properties": {
+            "sha": { "type": "string", "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$" },
+            "ref": { "type": "string" },
+            "parent": { "type": "string", "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$" },
+            "tree": { "type": "string", "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$" },
+            "attestation_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+            "attestation_ref": { "type": "string" }
+          }
+        }
       }
     },
     "change": {
@@ -168,7 +216,19 @@
         "map_hash": { "$ref": "../common/v1.json#/$defs/hash" },
         "changes": { "type": "array", "items": { "$ref": "#/$defs/change" } },
         "gates": { "type": "array", "items": { "$ref": "../common/v1.json#/$defs/gateResult" } },
-        "result": { "$ref": "#/$defs/state" }
+        "result": { "$ref": "#/$defs/state" },
+        "sealed": {
+          "description": "FTIE-2: referencia a la evidencia v2 sellada de la misma validación. Ausente en evidencia legacy, que no gana garantías nuevas.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["schema", "ref", "evidence_digest", "result"],
+          "properties": {
+            "schema": { "const": "foker.evidence/2" },
+            "ref": { "type": "string" },
+            "evidence_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+            "result": { "enum": ["COMPLETED", "REJECTED", "BLOCKED", "AWAITING_APPROVAL", "INVALIDATED"] }
+          }
+        }
       }
     }
   }

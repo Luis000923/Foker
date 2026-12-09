@@ -1,12 +1,20 @@
+import { readFile } from 'node:fs/promises';
 import { userInfo } from 'node:os';
+import { resolve } from 'node:path';
 import { FokerError } from '@foker/core';
 import {
+  assertProfileExists,
   assertUnprotectedScope,
+  describeChallenge,
+  type HumanOptions,
   loadConfig,
   openEngine,
+  parseChallenge,
+  recoverRepository,
   submitTask,
   TaskStore,
   validateProfile,
+  verifyCommit,
   verifyTask,
 } from '@foker/engine';
 import type { ProjectMap } from '@foker/schemas';
@@ -20,9 +28,29 @@ const list = (value: boolean | string | string[] | undefined) =>
 const exit = (state: string) =>
   ['REJECTED', 'FAILED', 'fail'].includes(state)
     ? 1
-    : ['AWAITING_APPROVAL', 'BLOCKED', 'blocked'].includes(state)
+    : ['AWAITING_APPROVAL', 'VALIDATED', 'APPROVED', 'BLOCKED', 'blocked'].includes(state)
       ? 6
       : 0;
+const HUMAN_REQUIRED =
+  'Acción humana: confirma en un terminal (L1, solo sin registro de autorización) o aporta --authorization y --signature (L2)\n';
+/**
+ * Prueba aportada por el punto de entrada. Con firma: L2, se verifica en TaskStore (no hace falta TTY). Sin
+ * firma: confirmación por TTY, registrada como L1 declarativo; en modo enforced TaskStore la rechaza.
+ */
+async function humanOptions(ctx: Context, question: string): Promise<HumanOptions | null> {
+  const authPath = ctx.flags['authorization'] ? String(ctx.flags['authorization']) : '';
+  const sigPath = ctx.flags['signature'] ? String(ctx.flags['signature']) : '';
+  if (authPath || sigPath) {
+    if (!authPath || !sigPath) throw new FokerError('FKR-INP-001', '--authorization y --signature van juntos');
+    const challenge = parseChallenge(await readFile(resolve(ctx.cwd, authPath), 'utf8'));
+    const signature = await readFile(resolve(ctx.cwd, sigPath), 'utf8');
+    if (!ctx.nonInteractive) ctx.display(describeChallenge(challenge));
+    return { authorization: { challenge, signature } };
+  }
+  if (ctx.nonInteractive || !ctx.confirm) return null;
+  if (!(await ctx.confirm(question))) return null;
+  return { assurance: 'L1' };
+}
 const options = (ctx: Context) => ({
   ...(ctx.trustBaseDir ? { trustBaseDir: ctx.trustBaseDir } : {}),
   ...(ctx.flags['config'] ? { configPath: String(ctx.flags['config']) } : {}),
@@ -59,7 +87,16 @@ const flags = [
   flag('skill', 'string', 'Skill'),
   flag('reason', 'string', 'Razón'),
   flag('summary', 'string', 'Resumen del intento'),
-  flag('yes', 'boolean', 'Confirma en CI explícito'),
+  flag('isolation', 'string', 'submit: in_place o snapshot (por defecto validation.isolation.mode o in_place)'),
+  flag('authorization', 'string', 'approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge)'),
+  flag('signature', 'string', 'approve/reject/unblock: firma SSHSIG del desafío (.sig)'),
+  flag('commit', 'boolean', 'begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit)'),
+  flag('message', 'string', 'commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence)'),
+  flag(
+    'ack-hooks',
+    'boolean',
+    'commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation)',
+  ),
 ];
 export const taskCommands: Command[] = [
   'begin',
@@ -71,6 +108,7 @@ export const taskCommands: Command[] = [
   'unblock',
   'cancel',
   'verify',
+  'commit',
 ].map((action) => ({
   name: `task ${action}`,
   description: `Tareas: ${action}`,
@@ -84,19 +122,22 @@ export const taskCommands: Command[] = [
     let code = 0;
     const scope = ctx.flags['scope'] as [string, ...string[]];
     if (['approve', 'reject', 'unblock'].includes(action)) {
-      const explicitCI = ctx.flags['ci'] && ctx.env['CI'] === 'true';
-      if (!explicitCI && (ctx.nonInteractive || !ctx.confirm))
-        return { data: null, warnings: [], exitCode: 6, human: 'Acción humana requiere TTY y confirmación\n' };
-      if (!explicitCI && !(await ctx.confirm?.(`¿Confirmar ${action} ${id}? [s/N] `)))
-        return { data: null, warnings: [], exitCode: 6 };
+      // FTIE-3: --ci y CI=true ya no sustituyen una autorización humana (ADR-048, decisión 6).
       const actor = `cli:${userInfo().username}`;
       const reason = ctx.flags['reason'] ? String(ctx.flags['reason']) : undefined;
+      const human = await humanOptions(ctx, `¿Confirmar ${action} ${id}? [s/N] `);
+      if (!human) return { data: null, warnings: [], exitCode: 6, human: HUMAN_REQUIRED };
+      const authorized = new TaskStore(ctx.cwd, {
+        actor,
+        ...(ctx.trustBaseDir ? { authzBaseDir: ctx.trustBaseDir } : {}),
+        ...(ctx.flags['config'] ? { configPath: String(ctx.flags['config']) } : {}),
+      });
       data =
         action === 'approve'
-          ? await store.approve(id as string, actor, reason)
+          ? await authorized.approve(id as string, actor, reason, human)
           : action === 'reject'
-            ? await store.reject(id as string, actor, reason)
-            : await store.unblock(id as string, actor, reason, scope.length ? { paths: scope } : undefined);
+            ? await authorized.reject(id as string, actor, reason, human)
+            : await authorized.unblock(id as string, actor, reason, scope.length ? { paths: scope } : undefined, human);
       code = action === 'reject' ? 1 : exit((data as { state: string }).state);
     } else if (action === 'begin') {
       const loaded = await loadConfig(ctx.cwd, ctx.flags['config'] ? { configPath: String(ctx.flags['config']) } : {});
@@ -108,27 +149,59 @@ export const taskCommands: Command[] = [
         loaded.policy.protected_paths,
         project.files.map((f) => f.id),
       );
+      assertProfileExists(loaded.config, String(ctx.flags['profile'] || 'default'));
       data = await new TaskStore(ctx.cwd, {
         actor: `cli:${userInfo().username}`,
         maxActive: loaded.policy.tasks.max_active ?? 5,
         ...options(ctx),
-      }).begin({
-        description: id as string,
-        scope: { paths: scope },
-        profile: String(ctx.flags['profile'] || 'default'),
-        ...(ctx.flags['skill'] ? { skill: String(ctx.flags['skill']) } : {}),
-        max_attempts: loaded.policy.tasks.max_attempts_default ?? 3,
-      });
+      }).begin(
+        {
+          description: id as string,
+          scope: { paths: scope },
+          profile: String(ctx.flags['profile'] || 'default'),
+          ...(ctx.flags['skill'] ? { skill: String(ctx.flags['skill']) } : {}),
+          max_attempts: loaded.policy.tasks.max_attempts_default ?? 3,
+        },
+        undefined,
+        { commit_required: Boolean(ctx.flags['commit']) },
+      );
     } else if (action === 'submit') {
+      const isolation = ctx.flags['isolation'] ? String(ctx.flags['isolation']) : undefined;
+      if (isolation !== undefined && isolation !== 'in_place' && isolation !== 'snapshot')
+        throw new FokerError('FKR-INP-001', '--isolation admite in_place o snapshot');
       data = await submitTask(ctx.cwd, id as string, {
         ...options(ctx),
+        ...(isolation ? { mode: isolation } : {}),
         ...(ctx.flags['summary'] ? { summary: String(ctx.flags['summary']) } : {}),
       });
       code = exit((data as { state: string }).state);
     } else if (action === 'verify') {
       const verified = await verifyTask(ctx.cwd, id as string, options(ctx));
       data = verified;
-      code = verified.matches ? exit(verified.evidence.result) : 1;
+      code = verified.matches && verified.submitted ? exit(verified.submitted.result) : 1;
+    } else if (action === 'commit') {
+      // FTIE-4: commit verificado del árbol validado (o aprobado). Sin push, sin merge, sin reescribir historial.
+      if (!ctx.flags['message']) throw new FokerError('FKR-INP-001', 'task commit exige --message');
+      const out = await new TaskStore(ctx.cwd, {
+        actor: `cli:${userInfo().username}`,
+        ...(ctx.trustBaseDir ? { authzBaseDir: ctx.trustBaseDir } : {}),
+        ...(ctx.flags['config'] ? { configPath: String(ctx.flags['config']) } : {}),
+      }).commit(id as string, {
+        message: String(ctx.flags['message']),
+        hooks: ctx.flags['ack-hooks'] ? 'acknowledge' : 'reject',
+      });
+      data = {
+        task_id: out.task.task_id,
+        state: out.task.state,
+        commit: out.commit.commit,
+        ref: out.commit.ref,
+        parent: out.commit.parent,
+        tree: out.commit.tree,
+        recovered: out.commit.recovered,
+        attestation_ref: out.commit.attestation_ref,
+        attestation_digest: out.commit.attestation.attestation_digest,
+        level: out.commit.attestation.level,
+      };
     } else if (action === 'cancel') data = await store.cancel(id as string);
     else {
       data = id ? await store.get(id) : await store.list();
@@ -137,3 +210,49 @@ export const taskCommands: Command[] = [
     return { data, warnings: [], exitCode: code, human: `${JSON.stringify(data, null, 2)}\n` };
   },
 }));
+
+/** FTIE-4 · verificador independiente: no consulta TaskStore; con --require, un commit sin attestation falla. */
+export const recoverCommand: Command = {
+  name: 'recover',
+  description:
+    'Recupera transacciones interrumpidas (journal de tareas, commits publicados, consumos de autorización) sin conceder permisos',
+  flags: [],
+  maxArgs: 0,
+  async run(ctx) {
+    const root = resolve(ctx.cwd);
+    const data = await recoverRepository(root, new TaskStore(root, { actor: 'foker' }), {
+      dryRun: Boolean(ctx.flags['dry-run']),
+    });
+    const changed = [
+      ...data.tasks
+        .filter((t) => t.journal !== 'none' || t.commit !== 'none')
+        .map((t) => `  ${t.task_id}: journal=${t.journal} commit=${t.commit} → ${t.state}`),
+      ...data.authorizations.map(
+        (a) => `  autorización ${a.challenge_digest.slice(0, 19)}… ${a.operation}: ${a.result}`,
+      ),
+      ...data.orphan_attestations.map((o) => `  attestation sin commit publicado: ${o.commit} (${o.task_id ?? '?'})`),
+      ...data.human_required.map((h) => `  intervención humana: ${h}`),
+    ];
+    return {
+      data,
+      warnings: [],
+      exitCode: data.human_required.length ? 6 : 0,
+      human: `recover${data.dry_run ? ' (dry-run)' : ''}: ${data.tasks.length} tareas${changed.length ? `\n${changed.join('\n')}` : ', nada pendiente'}\n`,
+    };
+  },
+};
+
+export const commitVerifyCommand: Command = {
+  name: 'commit verify',
+  description: 'Verifica la attestation Foker de un commit (refs/notes/foker-attest)',
+  flags: [flag('require', 'boolean', 'Un commit sin attestation es un fallo (CI, ramas con commits verificados)')],
+  maxArgs: 1,
+  async run(ctx) {
+    const data = await verifyCommit(ctx.cwd, ctx.args[0] ?? 'HEAD', { require: Boolean(ctx.flags['require']) });
+    const lines = [
+      `${data.status} ${data.commit}${data.task_id ? ` (${data.task_id}#${data.attempt}, nivel ${data.level})` : ''}`,
+      ...data.checks.map((c) => `  ${c.status.padEnd(11)} ${c.name}${c.detail ? `: ${c.detail}` : ''}`),
+    ];
+    return { data, warnings: [], exitCode: data.status === 'failed' ? 1 : 0, human: `${lines.join('\n')}\n` };
+  },
+};

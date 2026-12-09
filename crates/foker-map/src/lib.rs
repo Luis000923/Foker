@@ -17,6 +17,7 @@ pub mod path;
 pub mod project;
 pub mod query;
 pub mod resolve;
+pub mod rust;
 pub mod store;
 pub mod text;
 
@@ -27,6 +28,6 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Versión del esquema de `.foker/project-map.json` (`schema_version`, FOKER-SPEC §17).
 /// Un mapa con otra versión se trata como caché inválida y se reconstruye.
-pub const MAP_SCHEMA_VERSION: u32 = 1;
+pub const MAP_SCHEMA_VERSION: u32 = 2;
 #[doc(hidden)]
 pub mod testing;

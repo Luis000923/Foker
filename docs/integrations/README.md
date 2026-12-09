@@ -1,5 +1,8 @@
 # Integraciones con agentes anfitriones
 
+Para publicar solo checks y recuperar logs sin instalar roles ni permisos, ver
+[ejecución desde agentes](execution.md): instalación reversible, matriz, pruebas y límites.
+
 Resumen de FOKER-SPEC §14. `foker sync` genera la configuración nativa de cada anfitrión de forma
 determinista; `foker sync --check` falla (exit 1) si algo difiere, útil en CI.
 

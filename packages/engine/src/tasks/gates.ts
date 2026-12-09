@@ -1,4 +1,4 @@
-import { lstat, mkdir, open, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import {
   type Engine,
@@ -9,7 +9,7 @@ import {
   openEngine,
   PACKAGE_VERSION,
 } from '@foker/core';
-import { DEFAULT_POLICY, scanAddedLines, TrustStore } from '@foker/policy';
+import { DEFAULT_POLICY, scanAddedLines } from '@foker/policy';
 import type {
   CheckResult,
   Finding,
@@ -20,31 +20,53 @@ import type {
   TaskEvidence,
   TaskRecord,
 } from '@foker/schemas';
+import { isTrustedAuthorized, trustOptions } from '../authz/trust.js';
 import { loadConfig } from '../config.js';
 import { dependencyGateFindings, runDependencyCheck } from '../dependencies.js';
 import { type FindingParser, runProfileCheck } from '../findings/index.js';
 import { gitDirtyFiles, gitRead } from '../git.js';
+import { type PreexistingChange, preexistingChanges } from '../integrity/baseline-gate.js';
 import { checkSecurity } from '../security.js';
 import { effectiveWritePaths, loadSkill } from '../skills/index.js';
 import { BaselineTamperedError, diffSinceBaseline, treeSnapshot } from './baseline.js';
-import { TaskStore } from './index.js';
+import { acquireLock } from './storage.js';
 
-type Options = { trustBaseDir?: string; configPath?: string };
-type Loaded = Awaited<ReturnType<typeof loadConfig>>;
+export type Options = { trustBaseDir?: string; configPath?: string };
+export type Loaded = Awaited<ReturnType<typeof loadConfig>>;
+/**
+ * Contexto de una transacción de validación (FTIE-2). Sin él, `evaluate` se comporta como antes.
+ * - `trustRoot`: raíz cuya confianza se consulta cuando los gates leen un snapshot.
+ * - `extraEnv`: variables `pass_env` que reciben los checks (registradas en la evidencia).
+ * - `policyFloor`: policy del baseline; la del candidato no puede retirar rutas protegidas ni de aprobación.
+ * - `pendingBeforeBegin`: rutas protegidas o de aprobación ya modificadas antes de `begin` (R8).
+ * - `dropChanges`: rutas ausentes del snapshot que no forman parte del candidato (ignoradas).
+ * - `out`: configuración efectiva usada, para sellarla en la evidencia.
+ */
+export interface EvalContext {
+  trustRoot?: string;
+  extraEnv?: Record<string, string>;
+  policyFloor?: Loaded['policy'];
+  pendingBeforeBegin?: { path: string; deleted: boolean }[];
+  dropChanges?: Set<string>;
+  out?: { loaded?: Loaded; packages?: string[]; preexisting?: PreexistingChange[] };
+}
 const hash = (value: unknown) => hashCanonicalJson(JSON.stringify(value));
-async function locked<T>(root: string, body: () => Promise<T>): Promise<T> {
+/**
+ * Lock de validación del worktree (FTIE-5: Lock Manager de `storage.ts`). Un lock huérfano del mismo host
+ * (proceso inexistente, PID reutilizado o reinicio) se recupera con `recovered: true`; nunca se rompe uno
+ * vivo, de otro host o de propietario desconocido. Sin espera: la segunda validación falla con FKR-VAL-003.
+ */
+export async function locked<T>(root: string, body: (info: { recovered: boolean }) => Promise<T>): Promise<T> {
   root = resolve(root);
   await mkdir(join(root, '.foker'), { recursive: true });
-  const path = join(root, '.foker/validate.lock');
-  const lock = await open(path, 'wx').catch((error: NodeJS.ErrnoException) => {
-    if (error.code === 'EEXIST') throw new FokerError('FKR-VAL-003', 'Otra validación está en curso');
-    throw error;
+  const lock = await acquireLock(join(root, '.foker/validate.lock'), {
+    waitMs: 0,
+    busy: 'Otra validación está en curso',
   });
   try {
-    return await body();
+    return await body({ recovered: lock.recovered });
   } finally {
-    await lock.close();
-    await unlink(path);
+    await lock.release();
   }
 }
 async function affected(engine: Engine, paths: string[]) {
@@ -124,12 +146,13 @@ async function execute(
   options: Options,
   gate: GateResult['gate'],
   secrets: Finding[] = [],
+  ctx: EvalContext = {},
 ): Promise<GateResult> {
   assertChecksExist(
     loaded.config.validation.checks,
     names.map((name) => ({ name, origin: gate === 'skill' ? 'la skill de la tarea' : 'el perfil de validación' })),
   );
-  if (!(await new TrustStore(options.trustBaseDir).isTrusted(root, loaded.commandsHash)))
+  if (!(await isTrustedAuthorized(ctx.trustRoot ?? root, loaded.commandsHash, trustOptions(options))))
     return {
       gate,
       status: 'blocked',
@@ -144,7 +167,12 @@ async function execute(
     if ('run' in check) {
       const result = await runProfileCheck(
         { ...check, name, parser: (check.parser ?? 'generic') as FindingParser },
-        { root, affectedPackages: packages, envAllowlist: loaded.policy.env_allowlist },
+        {
+          root,
+          affectedPackages: packages,
+          envAllowlist: [...loaded.policy.env_allowlist, ...Object.keys(ctx.extraEnv ?? {})],
+          ...(ctx.extraEnv ? { env: { ...process.env, ...ctx.extraEnv } } : {}),
+        },
       );
       if (result.notExecuted) {
         blocked = true;
@@ -184,17 +212,32 @@ async function execute(
     findings: checks.flatMap((c) => c.findings),
   };
 }
-function profileChecks(loaded: Loaded, profile: string) {
-  const found = loaded.config.validation.profiles[profile];
-  if (!found) throw new FokerError('FKR-VAL-001', `Perfil inexistente: ${profile}`);
-  return found.checks;
+/**
+ * Falla si el perfil no está definido. Se llama en `task begin` (CLI y MCP) para que una tarea no
+ * nazca con un perfil que `submit` no podrá validar; no hay perfil implícito que relaje los gates.
+ */
+export function assertProfileExists(config: Pick<Loaded['config'], 'validation'>, profile: string) {
+  const found = config.validation.profiles[profile];
+  if (found) return found;
+  const defined = Object.keys(config.validation.profiles);
+  throw new FokerError(
+    'FKR-VAL-001',
+    `Perfil inexistente: ${profile}. Definidos en validation.profiles: ${defined.join(', ') || 'ninguno'}. ` +
+      (defined.length
+        ? 'Elige uno con --profile.'
+        : 'Falta foker.config.yaml o no define perfiles: ejecuta «foker init» o añádelos (ruta protegida, la edita una persona).'),
+  );
 }
-async function skillFor(root: string, task: TaskRecord, options: Options = {}): Promise<FokerSkill | null> {
+export function profileChecks(loaded: Loaded, profile: string) {
+  return assertProfileExists(loaded.config, profile).checks;
+}
+export async function skillFor(root: string, task: TaskRecord, options: Options = {}): Promise<FokerSkill | null> {
   if (!task.skill) return null;
   return (await loadSkill(root, task.skill, options)).manifest;
 }
 async function baselineText(root: string, task: Pick<TaskRecord, 'baseline'>, path: string) {
-  if (!task.baseline.git_head || task.baseline.dirty_files.includes(path)) return null;
+  // La referencia es siempre el commit de begin, también para rutas sucias en begin (FTIE-4).
+  if (!task.baseline.git_head) return null;
   return gitRead(root, ['show', `${task.baseline.git_head}:${path}`]);
 }
 async function added(root: string, task: Pick<TaskRecord, 'baseline'>, change: TaskChange) {
@@ -230,13 +273,61 @@ async function added(root: string, task: Pick<TaskRecord, 'baseline'>, change: T
   }
   return text.split(/\r?\n/).map((text, i) => ({ line: i + 1, text }));
 }
-async function evaluate(root: string, task: TaskRecord, options: Options): Promise<TaskEvidence> {
+/** Une la policy efectiva con la del baseline: el candidato no puede retirar protecciones (FTIE-2). */
+export function withFloor(loaded: Loaded, floor: Loaded['policy']): Loaded {
+  const union = (a: string[] = [], b: string[] = []) => [...new Set([...a, ...b])];
+  return {
+    ...loaded,
+    policy: {
+      ...loaded.policy,
+      secret_globs: union(loaded.policy.secret_globs, floor.secret_globs),
+      protected_paths: union(loaded.policy.protected_paths, floor.protected_paths),
+      approval_required: {
+        ...loaded.policy.approval_required,
+        paths: union(loaded.policy.approval_required.paths, floor.approval_required.paths),
+        dependency_changes:
+          loaded.policy.approval_required.dependency_changes || floor.approval_required.dependency_changes,
+        file_deletions_outside_scope:
+          loaded.policy.approval_required.file_deletions_outside_scope ||
+          floor.approval_required.file_deletions_outside_scope,
+      },
+    },
+  };
+}
+export async function evaluate(
+  root: string,
+  task: TaskRecord,
+  options: Options,
+  ctx: EvalContext = {},
+): Promise<TaskEvidence> {
   const started_at = new Date().toISOString();
   const gates: GateResult[] = [];
   let changes: TaskChange[] = [];
   let map_hash = hash({});
   try {
     changes = await diffSinceBaseline(root, task, options.configPath);
+    if (ctx.dropChanges) changes = changes.filter((c) => !ctx.dropChanges?.has(c.path));
+    // Baseline Integrity Gate (FTIE-4): lo modificado antes de begin que sigue en el candidato se evalúa
+    // igual que el trabajo de la tarea. Abrir la tarea tarde no excluye nada de scope, policy ni secretos.
+    // Para las rutas sucias en begin la referencia es el commit de begin, no el snapshot de begin: lo que
+    // decide es si el candidato difiere de lo confiable (una ruta revertida a su contenido confiable no cuenta).
+    if (task.baseline.dirty_files.length) {
+      const dirty = new Set(task.baseline.dirty_files);
+      changes = changes.filter((c) => !dirty.has(c.path));
+      const preexisting = (
+        await preexistingChanges(
+          ctx.trustRoot ?? root,
+          root,
+          task.baseline.git_head,
+          task.baseline.dirty_files,
+          new Set(changes.map((c) => c.path)),
+        )
+      ).filter((c) => !ctx.dropChanges?.has(c.path));
+      if (ctx.out) ctx.out.preexisting = preexisting;
+      changes = [...changes, ...preexisting.map(({ path, change }) => ({ path, change }))].sort((a, b) =>
+        a.path < b.path ? -1 : a.path > b.path ? 1 : 0,
+      );
+    }
   } catch (error) {
     if (!(error instanceof BaselineTamperedError)) throw error;
     gates.push(
@@ -249,6 +340,8 @@ async function evaluate(root: string, task: TaskRecord, options: Options): Promi
     try {
       loaded = await loadConfig(root, options.configPath ? { configPath: options.configPath } : {});
       profileChecks(loaded, task.profile);
+      if (ctx.policyFloor) loaded = withFloor(loaded, ctx.policyFloor);
+      if (ctx.out) ctx.out.loaded = loaded;
     } catch (error) {
       const configChange = changes.find(
         (change) =>
@@ -356,6 +449,27 @@ async function evaluate(root: string, task: TaskRecord, options: Options): Promi
         });
       }
     }
+    // R8 (FTIE-2): contenido protegido o de aprobación obligatoria ya modificado antes de begin. El delta
+    // de la tarea no lo ve, pero entraría en el commit: no se presume autorizado.
+    const seen = new Set(changes.map((c) => c.path));
+    for (const pending of ctx.pendingBeforeBegin ?? []) {
+      if (seen.has(pending.path) || approvedPaths.has(pending.path)) continue;
+      if (matchGlobs(pending.path, loaded.policy.protected_paths)) {
+        policy.status = 'blocked';
+        policy.findings.push({
+          file: pending.path,
+          rule: 'policy/protected-path',
+          message: 'Ruta protegida modificada antes de begin: no consta autorización',
+        });
+      } else if (matchGlobs(pending.path, loaded.policy.approval_required.paths) || pending.deleted) {
+        if (policy.status === 'pass') policy.status = 'approval_required';
+        policy.findings.push({
+          file: pending.path,
+          rule: 'policy/approval-required',
+          message: 'Cambio previo a begin en ruta que requiere aprobación',
+        });
+      }
+    }
     // T11: la aprobación de dependencias exige análisis real (FKR-DEP-*), separado de static-security.
     if (dependencyChange && loaded.policy.approval_required.dependency_changes) {
       const result = await dependencyGateFindings(root, loaded.policy.dependency_security, (path) =>
@@ -378,6 +492,7 @@ async function evaluate(root: string, task: TaskRecord, options: Options): Promi
         .filter((c) => engine.fileInfo(c.path)?.parseStatus === 'failed')
         .map((c) => ({ file: c.path, rule: 'map/parse-failed', message: 'Parseo fallido' }));
       packages = refreshed.packages;
+      if (ctx.out) ctx.out.packages = packages;
       gates.push({ gate: 'map', status: findings.length ? 'fail' : 'pass', findings });
     } catch (error) {
       gates.push({
@@ -387,11 +502,20 @@ async function evaluate(root: string, task: TaskRecord, options: Options): Promi
       });
     }
     gates.push(
-      await execute(root, loaded, profileChecks(loaded, task.profile), packages, options, 'checks', secretFindings),
+      await execute(
+        root,
+        loaded,
+        profileChecks(loaded, task.profile),
+        packages,
+        options,
+        'checks',
+        secretFindings,
+        ctx,
+      ),
     );
     gates.push(
       skill
-        ? await execute(root, loaded, skill.validation.checks, packages, options, 'skill', secretFindings)
+        ? await execute(root, loaded, skill.validation.checks, packages, options, 'skill', secretFindings, ctx)
         : { gate: 'skill', status: 'skipped', findings: [] },
     );
   } else for (const gate of ['map', 'checks', 'skill'] as const) gates.push({ gate, status: 'skipped', findings: [] });
@@ -415,88 +539,6 @@ async function evaluate(root: string, task: TaskRecord, options: Options): Promi
     result,
   };
 }
-export async function submitTask(root: string, taskId: string, options: Options & { summary?: string } = {}) {
-  return locked(root, async () => {
-    const store = new TaskStore(root);
-    const initial = await store.get(taskId);
-    if (initial.state !== 'RUNNING') throw new FokerError('FKR-TSK-002', 'Tarea no está RUNNING');
-    // Preflight validates names without running processes; unusable protected config and
-    // baseline tampering are handled by the gates so they still receive evidence.
-    let changes: TaskChange[] | null;
-    try {
-      changes = await diffSinceBaseline(root, initial, options.configPath);
-    } catch (error) {
-      if (!(error instanceof BaselineTamperedError)) throw error;
-      changes = null;
-    }
-    if (changes !== null) {
-      try {
-        const loaded = await loadConfig(root, options.configPath ? { configPath: options.configPath } : {});
-        const skill = await skillFor(root, initial, options);
-        assertChecksExist(loaded.config.validation.checks, [
-          ...profileChecks(loaded, initial.profile).map((name) => ({
-            name,
-            origin: `perfil «${initial.profile}»`,
-          })),
-          ...(skill?.validation.checks ?? []).map((name) => ({ name, origin: `skill «${initial.skill}»` })),
-        ]);
-      } catch (error) {
-        if (
-          !changes.some(
-            (c) =>
-              c.path === (options.configPath ?? 'foker.config.yaml') &&
-              matchGlobs(c.path, DEFAULT_POLICY.protected_paths),
-          )
-        )
-          throw error;
-      }
-    }
-    const task = await store.submit(taskId, true);
-    let evidence: TaskEvidence;
-    try {
-      evidence = await evaluate(root, task, options);
-    } catch (error) {
-      evidence = {
-        schema_version: 1,
-        task_id: taskId,
-        attempt: task.attempt,
-        foker_version: PACKAGE_VERSION,
-        started_at: new Date().toISOString(),
-        finished_at: new Date().toISOString(),
-        map_hash: hash({}),
-        changes: [],
-        gates: ['scope', 'policy', 'map', 'checks', 'skill'].map((gate) => ({
-          gate: gate as GateResult['gate'],
-          status: gate === 'checks' ? 'blocked' : 'skipped',
-          findings: gate === 'checks' ? [{ code: 'FKR-VAL-004', message: (error as Error).message }] : [],
-        })),
-        result: 'BLOCKED',
-      };
-    }
-    // Baseline tampering is recorded by finishValidation, including immutable evidence.
-    const reason =
-      evidence.gates
-        .filter((g) => g.status === 'blocked')
-        .flatMap((g) => g.findings)
-        .find((f) => f.code)?.code ??
-      (evidence.gates.some((g) => g.findings.some((f) => f.rule === 'policy/baseline-tampered'))
-        ? 'baseline_tampered'
-        : 'validation');
-    const record = await store.finishValidation(taskId, evidence, reason);
-    const files = await readdir(join(root, `.foker/runs/${taskId}/${task.attempt}`));
-    const refs = files
-      .filter((f) => /^evidence(?:\.\d+)?\.json$/.test(f))
-      .sort((a, b) => (Number(a.match(/\.(\d+)\./)?.[1]) || 1) - (Number(b.match(/\.(\d+)\./)?.[1]) || 1));
-    return {
-      task_id: taskId,
-      state: evidence.result === 'REJECTED' && record.state === 'FAILED' ? 'FAILED' : evidence.result,
-      attempt: task.attempt,
-      gates: evidence.gates,
-      evidence: `.foker/runs/${taskId}/${task.attempt}/${refs.at(-1)}`,
-      next_action: record.next_action,
-    };
-  });
-}
 export async function validateProfile(
   root: string,
   options: Options & { profile: string; checks?: string[]; packages?: string[]; changed?: boolean },
@@ -504,7 +546,7 @@ export async function validateProfile(
   return locked(root, async () => {
     const loaded = await loadConfig(root, options.configPath ? { configPath: options.configPath } : {});
     const names = profileChecks(loaded, options.profile);
-    if (!(await new TrustStore(options.trustBaseDir).isTrusted(root, loaded.commandsHash)))
+    if (!(await isTrustedAuthorized(root, loaded.commandsHash, trustOptions(options))))
       throw new FokerError('FKR-POL-010', 'Workspace no confiado');
     let packages = options.packages ?? [];
     if (options.changed && !options.packages) {
@@ -564,28 +606,5 @@ export async function validateProfile(
     }
     await writeFile(join(root, directory, 'checks.json'), `${JSON.stringify(result)}\n`, { flag: 'wx' });
     return { ...result, log: directory };
-  });
-}
-export async function verifyTask(root: string, id: string, options: Options = {}) {
-  return locked(root, async () => {
-    const task = await new TaskStore(root).inspect(id);
-    const events = (await readFile(join(root, `.foker/tasks/${id}.events.jsonl`), 'utf8'))
-      .trim()
-      .split('\n')
-      .map((line) => JSON.parse(line) as { evidence_ref?: string });
-    const ref = events.reverse().find((e) => e.evidence_ref)?.evidence_ref;
-    const previous = ref ? (JSON.parse(await readFile(join(root, ref), 'utf8')) as TaskEvidence) : null;
-    const evidence = await evaluate(root, { ...task, attempt: previous?.attempt ?? task.attempt }, options);
-    const comparable = (e: TaskEvidence) => ({
-      changes: e.changes,
-      map_hash: e.map_hash,
-      result: e.result,
-      gates: e.gates.map((g) => ({ ...g, checks: g.checks?.map(({ duration_ms: _, ...c }) => c) })),
-    });
-    return {
-      task_id: id,
-      matches: previous !== null && hash(comparable(previous)) === hash(comparable(evidence)),
-      evidence,
-    };
   });
 }

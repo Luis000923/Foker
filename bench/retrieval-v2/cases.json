@@ -1,0 +1,35 @@
+{
+  "revision": "2de357c1bc70467693ba16ca57f4085cdf81c109",
+  "budgets": [500, 1000, 2000, 4000, 8000, 16000],
+  "k": 3,
+  "cases": [
+    ["cal", "small", "ask", [["packages/cli/src/bin.ts", 23, "const ask = async", 2]]],
+    [
+      "eval",
+      "medium",
+      "pointerString",
+      [["packages/integrations/src/json.ts", 11, "export function pointerString", 2]]
+    ],
+    [
+      "eval",
+      "medium",
+      "buscar definición y uso de pointerString en sync",
+      [
+        ["packages/integrations/src/json.ts", 11, "export function pointerString", 2],
+        ["packages/integrations/src/sync.ts", 176, "const wanted = new Set(item.set.map", 1]
+      ]
+    ],
+    ["eval", "mono", "isFokerErrorCode", [["packages/core/src/errors.ts", 5, "function isFokerErrorCode", 2]]],
+    ["eval", "mono", "identity", [["scripts/fsde-isolation.mjs", 55, "function identity(cwd)", 2]]],
+    ["eval", "mono", "normalize_lexical", [["crates/foker-map/src/path.rs", 109, "pub fn normalize_lexical(", 2]]],
+    [
+      "eval",
+      "mono",
+      "investigar conversión de errores fromNative en Engine",
+      [
+        ["packages/core/src/errors.ts", 25, "static fromNative(error:", 2],
+        ["packages/core/src/engine.ts", 51, "throw FokerError.fromNative(error)", 1]
+      ]
+    ]
+  ]
+}

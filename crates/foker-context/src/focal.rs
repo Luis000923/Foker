@@ -5,7 +5,7 @@
 //! primera línea más una marca explícita de omisión. Sin símbolos focales, el archivo va
 //! completo: nunca se omite contenido sin un foco determinista.
 use crate::{ContextParams, normalize};
-use foker_map::{model::MapSymbol, parse::SymbolKind};
+use foker_map::model::MapSymbol;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Vista focal renderizada.
@@ -255,10 +255,7 @@ impl Tree<'_> {
         let (s, e) = (node.range.start.line as usize, node.range.end.line as usize);
         if self.focal.contains(&node.id)
             || s == e
-            || (matches!(
-                node.kind,
-                SymbolKind::Interface | SymbolKind::TypeAlias | SymbolKind::Enum
-            ) && e - s < CONTRACT_MAX_LINES)
+            || (node.kind.is_type_contract() && e - s < CONTRACT_MAX_LINES)
         {
             Shape::Full
         } else if self.open.contains(node.id.as_str()) {

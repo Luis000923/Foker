@@ -1,0 +1,43 @@
+    Checking corpus v0.1.0 (<tmp>/rs-check)
+error[E0425]: cannot find value `valor_inexistente` in this scope
+ --> src/lib.rs:2:21
+  |
+2 | pub fn b() -> u32 { valor_inexistente }
+  |                     ^^^^^^^^^^^^^^^^^ not found in this scope
+
+error[E0308]: mismatched types
+ --> src/lib.rs:1:21
+  |
+1 | pub fn a() -> u32 { "texto" }
+  |               ---   ^^^^^^^ expected `u32`, found `&str`
+  |               |
+  |               expected `u32` because of return type
+
+error[E0369]: cannot add `{integer}` to `Option<u32>`
+   --> src/lib.rs:3:37
+    |
+  3 | pub fn c(x: Option<u32>) -> u32 { x + 1 }
+    |                                   - ^ - {integer}
+    |                                   |
+    |                                   Option<u32>
+    |
+note: `Option<u32>` does not implement `Add<{integer}>`
+   --> ~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/option.rs:598:1
+    |
+598 | pub enum Option<T> {
+    | ^^^^^^^^^^^^^^^^^^ `Option<u32>` is defined in another crate
+
+error[E0596]: cannot borrow `v` as mutable, as it is not declared as mutable
+ --> src/lib.rs:4:44
+  |
+4 | pub fn d() { let v: Vec<u32> = Vec::new(); v.push(1); }
+  |                                            ^ cannot borrow as mutable
+  |
+help: consider changing this to be mutable
+  |
+4 | pub fn d() { let mut v: Vec<u32> = Vec::new(); v.push(1); }
+  |                  +++
+
+Some errors have detailed explanations: E0308, E0369, E0425, E0596.
+For more information about an error, try `rustc --explain E0308`.
+error: could not compile `corpus` (lib) due to 4 previous errors

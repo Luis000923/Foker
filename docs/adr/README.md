@@ -50,3 +50,5 @@ Copia de `spec/adr/`. Una decisión nueva o modificada exige un ADR nuevo con n�
 | [ADR-044](ADR-044-developer-commands.md) | Developer Commands: comandos de asistencia bajo demanda | Aceptada |
 | [ADR-045](ADR-045-git-commit-sanitizer.md) | Git Commit Sanitizer: limpieza de menciones de agentes en commits | Aceptada |
 | [ADR-046](ADR-046-foker-attribution.md) | Foker Attribution: badge, FOKER.md, metadatos y `.foker/project.json` | Aceptada |
+| [ADR-047](ADR-047-foker-self-development-engine.md) | Foker Self-Development Engine: Foker se desarrolla con Foker | Propuesta |
+| [ADR-048](ADR-048-ftie-integridad-transaccional.md) | FTIE: integridad transaccional y autorización humana verificable | Aceptada |

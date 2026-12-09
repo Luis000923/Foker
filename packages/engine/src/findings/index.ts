@@ -1,6 +1,8 @@
 import { posix, win32 } from 'node:path';
 import { type ExecOptions, type ExecutableCheck, runCheck } from '@foker/policy';
 import type { Finding } from '@foker/schemas';
+import { OutputDigest } from '../exec/digest.js';
+import { sha256 } from '../integrity/canonical.js';
 
 export type FindingParser = 'tsc' | 'eslint' | 'vitest' | 'generic';
 export function parseFindings(
@@ -55,7 +57,11 @@ export function parseFindings(
   } catch {
     /* textual reporter */
   }
-  if (parser === 'eslint' && Array.isArray(json)) {
+  if (
+    Array.isArray(json) &&
+    (parser === 'eslint' ||
+      (parser === 'generic' && json.every((e) => typeof e?.filePath === 'string' && Array.isArray(e.messages))))
+  ) {
     for (const entry of json) {
       if (!entry || !Array.isArray(entry.messages)) continue;
       for (const m of entry.messages) {
@@ -71,14 +77,28 @@ export function parseFindings(
       }
     }
   } else if (
-    parser === 'vitest' &&
+    (parser === 'vitest' || parser === 'generic') &&
     json &&
     typeof json === 'object' &&
     'testResults' in json &&
     Array.isArray(json.testResults)
   ) {
     for (const entry of json.testResults) {
-      if (!entry || !Array.isArray(entry.assertionResults)) continue;
+      if (!entry) continue;
+      if (
+        entry.status === 'failed' &&
+        !(
+          Array.isArray(entry.assertionResults) &&
+          entry.assertionResults.some((a: { status?: string } | null) => a?.status === 'failed')
+        )
+      ) {
+        add(
+          (typeof entry.message === 'string' && entry.message) || 'Test suite failed',
+          'vitest/suite-fail',
+          typeof entry.name === 'string' ? entry.name : undefined,
+        );
+      }
+      if (!Array.isArray(entry.assertionResults)) continue;
       for (const assertion of entry.assertionResults)
         if (assertion && assertion.status === 'failed') {
           const message =
@@ -97,8 +117,29 @@ export function parseFindings(
             location?.[1] ?? (typeof entry.name === 'string' ? entry.name : undefined),
             location ? Number(location[2]) : undefined,
             location ? Number(location[3]) : undefined,
+            'error',
+            typeof assertion.fullName === 'string' ? sha256(assertion.fullName) : undefined,
           );
         }
+    }
+  } else if (parser === 'generic') {
+    // Las vistas compactas de exec agrupan y muestrean ubicaciones; el ledger necesita cada ocurrencia.
+    const digest = new OutputDigest('occurrences');
+    for (const line of text.split(/\r?\n/)) digest.push('stdout', line);
+    for (const g of digest.snapshot().groups) {
+      const loc = g.locations[0];
+      const tsc = /^TS\d+$/.test(g.code);
+      const biome = /^(?:lint\/|assist\/|format$|parse$)/.test(g.code);
+      const noCode = /^(?:generic\/)?(?:error|warning)$/.test(g.code) || g.kind === 'fail';
+      add(
+        g.message,
+        tsc ? `tsc/${g.code}` : biome ? `biome/${g.code}` : g.code,
+        loc?.file,
+        loc?.line,
+        loc?.col,
+        g.kind === 'warning' ? 'warning' : 'error',
+        noCode ? sha256(g.message) : biome ? undefined : g.code,
+      );
     }
   } else {
     let file: string | undefined;
@@ -154,38 +195,6 @@ export function parseFindings(
             hasFrame = true;
           }
         }
-      } else {
-        // tsc sin parser declarado (p. ej. `typecheck` genérico): formato inequívoco con ubicación.
-        const tsc = s.match(/^(.+?)(?:\((\d+),(\d+)\):|:(\d+):(\d+)\s+-)\s*(error|warning)\s+(TS\d+):\s*(.+)$/);
-        if (tsc) {
-          add(
-            tsc[8] ?? '',
-            `tsc/${tsc[7]}`,
-            tsc[1],
-            Number(tsc[2] ?? tsc[4]),
-            Number(tsc[3] ?? tsc[5]),
-            tsc[6] as Finding['severity'],
-            tsc[7],
-          );
-          continue;
-        }
-        // Biome: `ruta[:línea:col] categoría ━━━` y, más abajo, `× mensaje` o `! mensaje`.
-        const biome = s.match(/^(\S+?)(?::(\d+):(\d+))?\s+(lint\/\S+|format|assist\/\S+|parse)(?:\s|$)/);
-        if (biome && /━/.test(s)) {
-          add(biome[4] ?? '', `biome/${biome[4]}`, biome[1], Number(biome[2]), Number(biome[3]));
-          pending = findings.at(-1);
-          hasFrame = false;
-          continue;
-        }
-        const detail = s.match(/^[×!]\s+(.+)$/);
-        if (detail && pending && !hasFrame) {
-          pending.message = detail[1] ?? pending.message;
-          hasFrame = true;
-          continue;
-        }
-        // Resúmenes del reporter: repiten lo ya contado y no son accionables.
-        if (/^(?:Found \d+ (?:errors?|warnings?)|× Some errors were emitted|Checked \d+ files?)/.test(s)) continue;
-        if (/error/i.test(s) && findings.length < 50) add(s, 'generic/error');
       }
     }
   }
@@ -199,7 +208,19 @@ export function parseFindings(
   return findings.length > 200
     ? [
         ...findings.slice(0, 199),
-        { rule: 'foker/truncated', severity: 'warning', message: 'Hallazgos truncados al límite de 200.' },
+        {
+          rule: 'foker/truncated',
+          severity: 'warning',
+          message: 'Hallazgos truncados al límite de 200.',
+          code: sha256(
+            JSON.stringify(
+              findings
+                .slice(199)
+                .map(({ message: _message, ...identity }) => JSON.stringify(identity))
+                .sort(),
+            ),
+          ),
+        },
       ]
     : findings;
 }

@@ -1,0 +1,9 @@
+{
+  "name": "killed-loop",
+  "tool": "generic",
+  "check": "build",
+  "case": "interrupted",
+  "exit_code": null,
+  "signal": "SIGKILL",
+  "gold": []
+}

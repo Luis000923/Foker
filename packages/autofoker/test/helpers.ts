@@ -46,9 +46,17 @@ export async function project(): Promise<{
   return { root, trustBaseDir, write };
 }
 
+/** Commit de la persona: Foker valida contra el alcance todo lo que difiere del commit inicial de una tarea. */
+export function commitAll(root: string, message = 'trabajo'): void {
+  git(root, 'add', '-A');
+  git(root, 'commit', '-qm', message, '--allow-empty');
+}
+
 export async function planned(root: string, mode: Mode = 'guided', clock?: () => number) {
   const plan = await planProject(root, ANSWERS, { mode, target: TARGET });
-  return applyPlan(root, plan, { mode, ...(clock ? { clock } : {}) });
+  const applied = await applyPlan(root, plan, { mode, ...(clock ? { clock } : {}) });
+  commitAll(root, 'plan');
+  return applied;
 }
 
 /** Ruta concreta dentro de un glob de alcance (lo que «editaría» el subagente simulado). */
@@ -70,5 +78,7 @@ export async function work(
 ) {
   const path = concrete(scope.find((s) => !/middleware\.ts$/.test(s)) ?? scope[0] ?? 'auto.ts');
   write(path, path.endsWith('.md') ? `# ${taskId}\n` : `export const done = ${JSON.stringify(taskId)};\n`);
-  return submitTask(root, taskId, { trustBaseDir });
+  const out = await submitTask(root, taskId, { trustBaseDir });
+  if (out.state === 'COMPLETED') commitAll(root, taskId);
+  return out;
 }

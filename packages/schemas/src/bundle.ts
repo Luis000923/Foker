@@ -70,6 +70,7 @@ export function bundleSchema(name: SchemaName, fragment = ''): JsonSchema {
   if (fragment === '') {
     delete resolved['$defs'];
     delete resolved['tools'];
+    delete resolved['executionTools'];
     delete resolved['foker_mcp_api'];
   }
   return { $schema: 'https://json-schema.org/draft/2020-12/schema', ...resolved };
@@ -109,21 +110,42 @@ export function mcpApiVersion(): number {
 }
 
 /** Las 8 herramientas MCP en orden alfabético, con esquemas autocontenidos. */
-export function mcpTools(): McpToolDefinition[] {
-  const tools = getSchema('mcp-tools')['tools'] as RawTool[];
+export function mcpTools(profile: 'default' | 'execution' = 'default'): McpToolDefinition[] {
+  const key = profile === 'execution' ? 'executionTools' : 'tools';
+  const tools = getSchema('mcp-tools')[key] as RawTool[];
   return tools.map((tool, i) => ({
     name: tool.name,
     title: tool.title,
     description: tool.description,
-    inputSchema: bundleSchema('mcp-tools', `/tools/${i}/inputSchema`),
-    outputSchema: bundleSchema('mcp-tools', `/tools/${i}/outputSchema`),
+    inputSchema: bundleSchema('mcp-tools', `/${key}/${i}/inputSchema`),
+    outputSchema: bundleSchema('mcp-tools', `/${key}/${i}/outputSchema`),
     annotations: tool.annotations,
     timeoutS: tool.timeout_s,
   }));
 }
 
 /** Anotaciones que no cambian cómo se construye ni se valida una llamada. */
-const WIRE_DROPPED = new Set(['title', 'description', 'examples', '$comment', 'deprecated', '$schema', '$defs']);
+/**
+ * Anotaciones y cotas de validación de salida. Las cotas (longitudes, rangos, tamaños, `format`) solo
+ * restringen; quitarlas relaja el esquema de salida, que el servidor sigue validando completo (FTIE-4: el
+ * catálogo absorbe los estados VALIDATED/APPROVED sin superar el presupuesto ni tocar la entrada).
+ */
+const WIRE_DROPPED = new Set([
+  'title',
+  'description',
+  'examples',
+  '$comment',
+  'deprecated',
+  '$schema',
+  '$defs',
+  'minLength',
+  'maxLength',
+  'minimum',
+  'maximum',
+  'minItems',
+  'maxItems',
+  'format',
+]);
 /** Palabras clave que, relajadas, restringirían más (`not`, condicionales): se eliminan. */
 const WIRE_UNSAFE = new Set(['not', 'if', 'then', 'else', 'contains', 'dependentSchemas', 'unevaluatedProperties']);
 /** Subesquemas que se relajan recursivamente. */
@@ -193,8 +215,8 @@ function withoutMetadata(schema: JsonSchema): JsonSchema {
 export const WIRE_OUTPUT_DEPTH = 2;
 
 /** Herramientas tal como se publican en `tools/list`: compactas, sin `timeoutS`. */
-export function mcpWireTools(): Omit<McpToolDefinition, 'timeoutS'>[] {
-  return mcpTools().map(({ timeoutS: _, ...tool }) => ({
+export function mcpWireTools(profile: 'default' | 'execution' = 'default'): Omit<McpToolDefinition, 'timeoutS'>[] {
+  return mcpTools(profile).map(({ timeoutS: _, ...tool }) => ({
     ...tool,
     // La entrada guía cómo construir la llamada: solo se quitan metadatos sin efecto.
     inputSchema: withoutMetadata(tool.inputSchema),

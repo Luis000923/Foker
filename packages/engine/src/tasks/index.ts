@@ -1,5 +1,5 @@
-import { appendFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { join, relative, resolve } from 'node:path';
 import { FokerError, hashCanonicalJson, matchGlobs, normalizePath } from '@foker/core';
 import { DEFAULT_POLICY } from '@foker/policy';
 import {
@@ -10,8 +10,34 @@ import {
   type TaskState,
   validate,
 } from '@foker/schemas';
+import {
+  type AuthzOptions,
+  issueChallenge,
+  resolveAuthz,
+  taskSubject,
+  verifyAuthorization,
+} from '../authz/authority.js';
+import type { SignedAuthorization } from '../authz/challenge.js';
+import { AuthorizationError, type Operation, requirement } from '../authz/model.js';
+import { consume } from '../authz/replay.js';
+import {
+  type CandidateIntegrity,
+  checkCandidateIntegrity,
+  INVALIDATING,
+  sealedFromLedger,
+} from '../integrity/approval.js';
+import { canonicalJson } from '../integrity/canonical.js';
+import {
+  type CommitOptions,
+  type CommitResult,
+  createVerifiedCommit,
+  locatePublished,
+  type PublishedCommit,
+} from '../integrity/commit.js';
+import { writeDurable } from '../integrity/evidence.js';
 import { BaselineTamperedError, captureBaseline, diffSinceBaseline } from './baseline.js';
 import { assertTransition, nextAction } from './fsm.js';
+import { type JournalRecovery, recoverTaskJournal, TXN_SUFFIX, writeTaskTransaction } from './journal.js';
 import { atomicJson, withLock } from './storage.js';
 import { taskId } from './ulid.js';
 
@@ -26,8 +52,17 @@ function checked(ref: 'task' | 'task#/$defs/event' | 'task#/$defs/evidence', val
   const result = validate(ref, value);
   if (!result.ok) throw new FokerError('FKR-INP-001', JSON.stringify(result.issues));
 }
+export interface HumanOptions {
+  /** Desafío firmado (modo enforced, FTIE-3). */
+  authorization?: SignedAuthorization;
+  /** Nivel declarado por el punto de entrada en modo legacy (CLI con TTY = L1). No prueba nada. */
+  assurance?: 'L0' | 'L1';
+}
 export interface TaskStoreOptions {
   configPath?: string;
+  /** Base de la configuración del usuario para las anclas de autorización. */
+  authzBaseDir?: string;
+  sshKeygen?: string;
   clock?: () => number;
   random?: (size: number) => Uint8Array;
   actor?: string;
@@ -80,6 +115,7 @@ export class TaskStore {
     actor: string,
     reason: string | null,
     evidence?: { ref: string; hash: string },
+    audit?: Pick<TaskEvent, 'assurance' | 'authorization' | 'commit'>,
   ) {
     const previous = from === null ? [] : await this.events(task.task_id);
     const event: TaskEvent = {
@@ -92,12 +128,22 @@ export class TaskStore {
       evidence_ref: evidence?.ref ?? null,
       prev_hash: previous.length ? hash(previous[previous.length - 1]) : null,
       ...(evidence ? { evidence_hash: evidence.hash } : {}),
+      ...(audit?.assurance ? { assurance: audit.assurance } : {}),
+      ...(audit?.authorization ? { authorization: audit.authorization } : {}),
+      // FTIE-5: FTIE-4 descartaba el bloque commit al registrar el evento.
+      ...(audit?.commit ? { commit: audit.commit } : {}),
     };
     checked('task#/$defs/event', event);
-    await appendFile(this.path(task.task_id, '.events.jsonl'), `${JSON.stringify(event)}\n`);
-    await this.save(task);
-    // Ancla separada para detectar truncamiento, incluso si el último evento vuelve al mismo estado.
-    await atomicJson(this.path(task.task_id, '.integrity.json'), { count: previous.length + 1, hash: hash(event) });
+    // FTIE-5: transacción con journal de intención (journal.ts). El evento del ledger es el punto de commit.
+    await writeTaskTransaction(
+      {
+        journal: this.path(task.task_id, TXN_SUFFIX),
+        events: this.path(task.task_id, '.events.jsonl'),
+        record: this.path(task.task_id),
+        anchor: this.path(task.task_id, '.integrity.json'),
+      },
+      { event, task, anchor: { count: previous.length + 1, hash: hash(event) } },
+    );
   }
   private async move(
     task: TaskRecord,
@@ -106,6 +152,7 @@ export class TaskStore {
     reason: string | null = null,
     evidence?: { ref: string; hash: string },
     stale = false,
+    audit?: Pick<TaskEvent, 'assurance' | 'authorization' | 'commit'>,
   ) {
     const from = task.state;
     if (!(stale && from === 'RUNNING' && to === 'BLOCKED')) assertTransition(from, to);
@@ -114,7 +161,7 @@ export class TaskStore {
     task.last_activity_at = task.updated_at;
     task.next_action = nextAction(to, task.attempt);
     task.blocked_reason = to === 'BLOCKED' ? reason : null;
-    await this.record(task, from, actor, reason, evidence);
+    await this.record(task, from, actor, reason, evidence, audit);
   }
   private async expire(task: TaskRecord) {
     if (task.state === 'RUNNING' && this.clock() - Date.parse(task.last_activity_at ?? task.updated_at) >= 4 * 3600000)
@@ -125,7 +172,7 @@ export class TaskStore {
     return this.read(id);
   }
   async get(id: string): Promise<TaskRecord> {
-    return withLock(this.path(id, '.lock'), async () => this.expire(await this.read(id)));
+    return this.locked(id, async () => this.expire(await this.read(id)));
   }
   async list(): Promise<TaskRecord[]> {
     let names: string[];
@@ -140,7 +187,11 @@ export class TaskStore {
       if (/^tsk_[0-9A-HJKMNP-TV-Z]{26}\.json$/.test(name)) tasks.push(await this.get(name.slice(0, -5)));
     return tasks;
   }
-  async begin(input: FokerTaskBeginInput, resolveScope?: () => Promise<TaskRecord['scope']>): Promise<TaskRecord> {
+  async begin(
+    input: FokerTaskBeginInput,
+    resolveScope?: () => Promise<TaskRecord['scope']>,
+    extra: { commit_required?: boolean } = {},
+  ): Promise<TaskRecord> {
     const normalized = {
       description: input.description,
       scope: input.scope,
@@ -185,6 +236,7 @@ export class TaskStore {
         created_by: this.actor,
         baseline: { git_head: null, dirty_files: [], snapshot_hash: hash({}) },
         approvals: [],
+        ...(extra.commit_required ? { commit_required: true } : {}),
         last_gates: [],
         next_action: 'work_and_submit',
       };
@@ -209,8 +261,34 @@ export class TaskStore {
       return task;
     });
   }
-  private async mutate(id: string, body: (task: TaskRecord) => Promise<void>) {
+  /** Lock de la tarea + recuperación del journal antes de leer (FTIE-5). */
+  private async locked<T>(id: string, body: () => Promise<T>): Promise<T> {
     return withLock(this.path(id, '.lock'), async () => {
+      await this.recoverJournal(id);
+      return body();
+    });
+  }
+  private recoverJournal(id: string): Promise<JournalRecovery> {
+    return recoverTaskJournal(
+      {
+        journal: this.path(id, TXN_SUFFIX),
+        events: this.path(id, '.events.jsonl'),
+        record: this.path(id),
+        anchor: this.path(id, '.integrity.json'),
+      },
+      hash,
+    );
+  }
+  /** FTIE-5: decide el estado de un consumo de autorización bajo el lock de la tarea (sin consumo en curso). */
+  async settleAuthorization<T>(id: string, body: (events: TaskEvent[]) => Promise<T>): Promise<T> {
+    return this.locked(id, async () => body(await this.events(id)));
+  }
+  /** Recupera una transacción interrumpida de la tarea (idempotente). */
+  async recover(id: string): Promise<JournalRecovery> {
+    return withLock(this.path(id, '.lock'), () => this.recoverJournal(id));
+  }
+  private async mutate(id: string, body: (task: TaskRecord) => Promise<void>) {
+    return this.locked(id, async () => {
       const task = await this.expire(await this.read(id));
       await body(task);
       return task;
@@ -263,6 +341,10 @@ export class TaskStore {
         );
       if ((evidence.result === 'COMPLETED' && !ok) || (evidence.result === 'AWAITING_APPROVAL' && !approvalOk))
         throw new FokerError('FKR-TSK-002', 'Gates no permiten el resultado');
+      // FTIE-2: el resultado sellado manda. RUNNING solo como evidencia invalidada.
+      const sealedResult = evidence.result === 'RUNNING' ? 'INVALIDATED' : evidence.result;
+      if (evidence.sealed ? evidence.sealed.result !== sealedResult : evidence.result === 'RUNNING')
+        throw new FokerError('FKR-TSK-002', 'La evidencia sellada no corresponde al resultado');
       const directory = `.foker/runs/${id}/${task.attempt}`;
       await mkdir(join(this.root, directory), { recursive: true });
       let ref: string;
@@ -276,11 +358,25 @@ export class TaskStore {
         }
       }
       task.last_gates = evidence.gates;
-      await this.move(task, evidence.result, 'foker', evidence.result === 'BLOCKED' ? blockedReason : null, {
+      const reason =
+        evidence.result === 'BLOCKED' ? blockedReason : evidence.result === 'RUNNING' ? 'evidence_invalidated' : null;
+      // FTIE-4: con commit obligatorio, pasar los gates deja la tarea en VALIDATED (falta el commit).
+      const to = evidence.result === 'COMPLETED' && task.commit_required ? 'VALIDATED' : evidence.result;
+      await this.move(task, to, 'foker', reason, {
         ref,
         hash: hash(evidence),
       });
       await this.retry(task);
+    });
+  }
+  /**
+   * Validación interrumpida (FTIE-2): la tarea quedó en VALIDATING sin proceso vivo que la termine.
+   * Vuelve a RUNNING sin evidencia; nunca a COMPLETED.
+   */
+  async recoverInterrupted(id: string): Promise<TaskRecord> {
+    return this.mutate(id, async (task) => {
+      if (task.state !== 'VALIDATING') throw new FokerError('FKR-TSK-002', 'La tarea no está en VALIDATING');
+      await this.move(task, 'RUNNING', 'foker', 'validation_interrupted');
     });
   }
   private async retry(task: TaskRecord) {
@@ -290,51 +386,324 @@ export class TaskStore {
       await this.move(task, 'RUNNING', 'foker', 'retry');
     } else await this.move(task, 'FAILED', 'foker', 'attempts_exhausted');
   }
+  /**
+   * Acciones humanas (FTIE-3). La comprobación vive aquí, en la capa de dominio: CLI, API directa o cualquier
+   * otro punto de entrada pasan por ella.
+   * - Modo legacy (sin registro de autorización): actor declarativo `cli:<usuario>`, registrado como L0 o
+   *   L1 (`assurance`). No distingue persona de agente.
+   * - Modo enforced: exige un desafío `foker.authz/1` firmado por una identidad registrada (L2), salvo las
+   *   operaciones que el perfil admite en L1 (rechazar en `standard`). La firma se verifica y el desafío se
+   *   consume bajo el lock de la tarea, en la misma sección que la transición.
+   */
   private async human(
     id: string,
     action: 'approve' | 'reject' | 'unblock',
     actor: string,
     reason?: string,
     scope?: TaskRecord['scope'],
+    options: HumanOptions = {},
   ) {
-    if (!/^cli:.+/.test(actor)) throw new FokerError('FKR-INP-001', 'Se requiere actor humano cli:<usuario>');
-    return this.mutate(id, async (task) => {
-      const to = action === 'approve' ? 'COMPLETED' : action === 'reject' ? 'REJECTED' : 'RUNNING';
+    const operation: Operation =
+      action === 'approve'
+        ? 'task.approve'
+        : action === 'reject'
+          ? 'task.reject'
+          : scope
+            ? 'task.scope_expand'
+            : 'task.unblock';
+    const authzOptions = this.authzOptions();
+    const mode = await resolveAuthz(this.root, authzOptions);
+    const signed = options.authorization;
+    if (mode.mode === 'legacy' && signed)
+      throw new AuthorizationError('registry_missing', 'Autorización firmada sin registro que la respalde');
+    if (!signed) {
+      if (mode.mode === 'enforced' && requirement(mode.profile, operation).level !== 'L1')
+        throw new AuthorizationError(
+          'signature_required',
+          `${operation} exige un desafío firmado (perfil ${mode.profile}): «foker auth challenge ${operation} --task ${id}»`,
+        );
+      if (!/^cli:.+/.test(actor)) throw new FokerError('FKR-INP-001', 'Se requiere actor humano cli:<usuario>');
+    }
+    let invalidated: AuthorizationError | null = null;
+    const result = await this.mutate(id, async (task) => {
+      const to =
+        action === 'approve'
+          ? task.commit_required
+            ? 'APPROVED'
+            : 'COMPLETED'
+          : action === 'reject'
+            ? 'REJECTED'
+            : 'RUNNING';
       if (task.state !== (action === 'unblock' ? 'BLOCKED' : 'AWAITING_APPROVAL'))
         throw new FokerError('FKR-TSK-002', 'Acción humana no permitida');
+      // Approval Integrity Gate (FTIE-4, R1): lo aprobado debe ser exactamente lo validado. Si no lo es, la
+      // tarea vuelve a RUNNING (toda autorización emitida para el estado anterior deja de valer) y hay que
+      // revalidar.
+      if (action === 'approve') {
+        try {
+          await checkCandidateIntegrity(this.root, task, await this.events(id), {
+            profile: mode.profile,
+            ...(this.options.configPath ? { configPath: this.options.configPath } : {}),
+          });
+        } catch (error) {
+          if (!(error instanceof AuthorizationError) || !INVALIDATING.has(error.reason)) throw error;
+          invalidated = error;
+          await this.move(task, 'RUNNING', 'foker', `approval_invalidated: ${error.reason}`);
+          return;
+        }
+      }
       if (scope) {
         checked('task', { ...task, scope });
         for (const path of scope.paths) {
           normalizePath(this.root, path);
           matchGlobs('validation', [path]);
         }
-        task.scope = scope;
       }
-      task.approvals.push({
-        action,
-        actor,
-        at: this.now(),
-        ...(scope ? { scope } : {}),
-        ...(reason === undefined ? {} : { reason }),
+      if (!signed || mode.mode !== 'enforced') {
+        if (scope) task.scope = scope;
+        task.approvals.push({
+          action,
+          actor,
+          at: this.now(),
+          ...(scope ? { scope } : {}),
+          ...(reason === undefined ? {} : { reason }),
+        });
+        await this.move(task, to, actor, reason ?? action, undefined, false, { assurance: options.assurance ?? 'L0' });
+        await this.retry(task);
+        return;
+      }
+      const subject = await taskSubject(
+        this.root,
+        task,
+        await this.events(id),
+        operation,
+        mode.profile,
+        this.options.configPath,
+      );
+      const params = signed.challenge.params;
+      const expected = {
+        reason: reason ?? (params['reason'] as string | null | undefined) ?? null,
+        ...(operation === 'task.scope_expand' ? { scope: [...(scope?.paths ?? [])].sort() } : {}),
+      };
+      const verified = await verifyAuthorization(mode, signed, { operation, subject, params: expected }, authzOptions);
+      const by = `id:${verified.identity.id}`;
+      await consume(mode.commonDir, verified.challenge, verified.signature, verified.identity.id, async () => {
+        const dir = join(this.root, '.foker/runs', task.task_id, String(task.attempt), 'authz');
+        await mkdir(dir, { recursive: true });
+        const file = join(dir, `${verified.challenge_digest.slice(7)}.json`);
+        await writeDurable(
+          file,
+          `${canonicalJson({ challenge: verified.challenge, signature: verified.signature })}\n`,
+        );
+        if (scope) task.scope = scope;
+        task.approvals.push({
+          action,
+          actor: by,
+          at: this.now(),
+          ...(scope ? { scope } : {}),
+          ...(expected.reason === null ? {} : { reason: expected.reason }),
+        });
+        await this.move(task, to, by, expected.reason ?? action, undefined, false, {
+          assurance: 'L2',
+          authorization: {
+            challenge_digest: verified.challenge_digest,
+            signature_digest: verified.signature_digest,
+            identity: verified.identity.id,
+            identity_type: verified.identity.type,
+            fingerprint: verified.identity.fingerprint,
+            variant: verified.variant,
+            ref: relative(this.root, file),
+          },
+        });
+        await this.retry(task);
       });
-      await this.move(task, to, actor, reason ?? action);
-      await this.retry(task);
+    });
+    if (invalidated) throw invalidated;
+    return result;
+  }
+  /**
+   * FTIE-4 · commit verificado de una tarea en VALIDATED o APPROVED. Bajo el lock de la tarea: comprueba la
+   * integridad del candidato (si falla por cambios, la tarea vuelve a RUNNING), crea el commit del árbol
+   * validado con compare-and-swap sobre la rama y registra commit y attestation en el ledger.
+   */
+  async commit(id: string, options: CommitOptions): Promise<{ task: TaskRecord; commit: CommitResult }> {
+    const mode = await resolveAuthz(this.root, this.authzOptions());
+    let invalidated: AuthorizationError | null = null;
+    let result: CommitResult | null = null;
+    const task = await this.mutate(id, async (task) => {
+      if (task.state !== 'VALIDATED' && task.state !== 'APPROVED')
+        throw new FokerError('FKR-TSK-002', `Commit no permitido en ${task.state}: exige VALIDATED o APPROVED`);
+      const events = await this.events(id);
+      let integrity: CandidateIntegrity | null = null;
+      try {
+        integrity = await checkCandidateIntegrity(this.root, task, events, {
+          profile: mode.profile,
+          ...(this.options.configPath ? { configPath: this.options.configPath } : {}),
+        });
+      } catch (error) {
+        if (!(error instanceof AuthorizationError) || !INVALIDATING.has(error.reason)) throw error;
+        // Commit interrumpido tras publicar la rama: HEAD ya es el commit atestado de esta tarea e intento.
+        if (error.reason === 'head_changed') {
+          const found = await this.published(task, events);
+          if (found.kind === 'unattested')
+            throw new FokerError(
+              'FKR-TSK-002',
+              `La rama contiene ${found.commit} con los trailers de la tarea pero sin attestation válida. Recuperación indeterminada: requiere intervención humana.`,
+            );
+          result = found.kind === 'attested' ? found.result : null;
+        }
+        if (!result) {
+          invalidated = error;
+          await this.move(task, 'RUNNING', 'foker', `commit_invalidated: ${error.reason}`);
+          return;
+        }
+      }
+      if (!result && integrity) result = await createVerifiedCommit(this.root, task, events, integrity, options);
+      if (!result) throw new FokerError('FKR-TSK-002', 'Commit no realizado');
+      await this.move(
+        task,
+        'COMPLETED',
+        'foker',
+        result.recovered ? 'committed_recovered' : 'committed',
+        undefined,
+        false,
+        {
+          commit: {
+            sha: result.commit,
+            ref: result.ref,
+            parent: result.parent,
+            tree: result.tree,
+            attestation_digest: result.attestation.attestation_digest,
+            attestation_ref: result.attestation_ref,
+          },
+        },
+      );
+    });
+    if (invalidated) throw invalidated;
+    if (!result) throw new FokerError('FKR-TSK-002', 'Commit no realizado');
+    return { task, commit: result };
+  }
+  private async published(task: TaskRecord, events: TaskEvent[]): Promise<PublishedCommit> {
+    const { sealed } = await sealedFromLedger(this.root, events);
+    return sealed.candidate
+      ? locatePublished(this.root, task, {
+          tree: sealed.candidate.tree,
+          parent: sealed.head?.commit ?? null,
+          evidence_digest: sealed.evidence_digest,
+        })
+      : { kind: 'none' };
+  }
+  /**
+   * FTIE-5 · Completa en el ledger un commit ya publicado (corte entre `update-ref` y el ledger). No crea
+   * commits ni invalida: sin commit atestado en la rama no cambia nada; con un commit de la tarea sin
+   * attestation falla cerrado.
+   */
+  async recoverCommit(id: string): Promise<{ action: 'none' | 'completed'; commit?: string }> {
+    let outcome: { action: 'none' | 'completed'; commit?: string } = { action: 'none' };
+    await this.mutate(id, async (task) => {
+      if (task.state !== 'VALIDATED' && task.state !== 'APPROVED') return;
+      const found = await this.published(task, await this.events(id));
+      if (found.kind === 'unattested')
+        throw new FokerError(
+          'FKR-TSK-002',
+          `La rama contiene ${found.commit} con los trailers de la tarea pero sin attestation válida. Recuperación indeterminada: requiere intervención humana.`,
+        );
+      if (found.kind !== 'attested') return;
+      const r = found.result;
+      await this.move(task, 'COMPLETED', 'foker', 'committed_recovered', undefined, false, {
+        commit: {
+          sha: r.commit,
+          ref: r.ref,
+          parent: r.parent,
+          tree: r.tree,
+          attestation_digest: r.attestation.attestation_digest,
+          attestation_ref: r.attestation_ref,
+        },
+      });
+      outcome = { action: 'completed', commit: r.commit };
+    });
+    return outcome;
+  }
+  approve(id: string, actor: string, reason?: string, options?: HumanOptions) {
+    return this.human(id, 'approve', actor, reason, undefined, options);
+  }
+  reject(id: string, actor: string, reason?: string, options?: HumanOptions) {
+    return this.human(id, 'reject', actor, reason, undefined, options);
+  }
+  unblock(id: string, actor: string, reason?: string, scope?: TaskRecord['scope'], options?: HumanOptions) {
+    return this.human(id, 'unblock', actor, reason, scope, options);
+  }
+  private authzOptions(): AuthzOptions {
+    return {
+      ...(this.options.authzBaseDir ? { baseDir: this.options.authzBaseDir } : {}),
+      ...(this.options.configPath ? { configPath: this.options.configPath } : {}),
+      ...(this.options.sshKeygen ? { sshKeygen: this.options.sshKeygen } : {}),
+      now: this.clock,
+    };
+  }
+  /** Emite el desafío de una operación de tarea a partir del estado actual (sin modificar la tarea). */
+  async challenge(
+    id: string,
+    operation: Extract<Operation, `task.${string}`>,
+    input: { authorizer: string; requester: string; reason?: string; scope?: string[]; ttlSeconds?: number },
+  ) {
+    const options = this.authzOptions();
+    const mode = await resolveAuthz(this.root, options);
+    return this.locked(id, async () => {
+      const task = await this.read(id);
+      if (operation === 'task.scope_expand' && !input.scope?.length)
+        throw new FokerError('FKR-INP-001', 'task.scope_expand exige --scope');
+      const subject = await taskSubject(
+        this.root,
+        task,
+        await this.events(id),
+        operation,
+        mode.profile,
+        this.options.configPath,
+      );
+      return issueChallenge(
+        mode,
+        {
+          operation,
+          subject,
+          params: {
+            reason: input.reason ?? null,
+            ...(operation === 'task.scope_expand' ? { scope: [...(input.scope ?? [])].sort() } : {}),
+          },
+          authorizer: input.authorizer,
+          requester: input.requester,
+          ...(input.ttlSeconds ? { ttlSeconds: input.ttlSeconds } : {}),
+        },
+        options,
+      );
     });
   }
-  approve(id: string, actor: string, reason?: string) {
-    return this.human(id, 'approve', actor, reason);
+  /** Verifica una autorización contra el estado actual sin consumirla ni transicionar. */
+  async checkAuthorization(id: string, auth: SignedAuthorization) {
+    const options = this.authzOptions();
+    const mode = await resolveAuthz(this.root, options);
+    if (mode.mode !== 'enforced') throw new AuthorizationError('registry_missing', 'Sin registro de autorización');
+    const task = await this.read(id);
+    const operation = auth.challenge.operation;
+    const subject = await taskSubject(
+      this.root,
+      task,
+      await this.events(id),
+      operation,
+      mode.profile,
+      this.options.configPath,
+    );
+    return verifyAuthorization(mode, auth, { operation, subject }, options);
   }
-  reject(id: string, actor: string, reason?: string) {
-    return this.human(id, 'reject', actor, reason);
-  }
-  unblock(id: string, actor: string, reason?: string, scope?: TaskRecord['scope']) {
-    return this.human(id, 'unblock', actor, reason, scope);
+  /** Eventos del ledger (lectura). */
+  async ledger(id: string): Promise<TaskEvent[]> {
+    return this.events(id);
   }
   diffSinceBaseline(task: TaskRecord) {
     return diffSinceBaseline(this.root, task, this.options.configPath);
   }
   async verifyLedger(id: string): Promise<boolean> {
-    return withLock(this.path(id, '.lock'), async () => {
+    return this.locked(id, async () => {
       const task = await this.read(id);
       try {
         const events = await this.events(id);
@@ -377,4 +746,6 @@ export class TaskStore {
   }
 }
 
-export { assertChecksExist, submitTask, validateProfile, verifyTask } from './gates.js';
+export { assertChecksExist, assertProfileExists, validateProfile } from './gates.js';
+export { type RecoveryReport, recoverRepository } from './recover.js';
+export { submitTask, verifyTask } from './transaction.js';

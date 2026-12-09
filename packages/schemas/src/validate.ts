@@ -30,6 +30,7 @@ export function ajv(): Ajv2020 {
     // Anotaciones propias de mcp-tools.json; no validan nada.
     instance.addKeyword({ keyword: 'foker_mcp_api' });
     instance.addKeyword({ keyword: 'tools' });
+    instance.addKeyword({ keyword: 'executionTools' });
     for (const name of SCHEMA_NAMES) instance.addSchema(getSchema(name));
     ajvInstance = instance;
   }

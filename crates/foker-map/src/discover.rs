@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 use std::time::UNIX_EPOCH;
 
 use ignore::WalkBuilder;
@@ -26,6 +27,8 @@ pub enum Language {
     JavaScript,
     /// `.jsx`.
     Jsx,
+    /// `.rs`.
+    Rust,
 }
 
 impl Language {
@@ -37,6 +40,7 @@ impl Language {
             "tsx" => Some(Language::Tsx),
             "js" | "mjs" | "cjs" => Some(Language::JavaScript),
             "jsx" => Some(Language::Jsx),
+            "rs" => Some(Language::Rust),
             _ => None,
         }
     }
@@ -48,6 +52,7 @@ impl Language {
             Language::Tsx => "tsx",
             Language::JavaScript => "javascript",
             Language::Jsx => "jsx",
+            Language::Rust => "rust",
         }
     }
 }
@@ -125,6 +130,7 @@ impl DiscoveryError {
 fn is_manifest(id: &str) -> bool {
     let name = id.rsplit('/').next().unwrap_or(id);
     name == "package.json"
+        || name == "Cargo.toml"
         || name == "pnpm-workspace.yaml"
         || ((name.starts_with("tsconfig") || name.starts_with("jsconfig"))
             && name.ends_with(".json"))
@@ -174,6 +180,8 @@ pub fn discover(root: &Path, config: &MapConfig) -> Result<Discovery, DiscoveryE
         message: e.to_string(),
     })?;
 
+    let nested: Arc<Mutex<Vec<PathBuf>>> = Arc::default();
+    let nested_sink = Arc::clone(&nested);
     let walker = WalkBuilder::new(&root_real)
         .hidden(false)
         .parents(false)
@@ -183,11 +191,25 @@ pub fn discover(root: &Path, config: &MapConfig) -> Result<Discovery, DiscoveryE
         .git_exclude(false)
         .require_git(false)
         .follow_links(false)
-        .filter_entry(|entry| {
+        .filter_entry(move |entry| {
             let is_dir = entry.file_type().is_some_and(|t| t.is_dir());
-            !(is_dir
-                && entry.depth() > 0
-                && ALWAYS_SKIPPED_DIRS.iter().any(|d| entry.file_name() == *d))
+            if !is_dir || entry.depth() == 0 {
+                return true;
+            }
+            if ALWAYS_SKIPPED_DIRS.iter().any(|d| entry.file_name() == *d) {
+                return false;
+            }
+            // Frontera de Git: un descendiente con entrada `.git` propia (directorio en un repo
+            // anidado, archivo en un worktree enlazado o un submódulo) es otro checkout. Git no
+            // desciende en él (`git ls-files -o` lo muestra como `dir/`); el mapa tampoco.
+            // `symlink_metadata` no sigue enlaces: un `.git` que sea enlace también marca frontera.
+            if fs::symlink_metadata(entry.path().join(".git")).is_ok() {
+                if let Ok(mut pruned) = nested_sink.lock() {
+                    pruned.push(entry.path().to_path_buf());
+                }
+                return false;
+            }
+            true
         })
         .build();
 
@@ -303,6 +325,17 @@ pub fn discover(root: &Path, config: &MapConfig) -> Result<Discovery, DiscoveryE
         }
     }
 
+    let nested = nested.lock().map(|v| v.clone()).unwrap_or_default();
+    for dir in nested {
+        if let Ok(relative) = dir.strip_prefix(&root_real) {
+            diagnostics.push(DiscoveryDiagnostic {
+                code: "FKR-MAP-103",
+                subject: relative.to_string_lossy().replace('\\', "/"),
+                message: "checkout Git anidado omitido (repositorio, worktree o submódulo propio)"
+                    .into(),
+            });
+        }
+    }
     diagnostics.sort();
     oversized.sort();
     Ok(Discovery {

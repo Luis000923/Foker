@@ -174,6 +174,8 @@ Arranca MCP stdio
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
 | --root | string | "" | Raíz |
+| --expose-check | string[] | [] | Publica solo exec/log para estos checks (repetible) |
+| --commands-hash | string | "" | Hash revisado; obligatorio con --expose-check |
 
 ## foker trust
 
@@ -181,7 +183,9 @@ Confía en el workspace
 
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
-| --yes | boolean | false | Confirma confianza |
+| --yes | boolean | false | Solo sin registro de autorización, con --ci y CI=true: confianza de automatización (L0) |
+| --authorization | string | "" | Desafío trust.grant firmado (registro de autorización activo) |
+| --signature | string | "" | Firma SSHSIG del desafío |
 
 ## foker validate
 
@@ -205,7 +209,12 @@ Tareas: begin
 | --skill | string | "" | Skill |
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
-| --yes | boolean | false | Confirma en CI explícito |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
 
 ## foker task submit
 
@@ -218,7 +227,12 @@ Tareas: submit
 | --skill | string | "" | Skill |
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
-| --yes | boolean | false | Confirma en CI explícito |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
 
 ## foker task status
 
@@ -231,7 +245,12 @@ Tareas: status
 | --skill | string | "" | Skill |
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
-| --yes | boolean | false | Confirma en CI explícito |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
 
 ## foker task list
 
@@ -244,7 +263,12 @@ Tareas: list
 | --skill | string | "" | Skill |
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
-| --yes | boolean | false | Confirma en CI explícito |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
 
 ## foker task approve
 
@@ -257,7 +281,12 @@ Tareas: approve
 | --skill | string | "" | Skill |
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
-| --yes | boolean | false | Confirma en CI explícito |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
 
 ## foker task reject
 
@@ -270,7 +299,12 @@ Tareas: reject
 | --skill | string | "" | Skill |
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
-| --yes | boolean | false | Confirma en CI explícito |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
 
 ## foker task unblock
 
@@ -283,7 +317,12 @@ Tareas: unblock
 | --skill | string | "" | Skill |
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
-| --yes | boolean | false | Confirma en CI explícito |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
 
 ## foker task cancel
 
@@ -296,7 +335,12 @@ Tareas: cancel
 | --skill | string | "" | Skill |
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
-| --yes | boolean | false | Confirma en CI explícito |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
 
 ## foker task verify
 
@@ -309,7 +353,46 @@ Tareas: verify
 | --skill | string | "" | Skill |
 | --reason | string | "" | Razón |
 | --summary | string | "" | Resumen del intento |
-| --yes | boolean | false | Confirma en CI explícito |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
+
+## foker task commit
+
+Tareas: commit
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --scope | string[] | [] | Ámbito (repetible) |
+| --profile | string | "" | Perfil |
+| --skill | string | "" | Skill |
+| --reason | string | "" | Razón |
+| --summary | string | "" | Resumen del intento |
+| --isolation | string | "" | submit: in_place o snapshot (por defecto validation.isolation.mode o in_place) |
+| --authorization | string | "" | approve/reject/unblock: desafío foker.authz/1 firmado (foker auth challenge) |
+| --signature | string | "" | approve/reject/unblock: firma SSHSIG del desafío (.sig) |
+| --commit | boolean | false | begin: la tarea termina con un commit verificado (VALIDATED/APPROVED → task commit) |
+| --message | string | "" | commit: mensaje del commit (se añaden los trailers Foker-Task/Attempt/Evidence) |
+| --ack-hooks | boolean | false | commit: reconoce que los hooks de commit presentes no se ejecutan (queda en la attestation) |
+
+## foker commit verify
+
+Verifica la attestation Foker de un commit (refs/notes/foker-attest)
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --require | boolean | false | Un commit sin attestation es un fallo (CI, ramas con commits verificados) |
+
+## foker recover
+
+Recupera transacciones interrumpidas (journal de tareas, commits publicados, consumos de autorización) sin conceder permisos
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+
 
 ## foker skill list
 
@@ -400,6 +483,197 @@ Diagnóstico: Node, addon, git, configuración, trust, sync, reglas, otros MCP y
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
 | --fix | boolean | false | Aplica solo correcciones seguras (crear .foker/, añadirlo a .gitignore) |
+
+## foker exec
+
+Ejecuta un check autorizado y resume su salida (log completo en .foker/logs)
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --mode | string | "" | compact (defecto), adaptive, standard o full |
+| --budget | string | "" | Presupuesto del resumen en tokens estimados |
+| --tee | boolean | false | Muestra la salida cruda (redactada) en vivo por stderr |
+
+## foker log
+
+Recupera un log de foker exec (rango, subcadena o stream)
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --lines | string | "" | Rango de líneas DESDE:HASTA (1-based) |
+| --grep | string | "" | Subcadena literal a buscar |
+| --stream | string | "" | stdout o stderr |
+| --limit | string | "" | Máximo de líneas (defecto 200) |
+
+## foker snapshot
+
+Captura el árbol candidato y su manifiesto SHA-256 (FTIE-1)
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --baseline | string | "" | Commit del baseline operativo (por defecto HEAD) |
+| --store | boolean | false | Guarda el manifiesto en .foker/objects/ |
+| --against | string | "" | Compara con un manifiesto guardado (sha256:…); sale con 1 si difiere |
+
+## foker auth status
+
+Modo de autorización, perfil, registro, anclas y desafíos pendientes
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+
+
+## foker auth doctor
+
+Diagnóstico de OpenSSH, registro, anclas, permisos y garantías reales
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+
+
+## foker auth identities
+
+Identidades registradas (sin secretos)
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+
+
+## foker auth challenge
+
+Emite un desafío foker.authz/1 para una operación protegida
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --identity | string | "" | Identidad registrada que firmará (authorizer) |
+| --task | string | "" | Tarea (operaciones task.*) |
+| --scope | string[] | [] | task.scope_expand: nuevo alcance (repetible) |
+| --reason | string | "" | Motivo que queda firmado en el desafío |
+| --ttl | string | "" | Vigencia en segundos (30-3600, por defecto 900) |
+| --out | string | "" | Ruta del desafío (por defecto .foker/authz/<digest>.challenge.json) |
+| --profile | string | "" | registry.genesis y security.level: standard o high |
+| --identities | string | "" | registry.genesis: JSON con las identidades iniciales |
+| --identity-file | string | "" | registry.add y registry.update: JSON de la identidad |
+| --revoke | string | "" | registry.revoke: id de la identidad a revocar |
+| --signature | string | "" | Firma SSHSIG (por defecto <desafío>.sig) |
+| --key | string | "" | auth sign: ruta de la clave (ssh-keygen la abre; Foker no la lee) |
+| --use-agent | boolean | false | auth sign: permite usar ssh-agent (más débil: una clave cargada firma sin passphrase) |
+
+## foker auth sign
+
+Firma un desafío con ssh-keygen -Y sign en el terminal de la persona
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --identity | string | "" | Identidad registrada que firmará (authorizer) |
+| --task | string | "" | Tarea (operaciones task.*) |
+| --scope | string[] | [] | task.scope_expand: nuevo alcance (repetible) |
+| --reason | string | "" | Motivo que queda firmado en el desafío |
+| --ttl | string | "" | Vigencia en segundos (30-3600, por defecto 900) |
+| --out | string | "" | Ruta del desafío (por defecto .foker/authz/<digest>.challenge.json) |
+| --profile | string | "" | registry.genesis y security.level: standard o high |
+| --identities | string | "" | registry.genesis: JSON con las identidades iniciales |
+| --identity-file | string | "" | registry.add y registry.update: JSON de la identidad |
+| --revoke | string | "" | registry.revoke: id de la identidad a revocar |
+| --signature | string | "" | Firma SSHSIG (por defecto <desafío>.sig) |
+| --key | string | "" | auth sign: ruta de la clave (ssh-keygen la abre; Foker no la lee) |
+| --use-agent | boolean | false | auth sign: permite usar ssh-agent (más débil: una clave cargada firma sin passphrase) |
+
+## foker auth verify
+
+Verifica un desafío firmado contra el estado actual sin consumirlo
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --identity | string | "" | Identidad registrada que firmará (authorizer) |
+| --task | string | "" | Tarea (operaciones task.*) |
+| --scope | string[] | [] | task.scope_expand: nuevo alcance (repetible) |
+| --reason | string | "" | Motivo que queda firmado en el desafío |
+| --ttl | string | "" | Vigencia en segundos (30-3600, por defecto 900) |
+| --out | string | "" | Ruta del desafío (por defecto .foker/authz/<digest>.challenge.json) |
+| --profile | string | "" | registry.genesis y security.level: standard o high |
+| --identities | string | "" | registry.genesis: JSON con las identidades iniciales |
+| --identity-file | string | "" | registry.add y registry.update: JSON de la identidad |
+| --revoke | string | "" | registry.revoke: id de la identidad a revocar |
+| --signature | string | "" | Firma SSHSIG (por defecto <desafío>.sig) |
+| --key | string | "" | auth sign: ruta de la clave (ssh-keygen la abre; Foker no la lee) |
+| --use-agent | boolean | false | auth sign: permite usar ssh-agent (más débil: una clave cargada firma sin passphrase) |
+
+## foker auth apply
+
+Aplica un cambio de registro firmado (génesis, alta, actualización, revocación, perfil)
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --identity | string | "" | Identidad registrada que firmará (authorizer) |
+| --task | string | "" | Tarea (operaciones task.*) |
+| --scope | string[] | [] | task.scope_expand: nuevo alcance (repetible) |
+| --reason | string | "" | Motivo que queda firmado en el desafío |
+| --ttl | string | "" | Vigencia en segundos (30-3600, por defecto 900) |
+| --out | string | "" | Ruta del desafío (por defecto .foker/authz/<digest>.challenge.json) |
+| --profile | string | "" | registry.genesis y security.level: standard o high |
+| --identities | string | "" | registry.genesis: JSON con las identidades iniciales |
+| --identity-file | string | "" | registry.add y registry.update: JSON de la identidad |
+| --revoke | string | "" | registry.revoke: id de la identidad a revocar |
+| --signature | string | "" | Firma SSHSIG (por defecto <desafío>.sig) |
+| --key | string | "" | auth sign: ruta de la clave (ssh-keygen la abre; Foker no la lee) |
+| --use-agent | boolean | false | auth sign: permite usar ssh-agent (más débil: una clave cargada firma sin passphrase) |
+
+## foker auth invalidate
+
+Invalida un desafío pendiente (no podrá consumirse aunque se firme)
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --reason | string | "" | Motivo |
+
+## foker agent detect
+
+Identifica marcadores del cliente sin ejecutar programas del proyecto
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --client-bin | string | "" | Binario absoluto del usuario para consultar --version (opcional) |
+
+## foker agent status
+
+Muestra checks, trust y registro MCP del cliente (no prueba conectividad)
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+
+
+## foker agent preview
+
+Previsualiza un registro MCP de proyecto sin aplicar cambios
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --expose-check | string[] | [] | Check revisado que se publica por MCP (repetible) |
+
+## foker agent install
+
+Crea o actualiza solo el registro MCP gestionado; nunca concede permisos
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --expose-check | string[] | [] | Check revisado que se publica por MCP (repetible) |
+
+## foker agent uninstall
+
+Retira solo el registro MCP intacto generado por Foker
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+
+
+## foker agent route
+
+Clasifica un descriptor JSON de ejecución; nunca ejecuta ni interpreta shell
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| --request | string | "" | Descriptor de equivalencia y permisos efectivos |
 
 ## Datos de context
 

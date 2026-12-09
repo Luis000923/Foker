@@ -3,17 +3,19 @@ import { join } from 'node:path';
 import { TaskStore } from '@foker/engine';
 import { describe, expect, it } from 'vitest';
 import {
+  applyPlan,
   approveDesign,
   claimItem,
   cooldownModel,
   nextItems,
   PATHS,
   PROJECT_SECTIONS,
+  planProject,
   reconcile,
   runStatus,
   StateStore,
 } from '../src/index.js';
-import { planned, project, TARGET, work } from './helpers.js';
+import { ANSWERS, planned, project, TARGET, work } from './helpers.js';
 
 const state = (root: string) => new StateStore(root).load();
 
@@ -152,5 +154,15 @@ describe('Escenario 5: recuperación', () => {
     const r = await cooldownModel(env.root, 'cualquiera', 'rate limit', { clock: () => t0, models: null });
     expect(r.until).toBe('2026-01-01T00:30:00.000Z');
     expect((await state(env.root)).cooldowns['cualquiera']).toBe(r.until);
+  });
+});
+
+describe('Integración con el Baseline Integrity Gate (FTIE-4)', () => {
+  it('no reclama una tarea con el plan sin commitear y explica la acción; no crea tarea Foker', async () => {
+    const { root } = await project();
+    const plan = await planProject(root, ANSWERS, { mode: 'guided', target: TARGET });
+    await applyPlan(root, plan, { mode: 'guided' });
+    await expect(claimItem(root, 'P01')).rejects.toThrow(/sin commitear fuera de su alcance.*commitea el plan/);
+    expect((await state(root)).items.find((i) => i.id === 'P01')?.task_id ?? null).toBeNull();
   });
 });

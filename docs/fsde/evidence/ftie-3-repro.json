@@ -1,0 +1,92 @@
+[
+  {
+    "id": "R1",
+    "defect": "approve completa contenido distinto del validado (md, AGENTS.md, Cargo.toml, nuevo, eliminado, permisos)",
+    "reproduced": true,
+    "detail": "submit=AWAITING_APPROVAL approve=COMPLETED árbol validado=8abebe6 aprobado=e31ce8f"
+  },
+  {
+    "id": "R2",
+    "defect": "la evidencia no contiene hashes de contenido por archivo ni árbol candidato",
+    "reproduced": false,
+    "detail": "v2 sellada: árbol 8abebe6 = validado 8abebe6: true; 8 SHA-256 en el manifiesto"
+  },
+  {
+    "id": "R3",
+    "defect": "un proceso sin TTY aprueba con `--ci` y `CI=true` (actor cli:<usuario>)",
+    "reproduced": false,
+    "detail": "stdin sin TTY → state=error"
+  },
+  {
+    "id": "R3b",
+    "defect": "(control) sin --ci el CLI rechaza la acción humana sin TTY",
+    "reproduced": false,
+    "detail": "exit=6 (6 = requiere TTY)"
+  },
+  {
+    "id": "R3c",
+    "defect": "la confirmación TTY se satisface desde un proceso con un pseudo-terminal (script -qec)",
+    "reproduced": true,
+    "detail": "script(1) exit=0 → COMPLETED"
+  },
+  {
+    "id": "R4",
+    "defect": "la API TaskStore.approve acepta cualquier actor con prefijo cli: desde cualquier proceso",
+    "reproduced": true,
+    "detail": "actor=cli:alguien-que-no-existe → COMPLETED"
+  },
+  {
+    "id": "R5",
+    "defect": "el commit no se vincula a la evidencia: se commitea contenido no validado sin detección",
+    "reproduced": true,
+    "detail": "submit=COMPLETED validado=4827742 commit=98921bc"
+  },
+  {
+    "id": "R6",
+    "defect": "task verify no detecta contenido nuevo en una ruta ya cambiada que el mapa no indexa",
+    "reproduced": false,
+    "detail": "sin cambio → true; AGENTS.md → false; Cargo.toml → false; a.ts → false"
+  },
+  {
+    "id": "R9",
+    "defect": "P2-07: la salida variable de un check invalida verify aunque el contenido sea idéntico",
+    "reproduced": false,
+    "detail": "contenido sin cambios, check que imprime un reloj → matches=true"
+  },
+  {
+    "id": "R8",
+    "defect": "un archivo protegido sucio antes de begin no pasa por policy y entra en el commit de la tarea",
+    "reproduced": false,
+    "detail": "submit=AWAITING_APPROVAL commit incluye AGENTS.md=true"
+  },
+  {
+    "id": "R7",
+    "defect": "TrustStore.approve (trust de comandos) es invocable por API desde cualquier proceso del usuario",
+    "reproduced": true,
+    "detail": "cada fixture registra su trust así en un XDG_CONFIG_HOME temporal; sin TTY ni confirmación"
+  },
+  {
+    "id": "R3/E",
+    "defect": "(enforced) `--ci` + `CI=true` sin TTY",
+    "reproduced": false,
+    "detail": "exit=6 → AWAITING_APPROVAL"
+  },
+  {
+    "id": "R3c/E",
+    "defect": "(enforced) pseudo-terminal con script(1) responde «s»",
+    "reproduced": false,
+    "detail": "→ AWAITING_APPROVAL"
+  },
+  {
+    "id": "R4/E",
+    "defect": "(enforced) TaskStore.approve por API con actor inventado",
+    "reproduced": false,
+    "detail": "signature_required → AWAITING_APPROVAL"
+  },
+  {
+    "id": "R7/E",
+    "defect": "(enforced) TrustStore.approve por API concede trust de comandos",
+    "reproduced": false,
+    "detail": "isTrustedAuthorized=false"
+  }
+]

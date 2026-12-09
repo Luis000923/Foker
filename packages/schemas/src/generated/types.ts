@@ -52,19 +52,19 @@ export type RenderLevel = ("L0" | "L1" | "L2" | "L3")
  * Razón de inclusión (FOKER-SPEC §9.7). SKILL_CONTEXT marca anclas débiles de required_context (§13.2).
  */
 export type Reason = string
-export type TaskState = ("PENDING" | "PLANNED" | "RUNNING" | "VALIDATING" | "REJECTED" | "AWAITING_APPROVAL" | "BLOCKED" | "COMPLETED" | "FAILED" | "CANCELLED")
+export type TaskState = ("PENDING" | "PLANNED" | "RUNNING" | "VALIDATING" | "REJECTED" | "AWAITING_APPROVAL" | "VALIDATED" | "APPROVED" | "BLOCKED" | "COMPLETED" | "FAILED" | "CANCELLED")
 /**
  * Glob relativo al root con separador /.
  */
 export type Glob = string
 /**
- * mcp:<clientInfo.name> | cli:<usuario> | foker (transiciones automáticas).
+ * mcp:<clientInfo.name> | cli:<usuario> (declarativo) | id:<identidad> (autorización firmada verificada, FTIE-3) | foker (transiciones automáticas).
  */
 export type Actor = string
 /**
  * Qué debe hacer el agente o la persona a continuación.
  */
-export type NextAction = ("work_and_submit" | "fix_and_resubmit" | "await_human_approval" | "blocked_contact_human" | "done" | "failed" | "cancelled")
+export type NextAction = ("work_and_submit" | "fix_and_resubmit" | "await_human_approval" | "blocked_contact_human" | "commit" | "done" | "failed" | "cancelled")
 export type Globs = Glob[]
 export type Name = string
 export type CheckConfig = ({
@@ -100,6 +100,17 @@ export type TextList = []|[Text]|[Text, Text]|[Text, Text, Text]|[Text, Text, Te
 export type Identifier = string
 export type Hex = string
 export type FontStack = string
+export type Sha256Digest = string
+export type GitOid = string
+/**
+ * Ruta relativa a la raíz del worktree, separador /, bytes UTF-8 tal como los da Git, sin normalización Unicode.
+ */
+export type CandidatePath = string
+export type GitMode = ("100644" | "100755" | "120000" | "160000")
+export type AuthzOperation = ("task.approve" | "task.reject" | "task.unblock" | "task.scope_expand" | "trust.grant" | "trust.revoke" | "policy.change" | "registry.genesis" | "registry.add" | "registry.update" | "registry.revoke" | "security.level")
+export type AuthzDigest = string
+export type AuthzIdentityId = string
+export type AuthzIdentityType = ("developer" | "approver" | "policy_admin" | "agent" | "ci" | "external_verifier")
 export type Text1 = string
 /**
  * @maxItems 30
@@ -255,7 +266,7 @@ gates: McpGateResult[]
  * Ruta relativa al root del evidence.json.
  */
 evidence: string
-next_action: ("done" | "fix_and_resubmit" | "await_human_approval" | "blocked_contact_human" | "failed")
+next_action: ("done" | "fix_and_resubmit" | "await_human_approval" | "blocked_contact_human" | "commit" | "failed")
 diagnostics?: Diagnostics
 } | McpToolError)
 
@@ -276,6 +287,18 @@ benchmarkManifest?: BenchmarkManifest
 dependencyAuditReport?: DependencyAuditReport
 dependencyWaivers?: DependencyWaiversFile
 requirementsAnswers?: RequirementsAnswers
+candidateManifest?: CandidateManifest
+candidateInputs?: CandidateInputs
+protectedClassification?: ProtectedClassification
+sealedEvidence?: SealedEvidence
+sealedTelemetry?: SealedTelemetry
+sealRecord?: SealRecord
+verifyRecord?: VerifyRecord
+authzChallenge?: AuthzChallengeDocument
+authzIdentity?: AuthzIdentityDocument
+authzRegistry?: AuthzRegistryDocument
+authzConsumed?: AuthzConsumedMarker
+trustEntryV2?: TrustEntryV2Document
 autofokerProject?: AutofokerProject
 autofokerModels?: AutofokerModels
 autofokerState?: AutofokerState
@@ -308,7 +331,7 @@ foker_task_submit_output?: FokerTaskSubmitOutput
  */
 export interface ProjectMap {
 $schema?: string
-schema_version: 1
+schema_version: 2
 foker_version: Semver
 generator: {
 engine: Semver
@@ -366,7 +389,7 @@ version?: (string | null)
 export interface MapFile {
 id: FileId
 package: (PackageId | null)
-language: ("typescript" | "tsx" | "javascript" | "jsx")
+language: ("typescript" | "tsx" | "javascript" | "jsx" | "rust")
 kind: ("source" | "test" | "declaration" | "config" | "generated")
 hash: Hash
 size_bytes: number
@@ -387,7 +410,7 @@ exports: SymbolId[]
 export interface MapSymbol {
 id: SymbolId
 name: string
-kind: ("function" | "class" | "method" | "property" | "interface" | "type_alias" | "enum" | "variable" | "namespace")
+kind: ("function" | "class" | "method" | "property" | "interface" | "type_alias" | "enum" | "variable" | "namespace" | "struct" | "trait" | "macro")
 /**
  * Heurísticas no normativas.
  */
@@ -668,6 +691,10 @@ last_activity_at?: Timestamp
 created_by: Actor
 baseline: TaskBaseline
 approvals: TaskApproval[]
+/**
+ * FTIE-4. La tarea termina con un commit verificado (foker task commit): la validación sin aprobación pendiente lleva a VALIDATED, la aprobación a APPROVED y solo el commit a COMPLETED.
+ */
+commit_required?: boolean
 last_gates: GateResult[]
 next_action: NextAction
 blocked_reason?: (string | null)
@@ -745,6 +772,33 @@ reason: (string | null)
 evidence_ref: (string | null)
 evidence_hash?: Hash
 prev_hash: (Hash | null)
+/**
+ * FTIE-3. Nivel de garantía de una acción humana: L0/L1 son declarativos y no distinguen persona de agente; L2 = desafío firmado verificado.
+ */
+assurance?: ("L0" | "L1" | "L2" | "L3")
+/**
+ * FTIE-3. Autorización firmada consumida en esta transición (solo L2). El desafío y la firma están en ref.
+ */
+authorization?: {
+challenge_digest: string
+signature_digest: string
+identity: string
+identity_type: ("developer" | "approver" | "policy_admin" | "agent" | "ci" | "external_verifier")
+fingerprint: string
+variant: ("L2a" | "L2b")
+ref: string
+}
+/**
+ * FTIE-4. Commit creado por foker task commit y su attestation.
+ */
+commit?: {
+sha: string
+ref: string
+parent: string
+tree: string
+attestation_digest: string
+attestation_ref: string
+}
 }
 /**
  * .foker/runs/<task_id>/<attempt>/evidence.json
@@ -760,6 +814,15 @@ map_hash: Hash
 changes: TaskChange[]
 gates: GateResult[]
 result: TaskState
+/**
+ * FTIE-2: referencia a la evidencia v2 sellada de la misma validación. Ausente en evidencia legacy, que no gana garantías nuevas.
+ */
+sealed?: {
+schema: "foker.evidence/2"
+ref: string
+evidence_digest: string
+result: ("COMPLETED" | "REJECTED" | "BLOCKED" | "AWAITING_APPROVAL" | "INVALIDATED")
+}
 }
 export interface TaskChange {
 path: FileId
@@ -808,6 +871,14 @@ default_budget_tokens?: number
 core_files?: number
 }
 validation?: {
+/**
+ * FTIE-2: aislamiento del contenido validado. `snapshot` ejecuta los checks en un directorio materializado desde el árbol candidato, fuera del repositorio. `prepare` son checks con `run` que preparan dependencias en ese directorio antes de validar. `pass_env` son variables que se pasan a prepare y checks y quedan registradas por nombre y digest (p. ej. CARGO_TARGET_DIR para reutilizar dependencias compiladas). Forma parte del hash de comandos: cambiarla exige «foker trust».
+ */
+isolation?: {
+mode?: ("in_place" | "snapshot")
+prepare?: Name[]
+pass_env?: string[]
+}
 profiles?: {
 [k: string]: {
 /**
@@ -866,6 +937,15 @@ preserve_commit_body?: true
  */
 preserve_conventional_commits?: true
 }
+}
+/**
+ * FTIE-3. Raíz de confianza versionada del registro de autorización. Ruta protegida: la edita una persona. Con ancla, un registro ausente o distinto falla cerrado.
+ */
+authorization?: {
+/**
+ * Digest de la entrada génesis del registro (foker auth status).
+ */
+anchor?: string
 }
 }
 /**
@@ -1577,6 +1657,414 @@ lcp_ms?: number
 js_kb?: number
 }
 security?: TextList
+}
+}
+/**
+ * Manifiesto del contenido candidato de una tarea (FTIE-1, ADR-048). Identifica byte a byte el árbol que se pretende commitear. `manifest_digest` = SHA-256 del JSON canónico de `header`; la cabecera fija `entries_digest` e `issues_digest`. No contiene contenido de archivos ni hashes de rutas que coinciden con `secret_globs`. Las entradas externas que influyen en los checks van aparte, en `inputs`.
+ */
+export interface CandidateManifest {
+header: ManifestHeader
+entries: ManifestEntry[]
+issues: ManifestIssue[]
+}
+export interface ManifestHeader {
+schema: "foker.manifest/1"
+hash_algorithm: "sha256"
+object_format: ("sha1" | "sha256")
+repo_id: Sha256Digest
+worktree_id: Sha256Digest
+head: {
+commit: (GitOid | null)
+ref: (string | null)
+}
+/**
+ * Commit contra el que se calcula `status` (baseline operativo, normalmente `baseline.git_head` de la tarea). No implica que su contenido esté autorizado.
+ */
+baseline: (GitOid | null)
+candidate_tree: GitOid
+scope_digest: (Sha256Digest | null)
+entries_count: number
+deleted_count: number
+bytes_total: number
+entries_digest: Sha256Digest
+issues_digest: Sha256Digest
+}
+export interface ManifestEntry {
+path: CandidatePath
+type: ("file" | "symlink" | "gitlink")
+status: ("added" | "modified" | "unchanged" | "deleted")
+mode: GitMode
+/**
+ * Bytes del contenido (destino del symlink como texto); 0 en gitlink y borrados.
+ */
+size: number
+/**
+ * SHA-256 de los bytes crudos del working tree. null en gitlink, borrados y rutas redactadas.
+ */
+sha256: (Sha256Digest | null)
+/**
+ * Oid del objeto en el árbol candidato (blob de los bytes crudos o commit del submódulo). null en borrados y rutas redactadas.
+ */
+git_oid: (GitOid | null)
+/**
+ * Modo y oid en el baseline; null si la ruta no existía.
+ */
+base: ({
+mode: GitMode
+git_oid: GitOid
+} | null)
+redacted?: true
+renamed_from?: CandidatePath
+}
+export interface ManifestIssue {
+code: ("eol_normalization" | "filter_attribute" | "working_tree_encoding" | "submodule_dirty" | "submodule_uninitialized" | "nested_repository" | "secret_tracked" | "secret_untracked_excluded" | "beyond_symlink" | "special_file" | "filemode_ignored")
+path: CandidatePath
+}
+/**
+ * Entradas fuera del árbol candidato que pueden influir en los checks (FTIE-1 §inputs). Solo digests y versiones: ni valores de entorno ni contenido.
+ */
+export interface CandidateInputs {
+schema: "foker.inputs/1"
+node: string
+git: string
+platform: string
+git_config: {
+[k: string]: string | undefined
+}
+ignore_sources: {
+source: string
+sha256: (Sha256Digest | null)
+}[]
+env: {
+name: string
+sha256: Sha256Digest
+}[]
+ignored: {
+entries: number
+}
+declared: {
+path: CandidatePath
+sha256: Sha256Digest
+size: number
+}[]
+digest?: Sha256Digest
+}
+/**
+ * Clasificación de una ruta protegida frente al baseline confiable (primitiva R8; la integración en policy es posterior).
+ */
+export interface ProtectedClassification {
+path: CandidatePath
+class: ("trusted" | "authorized" | "pending_before_begin" | "pending_task" | "deleted_pending")
+sha256: (Sha256Digest | null)
+trusted_oid: (GitOid | null)
+}
+/**
+ * Evidencia sellada de una transacción de validación (FTIE-2, ADR-048). `evidence.json` es la parte estable: JSON canónico; `evidence_digest` = SHA-256 del JSON canónico de todos los demás campos. La telemetría (horas, duraciones, salida, mensajes) va aparte y no entra en la equivalencia. `seal.json` se escribe el último: sin sello el registro está incompleto. Estos archivos no son inmutables frente a un proceso con permisos sobre `.foker/`; su integridad se comprueba contra un ancla externa.
+ */
+export interface SealedEvidence {
+schema: "foker.evidence/2"
+task_id: TaskId
+attempt: number
+revision: number
+/**
+ * `submit` (evidencia del intento) o `verify` (re-ejecución de task verify; nunca sustituye a la del submit).
+ */
+purpose: ("submit" | "verify")
+/**
+ * `in_place`: los checks leen el working tree (detecta cambios presentes al final, no cambios temporales restaurados). `snapshot`: los checks leen un directorio materializado desde el árbol candidato.
+ */
+mode: ("in_place" | "snapshot")
+repo_id: (Sha256Digest | null)
+worktree_id: (Sha256Digest | null)
+head: ({
+commit: (GitOid | null)
+ref: (string | null)
+} | null)
+baseline: {
+git_head: (GitOid | null)
+snapshot_hash: string
+}
+candidate: ({
+tree: GitOid
+manifest_digest: Sha256Digest
+inputs_digest: Sha256Digest
+issues_digest: Sha256Digest
+issues: string[]
+} | null)
+post: ({
+tree: GitOid
+manifest_digest: Sha256Digest
+} | null)
+snapshot: ({
+tree: GitOid
+verified_before: boolean
+drift_after: {
+modified: string[]
+missing: string[]
+type_changed: string[]
+extra: number
+}
+prepare: {
+check: string
+command_digest: Sha256Digest
+status: string
+exit_code: (number | null)
+}[]
+} | null)
+scope_digest: Sha256Digest
+policy: ({
+digest: Sha256Digest
+floor_digest: Sha256Digest
+} | null)
+config: ({
+digest: Sha256Digest
+commands_hash: string
+source_sha256: (Sha256Digest | null)
+} | null)
+profile: string
+skill: (string | null)
+environment: {
+digest: Sha256Digest
+env: {
+name: string
+sha256: (Sha256Digest | null)
+}[]
+node: string
+git: (string | null)
+platform: string
+}
+/**
+ * FTIE-4 · Baseline Integrity Gate. Cambios ya presentes en begin que siguen en el candidato respecto del commit de begin (trusted_base). Entran en el delta que evalúan scope, policy y secret-scan. Ausente en evidencias anteriores a FTIE-4.
+ */
+preexisting?: {
+trusted_base: (string | null)
+changes: {
+path: string
+change: ("added" | "modified" | "deleted")
+base_mode: (string | null)
+mode: (string | null)
+}[]
+}
+protected: {
+path: string
+class: string
+}[]
+gates: {
+gate: ("scope" | "policy" | "map" | "checks" | "skill")
+status: string
+findings: StableFinding[]
+}[]
+checks: {
+gate: ("scope" | "policy" | "map" | "checks" | "skill")
+check: string
+command_digest: (Sha256Digest | null)
+status: string
+exit_code: (number | null)
+findings_digest: Sha256Digest
+}[]
+integrity: {
+status: ("sealed" | "invalidated" | "identity_unavailable")
+reasons: string[]
+}
+verifier: {
+name: "foker"
+version: string
+build_digest: (Sha256Digest | null)
+}
+result: ("COMPLETED" | "REJECTED" | "BLOCKED" | "AWAITING_APPROVAL" | "INVALIDATED")
+evidence_digest: Sha256Digest
+}
+export interface StableFinding {
+rule: (string | null)
+code: (string | null)
+file: (string | null)
+line: (number | null)
+severity: (string | null)
+}
+/**
+ * telemetry.json: datos variables de una revisión.
+ */
+export interface SealedTelemetry {
+schema: "foker.telemetry/1"
+evidence_digest: Sha256Digest
+started_at: string
+finished_at: string
+durations_ms: {
+[k: string]: number | undefined
+}
+snapshot_dir?: string
+stats?: {
+[k: string]: number | undefined
+}
+checks: {
+gate: string
+check: string
+duration_ms: number
+output_tail: string
+}[]
+messages: {
+gate: string
+rule: (string | null)
+code: (string | null)
+file: (string | null)
+line: (number | null)
+severity: (string | null)
+message: string
+}[]
+}
+/**
+ * seal.json: cierre de una revisión.
+ */
+export interface SealRecord {
+schema: "foker.seal/1"
+evidence_digest: Sha256Digest
+telemetry_digest: Sha256Digest
+result: ("COMPLETED" | "REJECTED" | "BLOCKED" | "AWAITING_APPROVAL" | "INVALIDATED")
+}
+/**
+ * verify-<n>.json: resultado de task verify. Nunca sustituye a la evidencia del submit.
+ */
+export interface VerifyRecord {
+schema: "foker.verify/1"
+task_id: TaskId
+attempt: number
+evidence_ref: (string | null)
+integrity: ("sealed" | "legacy" | "missing")
+candidate: {
+equal: (boolean | null)
+tree: (GitOid | null)
+manifest_digest: (Sha256Digest | null)
+changed: string[]
+}
+evidence: {
+ok: (boolean | null)
+problems: string[]
+}
+results: {
+equal: (boolean | null)
+rerun: boolean
+differences: string[]
+rerun_evidence: (string | null)
+}
+environment: {
+equal: (boolean | null)
+differences: string[]
+}
+telemetry_differences: string[]
+matches: boolean
+}
+/**
+ * FTIE-3 · Desafío de autorización foker.authz/1. Se firma con SSHSIG (namespace foker-authz-v1) sobre su JSON canónico más LF. Otros documentos en $defs: identidad, registro, marcador de consumo y entrada de trust v2.
+ */
+export interface AuthzChallengeDocument {
+protocol: "foker.authz/1"
+domain: "foker.authz.challenge/1"
+operation: AuthzOperation
+profile: ("legacy" | "standard" | "high")
+repo_id: AuthzDigest
+worktree_id: (AuthzDigest | null)
+subject: {
+kind: ("task" | "trust" | "registry" | "policy")
+}
+params: {
+
+}
+/**
+ * Declarativo (L0): no prueba nada.
+ */
+requester: {
+actor: string
+identity: (string | null)
+}
+authorizer: {
+identity: AuthzIdentityId
+type: AuthzIdentityType
+}
+/**
+ * 128 bits en base64url.
+ */
+nonce: string
+issued_at: string
+expires_at: string
+}
+export interface AuthzIdentityDocument {
+id: AuthzIdentityId
+type: AuthzIdentityType
+/**
+ * Clave pública OpenSSH sin comentario.
+ */
+public_key: string
+fingerprint: string
+operations: AuthzOperation[]
+scope: {
+repos: ("*" | AuthzDigest)[]
+}
+assurance: ("L2" | "L3")
+key_options: {
+verify_required: boolean
+}
+status: ("active" | "suspended" | "revoked")
+valid_from: string
+valid_until: (string | null)
+revocation: (null | {
+at: string
+reason: string
+by: string
+})
+}
+/**
+ * foker.authz-registry/1: cadena de desafíos firmados. El digest de la entrada 0 es el ancla.
+ */
+export interface AuthzRegistryDocument {
+schema: "foker.authz-registry/1"
+repo_id: AuthzDigest
+/**
+ * @minItems 1
+ */
+entries: [{
+seq: number
+prev: (AuthzDigest | null)
+challenge: AuthzChallengeDocument
+signature: string
+}, ...({
+seq: number
+prev: (AuthzDigest | null)
+challenge: AuthzChallengeDocument
+signature: string
+})[]]
+}
+/**
+ * Marcador de consumo único (O_EXCL). consuming = interrumpido entre consumo y transición.
+ */
+export interface AuthzConsumedMarker {
+schema: "foker.authz-consumed/1"
+status: ("consuming" | "applied" | "aborted" | "invalidated")
+challenge_digest: AuthzDigest
+operation: string
+signer: (string | null)
+signature_digest: (AuthzDigest | null)
+at: string
+reason: (string | null)
+}
+/**
+ * foker.trust/2: confianza firmada. Se verifica al leer, no al escribir.
+ */
+export interface TrustEntryV2Document {
+schema: "foker.trust/2"
+root_realpath: string
+commands_hash: string
+approved_at: string
+approved_by: string
+repo_id: AuthzDigest
+worktree_id: AuthzDigest
+config_digest: AuthzDigest
+policy_digest: AuthzDigest
+identity: AuthzIdentityId
+assurance: "L2"
+variant: ("L2a" | "L2b")
+authorization: {
+challenge: AuthzChallengeDocument
+signature: string
 }
 }
 /**

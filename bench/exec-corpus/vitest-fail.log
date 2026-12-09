@@ -1,0 +1,86 @@
+
+ RUN  v5.0.3 <tmp>/vt-fail
+
+ ❯ otro.test.js (2 tests | 1 failed) 3ms
+   × lanza 2ms
+ ❯ suma.test.js (12 tests | 3 failed) 7ms
+   ❯ suma (12)
+     × caso 0 4ms
+     × caso 4 0ms
+     × caso 8 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  otro.test.js > lanza
+TypeError: valor indefinido
+ ❯ otro.test.js:2:29
+      1| import { expect, test } from 'vitest';
+      2| test('lanza', () => { throw new TypeError('valor indefinido'); });
+       |                             ^
+      3| test('ok', () => { expect(true).toBe(true); });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  suma.test.js > suma > caso 0
+AssertionError: expected 1 to be 2 // Object.is equality
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ suma.test.js:3:40
+      1| import { describe, expect, test } from 'vitest';
+      2| describe('suma', () => {
+      3|   test('caso 0', () => { expect(0 + 1).toBe(2); });
+       |                                        ^
+      4|   test('caso 1', () => { expect(1 + 1).toBe(2); });
+      5|   test('caso 2', () => { expect(2 + 1).toBe(3); });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  suma.test.js > suma > caso 4
+AssertionError: expected 5 to be 6 // Object.is equality
+
+- Expected
++ Received
+
+- 6
++ 5
+
+ ❯ suma.test.js:7:40
+      5|   test('caso 2', () => { expect(2 + 1).toBe(3); });
+      6|   test('caso 3', () => { expect(3 + 1).toBe(4); });
+      7|   test('caso 4', () => { expect(4 + 1).toBe(6); });
+       |                                        ^
+      8|   test('caso 5', () => { expect(5 + 1).toBe(6); });
+      9|   test('caso 6', () => { expect(6 + 1).toBe(7); });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  suma.test.js > suma > caso 8
+AssertionError: expected 9 to be 10 // Object.is equality
+
+- Expected
++ Received
+
+- 10
++ 9
+
+ ❯ suma.test.js:11:40
+      9|   test('caso 6', () => { expect(6 + 1).toBe(7); });
+     10|   test('caso 7', () => { expect(7 + 1).toBe(8); });
+     11|   test('caso 8', () => { expect(8 + 1).toBe(10); });
+       |                                        ^
+     12|   test('caso 9', () => { expect(9 + 1).toBe(10); });
+     13|   test('caso 10', () => { expect(10 + 1).toBe(11); });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  4 failed | 10 passed (14)
+   Start at  21:27:13
+   Duration  111ms (transform 41%, import 28%, tests 18%, worker 12%)
+

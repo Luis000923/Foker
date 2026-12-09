@@ -65,6 +65,12 @@ Los defaults de objetos resumen la configuración efectiva sin archivo. `<nombre
 | Clave | Tipo | Default | Descripción |
 |---|---|---|---|
 | validation | object | {"profiles":{},"checks":{}} | Opcional. |
+| validation.isolation | object | Sin default | FTIE-2: aislamiento del contenido validado. `snapshot` ejecuta los checks en un directorio materializado desde el árbol candidato, fuera del repositorio. `prepare` son checks con `run` que preparan dependencias en ese directorio antes de validar. `pass_env` son variables que se pasan a prepare y checks y quedan registradas por nombre y digest (p. ej. CARGO_TARGET_DIR para reutilizar dependencias compiladas). Forma parte del hash de comandos: cambiarla exige «foker trust». Opcional. |
+| validation.isolation.mode | "in_place" / "snapshot" | Sin default | Opcional. Valores: ["in_place","snapshot"]. |
+| validation.isolation.prepare | array | Sin default | Opcional. |
+| validation.isolation.prepare[] | string | Sin default | Opcional. Patrón: ^[a-z][a-z0-9-]{0,63}$. |
+| validation.isolation.pass_env | array | Sin default | Opcional. |
+| validation.isolation.pass_env[] | string | Sin default | Opcional. Patrón: ^[A-Za-z_][A-Za-z0-9_]*$. |
 | validation.profiles | object | {} | Perfiles nombrados; no se crean perfiles implícitos. Opcional. |
 | validation.profiles.<nombre> | object | Sin default | Opcional. |
 | validation.profiles.<nombre>.checks | array | Sin default | Nombres de checks que debe ejecutar el perfil. Obligatoria si existe el objeto padre. |
@@ -168,6 +174,13 @@ Los defaults de objetos resumen la configuración efectiva sin archivo. `<nombre
 | commit_sanitizer.cleanup.normalize_whitespace | boolean | true | Compacta espacios en las líneas modificadas; nunca toca líneas sin menciones. Opcional. |
 | commit_sanitizer.cleanup.preserve_commit_body | const true | true | Garantía: el cuerpo se conserva salvo las menciones. No se puede desactivar. Opcional. |
 | commit_sanitizer.cleanup.preserve_conventional_commits | const true | true | Garantía: el prefijo tipo(ámbito)!: del título nunca se modifica. No se puede desactivar. Opcional. |
+
+## authorization
+
+| Clave | Tipo | Default | Descripción |
+|---|---|---|---|
+| authorization | object | Sin default | FTIE-3. Raíz de confianza versionada del registro de autorización. Ruta protegida: la edita una persona. Con ancla, un registro ausente o distinto falla cerrado. Opcional. |
+| authorization.anchor | string | Sin default | Digest de la entrada génesis del registro (foker auth status). Opcional. Patrón: ^sha256:[0-9a-f]{64}$. |
 
 ## Fusión de política (REQ-POL-001)
 

@@ -1,0 +1,16 @@
+{
+  "name": "dependency-security-repo",
+  "tool": "dependency-security",
+  "check": "dependency-security",
+  "case": "pass",
+  "source": "runDependencyCheck(repo)",
+  "exit_code": 0,
+  "signal": null,
+  "gold": [
+    {
+      "code": "dependency/FKR-DEP-008",
+      "key": "pnpm-lock.yaml",
+      "severity": "warning"
+    }
+  ]
+}

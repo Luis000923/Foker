@@ -1,0 +1,7 @@
+Scope: all 8 workspace projects
+✓ Lockfile passes supply-chain policies (verified 15d ago)
+Lockfile is up to date, resolution step is skipped
+Already up to date
+
+Done in 495ms using pnpm v11.25.0
+$ tsc -p tsconfig.json

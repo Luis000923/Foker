@@ -28,6 +28,9 @@ const files = {
   'mcp-tools': 'mcp-tools.json',
   'dependency-security': 'dependency-security.schema.json',
   'requirements-answers': 'requirements-answers.schema.json',
+  'candidate-manifest': 'candidate-manifest.schema.json',
+  'evidence-v2': 'evidence-v2.schema.json',
+  authz: 'authz.schema.json',
   'autofoker-project': 'autofoker-project.schema.json',
   'autofoker-models': 'autofoker-models.schema.json',
   'autofoker-state': 'autofoker-state.schema.json',
@@ -75,6 +78,37 @@ const TYPE_NAMES = {
     summary: 'DependencyAuditSummary',
   },
   'requirements-answers': { '': 'RequirementsAnswers' },
+  'candidate-manifest': {
+    '': 'CandidateManifest',
+    header: 'ManifestHeader',
+    entry: 'ManifestEntry',
+    issue: 'ManifestIssue',
+    inputs: 'CandidateInputs',
+    protectedClass: 'ProtectedClassification',
+    digest: 'Sha256Digest',
+    oid: 'GitOid',
+    path: 'CandidatePath',
+    mode: 'GitMode',
+  },
+  'evidence-v2': {
+    '': 'SealedEvidence',
+    telemetry: 'SealedTelemetry',
+    seal: 'SealRecord',
+    verifyRecord: 'VerifyRecord',
+    stableFinding: 'StableFinding',
+    result: 'SealedResult',
+  },
+  authz: {
+    '': 'AuthzChallengeDocument',
+    identity: 'AuthzIdentityDocument',
+    registry: 'AuthzRegistryDocument',
+    consumed: 'AuthzConsumedMarker',
+    trustEntry: 'TrustEntryV2Document',
+    digest: 'AuthzDigest',
+    operation: 'AuthzOperation',
+    identityId: 'AuthzIdentityId',
+    identityType: 'AuthzIdentityType',
+  },
   'autofoker-project': { '': 'AutofokerProject' },
   'autofoker-models': { '': 'AutofokerModels', model: 'AutofokerModel', tier: 'ModelTier' },
   'autofoker-state': {
@@ -124,7 +158,7 @@ function prepare(name, schema) {
 
 /** @param {string} url */
 function readById(url) {
-  const match = /^https:\/\/foker\.dev\/schemas\/([a-z-]+)\/v1\.json$/.exec(url.split('#')[0] ?? '');
+  const match = /^https:\/\/foker\.dev\/schemas\/([a-z0-9-]+)\/v1\.json$/.exec(url.split('#')[0] ?? '');
   const name = /** @type {keyof typeof files | undefined} */ (match?.[1]);
   const file = name ? files[name] : undefined;
   if (!name || !file) throw new Error(`esquema desconocido: ${url}`);
@@ -160,6 +194,18 @@ const root = {
     dependencyAuditReport: ref('dependency-security'),
     dependencyWaivers: ref('dependency-security', '#/$defs/waivers'),
     requirementsAnswers: ref('requirements-answers'),
+    candidateManifest: ref('candidate-manifest'),
+    candidateInputs: ref('candidate-manifest', '#/$defs/inputs'),
+    protectedClassification: ref('candidate-manifest', '#/$defs/protectedClass'),
+    sealedEvidence: ref('evidence-v2'),
+    sealedTelemetry: ref('evidence-v2', '#/$defs/telemetry'),
+    sealRecord: ref('evidence-v2', '#/$defs/seal'),
+    verifyRecord: ref('evidence-v2', '#/$defs/verifyRecord'),
+    authzChallenge: ref('authz'),
+    authzIdentity: ref('authz', '#/$defs/identity'),
+    authzRegistry: ref('authz', '#/$defs/registry'),
+    authzConsumed: ref('authz', '#/$defs/consumed'),
+    trustEntryV2: ref('authz', '#/$defs/trustEntry'),
     autofokerProject: ref('autofoker-project'),
     autofokerModels: ref('autofoker-models'),
     autofokerState: ref('autofoker-state'),

@@ -10,10 +10,16 @@ Diseño completo: [ARCHITECTURE.md](ARCHITECTURE.md) · Decisión: [ADR-043](../
 ```bash
 foker sync                       # exporta los 10 roles y las skills al anfitrión
 foker autofoker                  # entrevista guiada (TTY) → documentos, plan y prototipo
+git add -A && git commit -m plan  # commitea el plan antes de reclamar
 foker autofoker next             # tareas listas sin solape de archivos
 foker autofoker claim P01        # elige modelo, crea la tarea Foker y devuelve el brief
 foker autofoker reconcile        # sincroniza con el ledger: COMPLETED con evidencia → hecho
 ```
+
+`claim` exige que no haya cambios sin commitear fuera del alcance de la tarea. El Baseline Integrity
+Gate (FTIE-4) valida contra el alcance todo lo que difiere del commit inicial de la tarea, así que el
+plan sin commitear o el trabajo de otra tarea terminada sin commitear la dejarían `BLOCKED`. Commitea
+el plan y cada tarea completada antes del siguiente `claim`.
 
 Sin TTY, la entrevista no se ejecuta: el orquestador escribe las respuestas
 (`autofoker-project/v1`) y llama a `foker autofoker --plan --answers respuestas.yaml`. Sin respuestas,

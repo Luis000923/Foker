@@ -1,0 +1,276 @@
+/**
+ * `foker exec`: ejecuta un check autorizado (validation.checks + `foker trust`) y devuelve un
+ * resumen determinista acotado por presupuesto, con la salida completa redactada en
+ * `.foker/logs/LOG-NNNN.log`. Ver docs/fsde/exec.md.
+ *
+ * Fallos del comando y fallos del optimizador se distinguen: el primero se refleja en
+ * `command.exit_code`/`status`; el segundo en `optimizer_error` (el comando sí se ejecutó).
+ */
+import { StringDecoder } from 'node:string_decoder';
+import { FokerError } from '@foker/core';
+import { DEFAULT_POLICY, redact, redactSecrets, runCheck } from '@foker/policy';
+import { isTrustedAuthorized, trustOptions } from '../authz/trust.js';
+import { loadConfig } from '../config.js';
+import { runDependencyCheck } from '../dependencies.js';
+import { checkSecurity } from '../security.js';
+import { assertChecksExist } from '../tasks/gates.js';
+import {
+  classifyOperation,
+  type DigestSnapshot,
+  EXEC_BUDGETS,
+  type ExecMode,
+  type ExecOperation,
+  OutputDigest,
+  type OutputStream,
+  type Rendered,
+  renderDigest,
+} from './digest.js';
+import { LOG_LIMITS, type LogLimits, LogWriter, pruneLogs } from './store.js';
+
+export * from './digest.js';
+export * from './store.js';
+
+/** Línea más larga que se acumula antes de partirla (protege la RAM ante salidas sin saltos). */
+const MAX_PENDING_LINE = 1024 * 1024;
+
+export interface ExecOptions {
+  /** Un adaptador puede restringir (nunca ampliar) la autorización al hash revisado. */
+  expectedCommandsHash?: string;
+  configPath?: string;
+  trustBaseDir?: string;
+  mode?: ExecMode;
+  /** Presupuesto en tokens estimados; por defecto el de {@link EXEC_BUDGETS} según operación y resultado. */
+  budgetTokens?: number;
+  affectedPackages?: string[];
+  env?: NodeJS.ProcessEnv;
+  signal?: AbortSignal;
+  limits?: LogLimits;
+  /** Salida cruda (ya redactada) en vivo, para `--tee`. */
+  onLine?: (stream: OutputStream, line: string) => void;
+}
+
+export interface ExecResult {
+  ref: string;
+  check: string;
+  operation: ExecOperation;
+  argv: string[] | null;
+  command: {
+    status: 'pass' | 'fail' | 'timeout' | 'killed' | 'skipped';
+    exit_code: number | null;
+    signal: string | null;
+    duration_ms: number;
+  };
+  summary: Rendered & { budget_tokens: number; mode: ExecMode; estimator: 'bytes-lf/3.2@1' };
+  digest: DigestSnapshot;
+  log: { bytes: number; dropped_bytes: number; pruned: string[]; revision?: string };
+  /** Overhead del optimizador (resumen + escritura), medido. */
+  optimizer: { overhead_ms: number };
+  optimizer_error?: { code: string; message: string };
+}
+
+/** Partidor de líneas por stream con decodificación UTF-8 segura entre fragmentos. */
+class LineSplitter {
+  private readonly decoder = new StringDecoder('utf8');
+  private pending = '';
+  constructor(private readonly emit: (line: string) => void) {}
+  write(chunk: Buffer) {
+    this.pending += this.decoder.write(chunk);
+    let start = 0;
+    for (let i = this.pending.indexOf('\n'); i >= 0; i = this.pending.indexOf('\n', start)) {
+      this.emit(this.pending.slice(start, i));
+      start = i + 1;
+    }
+    this.pending = this.pending.slice(start);
+    if (this.pending.length > MAX_PENDING_LINE) {
+      this.emit(this.pending);
+      this.pending = '';
+    }
+  }
+  end() {
+    this.pending += this.decoder.end();
+    if (this.pending) this.emit(this.pending);
+    this.pending = '';
+  }
+}
+
+export async function execCheck(root: string, name: string, options: ExecOptions = {}): Promise<ExecResult> {
+  const loaded = await loadConfig(root, options.configPath ? { configPath: options.configPath } : {});
+  if (options.expectedCommandsHash !== undefined && loaded.commandsHash !== options.expectedCommandsHash)
+    throw new FokerError('FKR-POL-010', 'La configuración de ejecución cambió: revisa la integración.');
+  assertChecksExist(loaded.config.validation.checks, [{ name, origin: 'foker exec' }]);
+  if (!(await isTrustedAuthorized(root, loaded.commandsHash, trustOptions(options))))
+    throw new FokerError(
+      'FKR-POL-010',
+      'Workspace no confiado: una persona debe ejecutar «foker trust» en un terminal antes de «foker exec».',
+    );
+  const check = loaded.config.validation.checks[name];
+  if (!check) throw new FokerError('FKR-VAL-001', `Check inexistente: ${name}`);
+  if (!('run' in check) && check.builtin === 'secret-scan')
+    throw new FokerError(
+      'FKR-INP-001',
+      'secret-scan analiza el diff de una tarea: usa «foker task verify». foker exec no lo ejecuta sin diff.',
+    );
+  const argv = 'run' in check ? [...check.run] : null;
+  const operation = classifyOperation(name, 'run' in check ? check.run : [check.builtin]);
+  const mode = options.mode ?? 'compact';
+  const env = options.env ?? process.env;
+  const allowlist = loaded.policy.env_allowlist ?? DEFAULT_POLICY.env_allowlist;
+  const writer = await LogWriter.create(root, options.limits ?? LOG_LIMITS);
+  const digest = new OutputDigest();
+  let optimizerError: ExecResult['optimizer_error'];
+  let overhead = 0;
+  let writeChain: Promise<void> = Promise.resolve();
+  const record = (stream: OutputStream, raw: string) => {
+    const t0 = performance.now();
+    try {
+      // Redacción antes de cualquier persistencia o resumen: variables no permitidas y patrones.
+      const safe = redactSecrets(redact(raw, env, allowlist));
+      digest.push(stream, safe);
+      options.onLine?.(stream, safe);
+      writeChain = writeChain
+        .then(() => writer.line(stream, safe))
+        .catch((error: unknown) => {
+          optimizerError ??= { code: 'FKR-INT-001', message: `Log incompleto: ${(error as Error).message}` };
+        });
+    } catch (error) {
+      optimizerError ??= { code: 'FKR-INT-001', message: `Resumen incompleto: ${(error as Error).message}` };
+    }
+    overhead += performance.now() - t0;
+  };
+
+  let command: ExecResult['command'];
+  if ('run' in check) {
+    const splitters = {
+      stdout: new LineSplitter((line) => record('stdout', line)),
+      stderr: new LineSplitter((line) => record('stderr', line)),
+    };
+    let exitSignal: string | null = null;
+    const result = await runCheck(
+      { ...check, name },
+      {
+        root,
+        affectedPackages: options.affectedPackages ?? [],
+        envAllowlist: allowlist,
+        env,
+        ...(options.signal ? { signal: options.signal } : {}),
+        onChunk: (stream, chunk) => splitters[stream].write(chunk),
+        onExit: (_code, signal) => {
+          exitSignal = signal;
+        },
+      },
+    );
+    splitters.stdout.end();
+    splitters.stderr.end();
+    if (result.notExecuted)
+      throw new FokerError(
+        'FKR-VAL-004',
+        `Check no ejecutable: ${name}${result.findings[0] ? ` (${result.findings[0].message})` : ''}`,
+      );
+    command = {
+      status: result.status === 'fail' && exitSignal ? 'killed' : (result.status as ExecResult['command']['status']),
+      exit_code: result.exit_code,
+      signal: exitSignal,
+      duration_ms: result.duration_ms,
+    };
+  } else {
+    const started = performance.now();
+    const outcome =
+      check.builtin === 'static-security'
+        ? await checkSecurity(root).then((report) => ({
+            failed: report.findings.some((f) => f.severity === 'error'),
+            findings: report.findings,
+            tail: `Static Automatable Security Controls (OWASP ASVS L2 Subset): ${report.scanned} archivos analizados.`,
+          }))
+        : await runDependencyCheck(root, name, loaded.policy.dependency_security).then((r) => ({
+            failed: r.status !== 'pass',
+            findings: r.findings,
+            tail: r.output_tail,
+          }));
+    // Misma forma de línea que mide el benchmark; el resumidor la reconoce (FOKER_FINDING).
+    for (const f of outcome.findings)
+      record(
+        'stdout',
+        `${f.severity === 'warning' ? 'warning' : 'error'} ${f.rule ?? f.code ?? 'finding'} ${f.file ? `${f.file}:${f.line ?? 1} ` : ''}${f.message}`,
+      );
+    for (const line of outcome.tail.split('\n')) record('stdout', line);
+    command = {
+      status: outcome.failed ? 'fail' : 'pass',
+      exit_code: outcome.failed ? 1 : 0,
+      signal: null,
+      duration_ms: Math.round(performance.now() - started),
+    };
+  }
+  await writeChain;
+
+  const t0 = performance.now();
+  const snapshot = digest.snapshot();
+  const budgets = EXEC_BUDGETS[operation];
+  const base = options.budgetTokens ?? (command.status === 'pass' ? budgets.pass : budgets.fail);
+  const budget = mode === 'standard' && options.budgetTokens === undefined ? base * 3 : base;
+  const rendered = renderDigest({
+    ref: writer.id,
+    check: name,
+    status: command.status,
+    exitCode: command.exit_code,
+    signal: command.signal,
+    budgetTokens: budget,
+    mode,
+    digest: snapshot,
+    logTruncated: writer.truncatedBytes > 0,
+  });
+  overhead += performance.now() - t0;
+  let pruned: string[] = [];
+  try {
+    await writer.close({
+      schema: 'foker.exec-log/v1',
+      id: writer.id,
+      check: name,
+      operation,
+      argv,
+      cwd: 'run' in check ? (check.cwd ?? '.') : '.',
+      started_at: new Date(Date.now() - command.duration_ms).toISOString(),
+      ...command,
+      lines: snapshot.lines,
+      lines_by_stream: snapshot.lines_by_stream,
+      bytes: snapshot.bytes,
+      summary_tokens: rendered.tokens,
+      budget_tokens: budget,
+      estimator: 'bytes-lf/3.2@1',
+      digest_version: 1,
+    });
+    pruned = await pruneLogs(root, writer.id, options.limits ?? LOG_LIMITS);
+  } catch (error) {
+    optimizerError ??= {
+      code: 'FKR-INT-001',
+      message: `No se pudieron guardar los metadatos: ${(error as Error).message}`,
+    };
+  }
+  return {
+    ref: writer.id,
+    check: name,
+    operation,
+    argv,
+    command,
+    summary: { ...rendered, budget_tokens: budget, mode, estimator: 'bytes-lf/3.2@1' },
+    digest: snapshot,
+    log: {
+      bytes: snapshot.bytes,
+      dropped_bytes: writer.truncatedBytes,
+      pruned,
+      ...(options.expectedCommandsHash && writer.revision ? { revision: writer.revision } : {}),
+    },
+    optimizer: { overhead_ms: Math.round(overhead * 100) / 100 },
+    ...(optimizerError ? { optimizer_error: optimizerError } : {}),
+  };
+}
+
+/** Código de salida de `foker exec`: el del comando; 128+n si lo mató una señal; 124 en timeout. */
+export function execExitCode(result: ExecResult): number {
+  if (result.command.status === 'timeout') return 124;
+  if (result.command.signal) {
+    const signals: Record<string, number> = { SIGHUP: 1, SIGINT: 2, SIGQUIT: 3, SIGKILL: 9, SIGSEGV: 11, SIGTERM: 15 };
+    return 128 + (signals[result.command.signal] ?? 0);
+  }
+  if (result.optimizer_error && result.command.exit_code === 0) return 10;
+  return result.command.exit_code ?? 1;
+}

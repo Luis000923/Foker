@@ -1,0 +1,1736 @@
+{
+  "schema": "foker.bench.selfdev/v1",
+  "rev": "6efda28",
+  "estimator": "bytes-lf/3.2@1",
+  "params": {
+    "commits": 200,
+    "max_files": 6
+  },
+  "inventory": {
+    "files": 401,
+    "tokens": 663493,
+    "by_category": {
+      "ts src": {
+        "files": 93,
+        "tokens": 164479
+      },
+      "rust src": {
+        "files": 34,
+        "tokens": 112157
+      },
+      "adr (docs)": {
+        "files": 43,
+        "tokens": 66061
+      },
+      "docs": {
+        "files": 27,
+        "tokens": 66049
+      },
+      "spec": {
+        "files": 14,
+        "tokens": 62959
+      },
+      "otros": {
+        "files": 67,
+        "tokens": 53602
+      },
+      "lockfiles": {
+        "files": 2,
+        "tokens": 43106
+      },
+      "esquemas JSON": {
+        "files": 14,
+        "tokens": 36940
+      },
+      "tests": {
+        "files": 23,
+        "tokens": 32602
+      },
+      "adr (spec)": {
+        "files": 25,
+        "tokens": 15234
+      },
+      "generado": {
+        "files": 2,
+        "tokens": 14802
+      },
+      "templates/examples": {
+        "files": 40,
+        "tokens": 5345
+      },
+      "skills/roles": {
+        "files": 16,
+        "tokens": 4203
+      },
+      "binarios": {
+        "files": 1,
+        "tokens": 0
+      }
+    },
+    "duplicate_files": 30,
+    "duplicate_tokens": 14046,
+    "duplicates": [
+      {
+        "path": "packages/core/tsconfig.json",
+        "same_as": "packages/cli/tsconfig.json",
+        "tokens": 74
+      },
+      {
+        "path": "packages/engine/tsconfig.json",
+        "same_as": "packages/cli/tsconfig.json",
+        "tokens": 74
+      },
+      {
+        "path": "packages/integrations/tsconfig.json",
+        "same_as": "packages/cli/tsconfig.json",
+        "tokens": 74
+      },
+      {
+        "path": "packages/mcp/tsconfig.json",
+        "same_as": "packages/cli/tsconfig.json",
+        "tokens": 74
+      },
+      {
+        "path": "packages/policy/tsconfig.json",
+        "same_as": "packages/cli/tsconfig.json",
+        "tokens": 74
+      },
+      {
+        "path": "packages/schemas/tsconfig.json",
+        "same_as": "packages/cli/tsconfig.json",
+        "tokens": 74
+      },
+      {
+        "path": "spec/adr/ADR-001-alcance-y-frontera-de-foker.md",
+        "same_as": "docs/adr/ADR-001-alcance-y-frontera-de-foker.md",
+        "tokens": 657
+      },
+      {
+        "path": "spec/adr/ADR-002-rust-typescript.md",
+        "same_as": "docs/adr/ADR-002-rust-typescript.md",
+        "tokens": 562
+      },
+      {
+        "path": "spec/adr/ADR-003-napi-rs.md",
+        "same_as": "docs/adr/ADR-003-napi-rs.md",
+        "tokens": 464
+      },
+      {
+        "path": "spec/adr/ADR-004-parseo-y-resolucion.md",
+        "same_as": "docs/adr/ADR-004-parseo-y-resolucion.md",
+        "tokens": 561
+      },
+      {
+        "path": "spec/adr/ADR-005-almacenamiento-project-map.md",
+        "same_as": "docs/adr/ADR-005-almacenamiento-project-map.md",
+        "tokens": 448
+      },
+      {
+        "path": "spec/adr/ADR-006-ranking.md",
+        "same_as": "docs/adr/ADR-006-ranking.md",
+        "tokens": 511
+      },
+      {
+        "path": "spec/adr/ADR-007-context-pack.md",
+        "same_as": "docs/adr/ADR-007-context-pack.md",
+        "tokens": 391
+      },
+      {
+        "path": "spec/adr/ADR-008-mcp.md",
+        "same_as": "docs/adr/ADR-008-mcp.md",
+        "tokens": 498
+      },
+      {
+        "path": "spec/adr/ADR-009-modelo-de-seguridad.md",
+        "same_as": "docs/adr/ADR-009-modelo-de-seguridad.md",
+        "tokens": 621
+      },
+      {
+        "path": "spec/adr/ADR-010-formato-de-skills.md",
+        "same_as": "docs/adr/ADR-010-formato-de-skills.md",
+        "tokens": 550
+      },
+      {
+        "path": "spec/adr/ADR-011-agentes-y-fsm.md",
+        "same_as": "docs/adr/ADR-011-agentes-y-fsm.md",
+        "tokens": 481
+      },
+      {
+        "path": "spec/adr/ADR-012-integraciones-y-proveedores.md",
+        "same_as": "docs/adr/ADR-012-integraciones-y-proveedores.md",
+        "tokens": 472
+      },
+      {
+        "path": "spec/adr/ADR-013-versionado.md",
+        "same_as": "docs/adr/ADR-013-versionado.md",
+        "tokens": 419
+      },
+      {
+        "path": "spec/adr/ADR-014-distribucion-y-ci.md",
+        "same_as": "docs/adr/ADR-014-distribucion-y-ci.md",
+        "tokens": 406
+      },
+      {
+        "path": "spec/adr/ADR-015-herramientas-de-monorepo.md",
+        "same_as": "docs/adr/ADR-015-herramientas-de-monorepo.md",
+        "tokens": 403
+      },
+      {
+        "path": "spec/adr/ADR-016-prompt-caching.md",
+        "same_as": "docs/adr/ADR-016-prompt-caching.md",
+        "tokens": 485
+      },
+      {
+        "path": "spec/adr/ADR-017-seguridad-proyecto-generado.md",
+        "same_as": "docs/adr/ADR-017-seguridad-proyecto-generado.md",
+        "tokens": 405
+      },
+      {
+        "path": "spec/adr/ADR-018-benchmark.md",
+        "same_as": "docs/adr/ADR-018-benchmark.md",
+        "tokens": 424
+      },
+      {
+        "path": "spec/adr/ADR-019-reconstruccion-de-contratos.md",
+        "same_as": "docs/adr/ADR-019-reconstruccion-de-contratos.md",
+        "tokens": 912
+      },
+      {
+        "path": "spec/adr/ADR-020-extraccion-por-recorrido.md",
+        "same_as": "docs/adr/ADR-020-extraccion-por-recorrido.md",
+        "tokens": 441
+      },
+      {
+        "path": "spec/adr/ADR-021-contrato-nativo-engine.md",
+        "same_as": "docs/adr/ADR-021-contrato-nativo-engine.md",
+        "tokens": 2001
+      },
+      {
+        "path": "spec/adr/ADR-022-checks-windows-cmd.md",
+        "same_as": "docs/adr/ADR-022-checks-windows-cmd.md",
+        "tokens": 616
+      },
+      {
+        "path": "spec/adr/ADR-023-estimacion-tokens-skills.md",
+        "same_as": "docs/adr/ADR-023-estimacion-tokens-skills.md",
+        "tokens": 325
+      },
+      {
+        "path": "spec/adr/ADR-025-benchmark-metricas-desconocidas.md",
+        "same_as": "docs/adr/ADR-025-benchmark-metricas-desconocidas.md",
+        "tokens": 549
+      }
+    ],
+    "instructions": [
+      {
+        "path": "AGENTS.md",
+        "present": false
+      },
+      {
+        "path": "CLAUDE.md",
+        "present": false
+      },
+      {
+        "path": ".mcp.json",
+        "present": false
+      },
+      {
+        "path": "foker.config.yaml",
+        "present": false
+      },
+      {
+        "path": ".codex/config.toml",
+        "present": false
+      }
+    ]
+  },
+  "summary": {
+    "cases": 71,
+    "errors": 0,
+    "recall_mean": 0.3246031746031746,
+    "recall_ts_mean": 0.4112179487179487,
+    "recall_rust_mean": 0,
+    "cases_with_rust_gold": 17,
+    "pack_tokens_mean": 5479.732394366197,
+    "gold_full_tokens_mean": 6725.352112676056,
+    "pack_files_full_tokens_mean": 30167.11267605634
+  },
+  "cases": [
+    {
+      "commit": "496a2af",
+      "query": "test(mcp): esperar al servidor antes de borrar el temporal (EBUSY en Windows)",
+      "gold": [
+        "packages/mcp/test/server.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [
+        "packages/mcp/test/server.test.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 7567,
+      "pack_files": 19,
+      "gold_full_tokens": 1807,
+      "pack_files_full_tokens": 39800
+    },
+    {
+      "commit": "f8b2a43",
+      "query": "fix(map): aristas de imports relativos en Windows",
+      "gold": [
+        "crates/foker-map/src/resolve.rs",
+        "crates/foker-map/tests/relative_imports.rs"
+      ],
+      "gold_rust": 1,
+      "gold_ts": 0,
+      "gold_new": 1,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": null,
+      "recall_rust": 0,
+      "pack_tokens": 7580,
+      "pack_files": 12,
+      "gold_full_tokens": 4272,
+      "pack_files_full_tokens": 35991
+    },
+    {
+      "commit": "2712d20",
+      "query": "feat(engine): gate dependency-security en tareas y check integrado",
+      "gold": [
+        "packages/engine/src/dependencies.ts",
+        "packages/engine/src/index.ts",
+        "packages/engine/src/tasks/gates.ts",
+        "packages/engine/test/dependency-gate.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 2,
+      "hit": [
+        "packages/engine/src/tasks/gates.ts"
+      ],
+      "recall": 0.5,
+      "recall_ts": 0.5,
+      "recall_rust": null,
+      "pack_tokens": 7590,
+      "pack_files": 13,
+      "gold_full_tokens": 7882,
+      "pack_files_full_tokens": 39087
+    },
+    {
+      "commit": "5e923d9",
+      "query": "test(policy): sin optional chain inseguro",
+      "gold": [
+        "packages/policy/test/dependencies.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [
+        "packages/policy/test/dependencies.test.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 7594,
+      "pack_files": 18,
+      "gold_full_tokens": 5975,
+      "pack_files_full_tokens": 43496
+    },
+    {
+      "commit": "7d08f23",
+      "query": "style(schemas): ordenar exports",
+      "gold": [
+        "packages/schemas/src/index.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [
+        "packages/schemas/src/index.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 3450,
+      "pack_files": 18,
+      "gold_full_tokens": 304,
+      "pack_files_full_tokens": 25191
+    },
+    {
+      "commit": "fae03a8",
+      "query": "fix(path): un glob de --scope ya no falla en Windows (os error 123)",
+      "gold": [
+        "crates/foker-map/src/path.rs",
+        "packages/engine/test/git.test.ts"
+      ],
+      "gold_rust": 1,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": 0,
+      "pack_tokens": 7565,
+      "pack_files": 12,
+      "gold_full_tokens": 4115,
+      "pack_files_full_tokens": 35943
+    },
+    {
+      "commit": "7da73fc",
+      "query": "ci: ejecuta los tests en CI y compila/prueba Windows ARM64 sin publicarlo",
+      "gold": [
+        "packages/core/test/platforms.test.ts",
+        "scripts/build-addon-cargo.mjs",
+        "scripts/native-pack.mjs",
+        "scripts/smoke-native.mjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 3,
+      "gold_new": 1,
+      "hit": [
+        "scripts/native-pack.mjs",
+        "scripts/smoke-native.mjs"
+      ],
+      "recall": 0.6666666666666666,
+      "recall_ts": 0.6666666666666666,
+      "recall_rust": null,
+      "pack_tokens": 2803,
+      "pack_files": 16,
+      "gold_full_tokens": 4095,
+      "pack_files_full_tokens": 16764
+    },
+    {
+      "commit": "bfca7de",
+      "query": "fix(gate): el baseline ignora .next, .turbo, coverage, dist y next-env.d.ts; versión 0.1.2",
+      "gold": [
+        "packages/core/binding.cjs",
+        "packages/engine/src/tasks/baseline.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 2927,
+      "pack_files": 20,
+      "gold_full_tokens": 12310,
+      "pack_files_full_tokens": 16195
+    },
+    {
+      "commit": "59849ef",
+      "query": "chore: versión 0.1.1",
+      "gold": [
+        "packages/core/binding.cjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 3387,
+      "pack_files": 17,
+      "gold_full_tokens": 10544,
+      "pack_files_full_tokens": 18180
+    },
+    {
+      "commit": "caa51b6",
+      "query": "fix: gate ignora cachés de build, alcance con árbol nuevo, hook por token y errores MCP con campo",
+      "gold": [
+        "packages/cli/src/commands/policy.ts",
+        "packages/engine/src/scope.ts",
+        "packages/engine/src/tasks/baseline.ts",
+        "packages/mcp/src/index.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 4,
+      "gold_new": 0,
+      "hit": [
+        "packages/mcp/src/index.ts"
+      ],
+      "recall": 0.25,
+      "recall_ts": 0.25,
+      "recall_rust": null,
+      "pack_tokens": 5711,
+      "pack_files": 18,
+      "gold_full_tokens": 12572,
+      "pack_files_full_tokens": 35243
+    },
+    {
+      "commit": "dcafb8b",
+      "query": "fix(release): el CLI se publica como @foker/cli",
+      "gold": [
+        "packages/cli/src/index.ts",
+        "scripts/check-deps.mjs",
+        "scripts/pack-local.mjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 3,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 7391,
+      "pack_files": 23,
+      "gold_full_tokens": 4505,
+      "pack_files_full_tokens": 47603
+    },
+    {
+      "commit": "215d2ce",
+      "query": "fix(release): paquetes nativos sin napi create-npm-dirs y pnpm 11.25.0",
+      "gold": [
+        "scripts/native-pack.mjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [
+        "scripts/native-pack.mjs"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 2799,
+      "pack_files": 16,
+      "gold_full_tokens": 2447,
+      "pack_files_full_tokens": 16697
+    },
+    {
+      "commit": "fe25306",
+      "query": "fix(ci): Node antes de pnpm y addon de Windows con cargo directo",
+      "gold": [
+        "scripts/build-addon-cargo.mjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 0,
+      "gold_new": 1,
+      "hit": [],
+      "recall": null,
+      "recall_ts": null,
+      "recall_rust": null,
+      "pack_tokens": 5092,
+      "pack_files": 18,
+      "gold_full_tokens": 0,
+      "pack_files_full_tokens": 16975
+    },
+    {
+      "commit": "75ffe51",
+      "query": "fix(release): incluye LICENSE en los tarballs de native-pack",
+      "gold": [
+        "scripts/native-pack.mjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [
+        "scripts/native-pack.mjs"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 5058,
+      "pack_files": 17,
+      "gold_full_tokens": 2405,
+      "pack_files_full_tokens": 18531
+    },
+    {
+      "commit": "4bf79a9",
+      "query": "feat(release): soporte multiplataforma para la beta (macOS, Linux, Windows x64)",
+      "gold": [
+        "packages/core/src/index.ts",
+        "scripts/native-pack.mjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 0,
+      "hit": [
+        "packages/core/src/index.ts",
+        "scripts/native-pack.mjs"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 2314,
+      "pack_files": 17,
+      "gold_full_tokens": 2443,
+      "pack_files_full_tokens": 18603
+    },
+    {
+      "commit": "129fee5",
+      "query": "chore(release): prepara 0.1.0-beta.0 y metadatos de publicación",
+      "gold": [
+        "packages/core/binding.cjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 3516,
+      "pack_files": 20,
+      "gold_full_tokens": 10426,
+      "pack_files_full_tokens": 18494
+    },
+    {
+      "commit": "495ab81",
+      "query": "feat(policy): integra perfil security estático",
+      "gold": [
+        "packages/cli/src/commands/init.ts",
+        "packages/cli/src/commands/security.ts",
+        "packages/engine/src/tasks/gates.ts",
+        "packages/schemas/src/generated/types.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 4,
+      "gold_new": 0,
+      "hit": [
+        "packages/cli/src/commands/security.ts",
+        "packages/engine/src/tasks/gates.ts"
+      ],
+      "recall": 0.5,
+      "recall_ts": 0.5,
+      "recall_rust": null,
+      "pack_tokens": 7549,
+      "pack_files": 22,
+      "gold_full_tokens": 25936,
+      "pack_files_full_tokens": 32904
+    },
+    {
+      "commit": "0285149",
+      "query": "feat(engine): shrinkToolCatalog derivado de caveman (FKR-108, ADR-040)",
+      "gold": [
+        "packages/engine/src/compressor/index.ts",
+        "packages/engine/src/compressor/toolschema.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 1,
+      "hit": [
+        "packages/engine/src/compressor/index.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 7533,
+      "pack_files": 15,
+      "gold_full_tokens": 79,
+      "pack_files_full_tokens": 31861
+    },
+    {
+      "commit": "6827ace",
+      "query": "fix(plantilla): incluir los AGENTS.md y CLAUDE.md que genera Next.js 16 (FKR-107)",
+      "gold": [
+        "packages/cli/src/commands/template.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 2647,
+      "pack_files": 18,
+      "gold_full_tokens": 3218,
+      "pack_files_full_tokens": 24370
+    },
+    {
+      "commit": "e6929d6",
+      "query": "feat(engine): paquetes nombrados en el alcance derivado de task_begin (FKR-106, ADR-038)",
+      "gold": [
+        "crates/foker-context/examples/support/fixture_b.rs",
+        "crates/foker-context/tests/fixture_b_eval.rs",
+        "packages/engine/src/derive-scope.test.ts",
+        "packages/engine/src/scope.ts",
+        "packages/mcp/src/index.ts"
+      ],
+      "gold_rust": 2,
+      "gold_ts": 3,
+      "gold_new": 0,
+      "hit": [
+        "packages/engine/src/scope.ts"
+      ],
+      "recall": 0.2,
+      "recall_ts": 0.3333333333333333,
+      "recall_rust": 0,
+      "pack_tokens": 7300,
+      "pack_files": 20,
+      "gold_full_tokens": 20566,
+      "pack_files_full_tokens": 40981
+    },
+    {
+      "commit": "6fe7821",
+      "query": "fix(engine): código de FKR-105 que faltaba en el commit anterior",
+      "gold": [
+        "packages/engine/src/tasks/affected.test.ts",
+        "packages/engine/src/tasks/gates.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 1,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 5771,
+      "pack_files": 22,
+      "gold_full_tokens": 6955,
+      "pack_files_full_tokens": 35526
+    },
+    {
+      "commit": "f9f5579",
+      "query": "fix(plantilla): CSP con unsafe-eval solo en desarrollo e ignorar tsbuildinfo (FKR-104)",
+      "gold": [
+        "packages/cli/src/commands/template.test.ts",
+        "templates/nextjs-turbo/apps/web/e2e/headers.spec.ts",
+        "templates/nextjs-turbo/apps/web/lib/security/csp.test.ts",
+        "templates/nextjs-turbo/apps/web/lib/security/csp.ts",
+        "templates/nextjs-turbo/apps/web/next.config.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 3,
+      "gold_new": 2,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 6683,
+      "pack_files": 19,
+      "gold_full_tokens": 3521,
+      "pack_files_full_tokens": 35146
+    },
+    {
+      "commit": "32f5bf5",
+      "query": "fix(scripts): pack-local conserva workspace:* en los manifiestos de las plantillas (FKR-103)",
+      "gold": [
+        "scripts/pack-local.mjs",
+        "scripts/pack-local.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 0,
+      "hit": [
+        "scripts/pack-local.mjs",
+        "scripts/pack-local.test.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 2686,
+      "pack_files": 18,
+      "gold_full_tokens": 3668,
+      "pack_files_full_tokens": 23619
+    },
+    {
+      "commit": "8e90c30",
+      "query": "fix(cli): la plantilla conserva .gitignore al empaquetar y acepta un directorio con solo .git (FKR-102)",
+      "gold": [
+        "packages/cli/src/commands/init.ts",
+        "packages/cli/src/commands/template.test.ts",
+        "scripts/copy-data.mjs",
+        "scripts/copy-data.test.ts",
+        "scripts/pack-local.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 4,
+      "gold_new": 1,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 7533,
+      "pack_files": 17,
+      "gold_full_tokens": 7871,
+      "pack_files_full_tokens": 41683
+    },
+    {
+      "commit": "4cad6a7",
+      "query": "feat(scripts): instalación local de Foker desde tarballs (FKR-100)",
+      "gold": [
+        "scripts/native-pack.mjs",
+        "scripts/pack-local.mjs",
+        "scripts/pack-local.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 1,
+      "hit": [
+        "scripts/native-pack.mjs",
+        "scripts/pack-local.mjs"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 3197,
+      "pack_files": 24,
+      "gold_full_tokens": 2219,
+      "pack_files_full_tokens": 34513
+    },
+    {
+      "commit": "da40d8d",
+      "query": "chore(bench): Fixture B en ~/.local/share/foker-bench/fixture-b (FKR-101)",
+      "gold": [
+        "benchmarks/fixture-b/mine.mjs",
+        "benchmarks/src/bench-run-b.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 0,
+      "hit": [
+        "benchmarks/fixture-b/mine.mjs",
+        "benchmarks/src/bench-run-b.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 4578,
+      "pack_files": 24,
+      "gold_full_tokens": 3219,
+      "pack_files_full_tokens": 43039
+    },
+    {
+      "commit": "edea1ac",
+      "query": "wip(scripts): empaquetado local sin npm, incompleto y sin revisar (FKR-100)",
+      "gold": [
+        "scripts/native-pack.mjs",
+        "scripts/pack-local.mjs",
+        "scripts/smoke-native.mjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 2,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 2964,
+      "pack_files": 23,
+      "gold_full_tokens": 1406,
+      "pack_files_full_tokens": 39913
+    },
+    {
+      "commit": "90d152b",
+      "query": "fix(cli): doctor sondea agy para Antigravity (FKR-099)",
+      "gold": [
+        "packages/cli/src/commands/doctor.test.ts",
+        "packages/cli/src/commands/doctor.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 0,
+      "hit": [
+        "packages/cli/src/commands/doctor.test.ts",
+        "packages/cli/src/commands/doctor.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 7584,
+      "pack_files": 22,
+      "gold_full_tokens": 5630,
+      "pack_files_full_tokens": 35141
+    },
+    {
+      "commit": "99ed031",
+      "query": "feat(engine): alcance derivado con L1 de señal directa (D5, ADR-036, FKR-097)",
+      "gold": [
+        "crates/foker-context/examples/support/fixture_b.rs",
+        "crates/foker-context/tests/fixture_b_eval.rs",
+        "packages/engine/src/derive-scope.test.ts",
+        "packages/engine/src/scope.ts"
+      ],
+      "gold_rust": 2,
+      "gold_ts": 2,
+      "gold_new": 0,
+      "hit": [
+        "packages/engine/src/scope.ts"
+      ],
+      "recall": 0.25,
+      "recall_ts": 0.5,
+      "recall_rust": 0,
+      "pack_tokens": 7357,
+      "pack_files": 17,
+      "gold_full_tokens": 12684,
+      "pack_files_full_tokens": 27417
+    },
+    {
+      "commit": "f2e7c09",
+      "query": "fix(bench): aislar el home de la evaluación y endurecer la verificación de Fixture B (revisión Codex 3, FKR-014)",
+      "gold": [
+        "benchmarks/src/harness/fixture-b.test.ts",
+        "benchmarks/src/harness/fixture-b.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 0,
+      "hit": [
+        "benchmarks/src/harness/fixture-b.ts"
+      ],
+      "recall": 0.5,
+      "recall_ts": 0.5,
+      "recall_rust": null,
+      "pack_tokens": 4381,
+      "pack_files": 21,
+      "gold_full_tokens": 5961,
+      "pack_files_full_tokens": 30440
+    },
+    {
+      "commit": "e866db9",
+      "query": "feat(bench): verificador v2 y arnés de Fixture B por tarea (revisión Codex, FKR-014/015)",
+      "gold": [
+        "benchmarks/run.mjs",
+        "benchmarks/src/bench-run-b.ts",
+        "benchmarks/src/harness/fixture-b.test.ts",
+        "benchmarks/src/harness/fixture-b.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 3,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 4932,
+      "pack_files": 24,
+      "gold_full_tokens": 296,
+      "pack_files_full_tokens": 43335
+    },
+    {
+      "commit": "e873e7e",
+      "query": "feat(context): evaluador offline de Fixture B por configuración (FKR-014)",
+      "gold": [
+        "crates/foker-context/examples/fixture_b_eval.rs",
+        "crates/foker-context/examples/support/fixture_b.rs",
+        "crates/foker-context/tests/fixture_b_eval.rs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 0,
+      "gold_new": 3,
+      "hit": [],
+      "recall": null,
+      "recall_ts": null,
+      "recall_rust": null,
+      "pack_tokens": 6345,
+      "pack_files": 19,
+      "gold_full_tokens": 0,
+      "pack_files_full_tokens": 23018
+    },
+    {
+      "commit": "e46db7d",
+      "query": "refactor(context): extrae delivered_in_file de focal_eval a un módulo de ejemplos",
+      "gold": [
+        "crates/foker-context/examples/focal_eval.rs",
+        "crates/foker-context/examples/support/delivery.rs"
+      ],
+      "gold_rust": 1,
+      "gold_ts": 0,
+      "gold_new": 1,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": null,
+      "recall_rust": 0,
+      "pack_tokens": 6652,
+      "pack_files": 20,
+      "gold_full_tokens": 2356,
+      "pack_files_full_tokens": 34653
+    },
+    {
+      "commit": "b5f1303",
+      "query": "feat(bench): generador determinista de ctx-gold de Fixture B (FKR-014)",
+      "gold": [
+        "benchmarks/fixture-b/ctx-gold.mjs",
+        "benchmarks/fixture-b/ctx-gold.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 0,
+      "gold_new": 2,
+      "hit": [],
+      "recall": null,
+      "recall_ts": null,
+      "recall_rust": null,
+      "pack_tokens": 3820,
+      "pack_files": 21,
+      "gold_full_tokens": 0,
+      "pack_files_full_tokens": 39131
+    },
+    {
+      "commit": "18e1db0",
+      "query": "refactor(bench): exporta isOwnSource y diffEntries del minado de Fixture B",
+      "gold": [
+        "benchmarks/fixture-b/mine.mjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 6516,
+      "pack_files": 26,
+      "gold_full_tokens": 2062,
+      "pack_files_full_tokens": 51396
+    },
+    {
+      "commit": "e4de698",
+      "query": "feat(bench): minado determinista de candidatos de Fixture B según ADR-035 (FKR-014)",
+      "gold": [
+        "benchmarks/fixture-b/mine.mjs",
+        "benchmarks/fixture-b/mine.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 0,
+      "gold_new": 2,
+      "hit": [],
+      "recall": null,
+      "recall_ts": null,
+      "recall_rust": null,
+      "pack_tokens": 7473,
+      "pack_files": 25,
+      "gold_full_tokens": 0,
+      "pack_files_full_tokens": 52745
+    },
+    {
+      "commit": "fc901d8",
+      "query": "fix(context): cota de tamaño con stat actual y cabecera explain exacta en goldFull (revisión Codex 2, ADR-034)",
+      "gold": [
+        "benchmarks/src/ctx-gold.test.ts",
+        "benchmarks/src/ctx-gold.ts",
+        "crates/foker-context/src/select.rs",
+        "crates/foker-context/tests/context.rs"
+      ],
+      "gold_rust": 2,
+      "gold_ts": 2,
+      "gold_new": 0,
+      "hit": [
+        "benchmarks/src/ctx-gold.ts"
+      ],
+      "recall": 0.25,
+      "recall_ts": 0.5,
+      "recall_rust": 0,
+      "pack_tokens": 5439,
+      "pack_files": 16,
+      "gold_full_tokens": 28498,
+      "pack_files_full_tokens": 21753
+    },
+    {
+      "commit": "061845e",
+      "query": "fix(context): L2 completo sin barrels, tolerante a lecturas fallidas y con cota de tamaño (revisiones ADR-034)",
+      "gold": [
+        "benchmarks/src/ctx-gold.test.ts",
+        "benchmarks/src/ctx-gold.ts",
+        "crates/foker-context/src/render.rs",
+        "crates/foker-context/src/select.rs",
+        "crates/foker-context/tests/context.rs"
+      ],
+      "gold_rust": 3,
+      "gold_ts": 2,
+      "gold_new": 0,
+      "hit": [
+        "benchmarks/src/ctx-gold.ts"
+      ],
+      "recall": 0.2,
+      "recall_ts": 0.5,
+      "recall_rust": 0,
+      "pack_tokens": 7262,
+      "pack_files": 19,
+      "gold_full_tokens": 31249,
+      "pack_files_full_tokens": 33934
+    },
+    {
+      "commit": "c743ca0",
+      "query": "fix(context): focal_eval indenta también las líneas vacías del L2 compartido",
+      "gold": [
+        "crates/foker-context/examples/focal_eval.rs"
+      ],
+      "gold_rust": 1,
+      "gold_ts": 0,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": null,
+      "recall_rust": 0,
+      "pack_tokens": 5689,
+      "pack_files": 19,
+      "gold_full_tokens": 2381,
+      "pack_files_full_tokens": 32235
+    },
+    {
+      "commit": "fafb0a4",
+      "query": "fix(context): cabecera OPEN completa con decoradores y focal_eval acotado por archivo (revisión Codex 2)",
+      "gold": [
+        "crates/foker-context/examples/focal_eval.rs",
+        "crates/foker-context/src/focal.rs"
+      ],
+      "gold_rust": 2,
+      "gold_ts": 0,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": null,
+      "recall_rust": 0,
+      "pack_tokens": 6589,
+      "pack_files": 18,
+      "gold_full_tokens": 9024,
+      "pack_files_full_tokens": 31108
+    },
+    {
+      "commit": "5c55bec",
+      "query": "fix(context): vista focal solo sustituye a la degradación y corrige hallazgos de revisión (ADR-033)",
+      "gold": [
+        "crates/foker-context/examples/focal_eval.rs",
+        "crates/foker-context/src/focal.rs",
+        "crates/foker-context/src/params.rs",
+        "crates/foker-context/src/render.rs",
+        "crates/foker-context/src/select.rs",
+        "crates/foker-context/tests/context.rs"
+      ],
+      "gold_rust": 6,
+      "gold_ts": 0,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": null,
+      "recall_rust": 0,
+      "pack_tokens": 6527,
+      "pack_files": 20,
+      "gold_full_tokens": 32000,
+      "pack_files_full_tokens": 29513
+    },
+    {
+      "commit": "01d63a6",
+      "query": "feat(context): evaluador focal_eval sobre ctx-gold de símbolos foker-self (ADR-033)",
+      "gold": [
+        "crates/foker-context/examples/focal_eval.rs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 0,
+      "gold_new": 1,
+      "hit": [],
+      "recall": null,
+      "recall_ts": null,
+      "recall_rust": null,
+      "pack_tokens": 5431,
+      "pack_files": 18,
+      "gold_full_tokens": 0,
+      "pack_files_full_tokens": 25324
+    },
+    {
+      "commit": "fdb7800",
+      "query": "feat(bench): ctx-gold de símbolos derivado del historial del repositorio (FKR-095)",
+      "gold": [
+        "benchmarks/ctx-gold/foker-self/foker-self.test.ts",
+        "benchmarks/ctx-gold/foker-self/generate.mjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 0,
+      "gold_new": 2,
+      "hit": [],
+      "recall": null,
+      "recall_ts": null,
+      "recall_rust": null,
+      "pack_tokens": 5775,
+      "pack_files": 20,
+      "gold_full_tokens": 0,
+      "pack_files_full_tokens": 34059
+    },
+    {
+      "commit": "e2d7192",
+      "query": "test(bench): rechazo por política con foker/** y raíz acotada al archivo",
+      "gold": [
+        "benchmarks/src/ctx-gold.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 7387,
+      "pack_files": 22,
+      "gold_full_tokens": 2127,
+      "pack_files_full_tokens": 35005
+    },
+    {
+      "commit": "68685f9",
+      "query": "fix(bench,engine): flow reproduce rechazos de begin y la raíz no deriva ** (revisión Codex)",
+      "gold": [
+        "benchmarks/src/ctx-gold.test.ts",
+        "benchmarks/src/ctx-gold.ts",
+        "packages/engine/src/derive-scope.test.ts",
+        "packages/engine/src/scope.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 4,
+      "gold_new": 0,
+      "hit": [
+        "benchmarks/src/ctx-gold.ts"
+      ],
+      "recall": 0.25,
+      "recall_ts": 0.25,
+      "recall_rust": null,
+      "pack_tokens": 7002,
+      "pack_files": 19,
+      "gold_full_tokens": 8828,
+      "pack_files_full_tokens": 36419
+    },
+    {
+      "commit": "971f656",
+      "query": "fix(schemas): ContextPack admite params.inflection_folding (revisión Codex, ADR-032)",
+      "gold": [
+        "packages/schemas/src/generated/types.ts",
+        "packages/schemas/src/schemas.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 6204,
+      "pack_files": 19,
+      "gold_full_tokens": 16779,
+      "pack_files_full_tokens": 31602
+    },
+    {
+      "commit": "8a5873e",
+      "query": "test(engine): tipa reasons como tupla no vacía en derive-scope.test",
+      "gold": [
+        "packages/engine/src/derive-scope.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [
+        "packages/engine/src/derive-scope.test.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 6204,
+      "pack_files": 19,
+      "gold_full_tokens": 676,
+      "pack_files_full_tokens": 20314
+    },
+    {
+      "commit": "338401d",
+      "query": "feat(bench): mide y clasifica el overhead fijo del anfitrión por llamada (FKR-092)",
+      "gold": [
+        "benchmarks/run.mjs",
+        "benchmarks/src/analysis/host-overhead.test.ts",
+        "benchmarks/src/analysis/host-overhead.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 2,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 7196,
+      "pack_files": 21,
+      "gold_full_tokens": 270,
+      "pack_files_full_tokens": 27603
+    },
+    {
+      "commit": "e0d67a3",
+      "query": "feat(context): plegado flexivo es/en en BM25 como parámetro interno, desactivado (ADR-032)",
+      "gold": [
+        "crates/foker-context/src/bm25.rs",
+        "crates/foker-context/src/normalize.rs",
+        "crates/foker-context/src/params.rs",
+        "crates/foker-context/src/seeds.rs"
+      ],
+      "gold_rust": 4,
+      "gold_ts": 0,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": null,
+      "recall_rust": 0,
+      "pack_tokens": 4953,
+      "pack_files": 16,
+      "gold_full_tokens": 12660,
+      "pack_files_full_tokens": 16406
+    },
+    {
+      "commit": "b7a7c45",
+      "query": "fix(engine): el alcance derivado antepone archivos con señal directa a hubs del grafo (ADR-032)",
+      "gold": [
+        "packages/engine/src/derive-scope.test.ts",
+        "packages/engine/src/scope.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 0,
+      "hit": [
+        "packages/engine/src/scope.ts"
+      ],
+      "recall": 0.5,
+      "recall_ts": 0.5,
+      "recall_rust": null,
+      "pack_tokens": 5444,
+      "pack_files": 19,
+      "gold_full_tokens": 1663,
+      "pack_files_full_tokens": 24992
+    },
+    {
+      "commit": "4931135",
+      "query": "fix(context): TASK_SCOPE reparte una masa fija entre los archivos del alcance (ADR-032)",
+      "gold": [
+        "crates/foker-context/examples/recall_diagnose.rs",
+        "crates/foker-context/src/seeds.rs"
+      ],
+      "gold_rust": 2,
+      "gold_ts": 0,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": null,
+      "recall_rust": 0,
+      "pack_tokens": 6696,
+      "pack_files": 17,
+      "gold_full_tokens": 4059,
+      "pack_files_full_tokens": 21558
+    },
+    {
+      "commit": "4e4c8bb",
+      "query": "feat(bench): ctx-gold mide el flujo de foker_task_begin y diagnóstico de recall",
+      "gold": [
+        "benchmarks/src/ctx-gold.test.ts",
+        "benchmarks/src/ctx-gold.ts",
+        "crates/foker-context/examples/recall_diagnose.rs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 1,
+      "hit": [
+        "benchmarks/src/ctx-gold.test.ts",
+        "benchmarks/src/ctx-gold.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 6627,
+      "pack_files": 21,
+      "gold_full_tokens": 5501,
+      "pack_files_full_tokens": 42856
+    },
+    {
+      "commit": "928280a",
+      "query": "refactor(engine): mueve deriveScopePaths de mcp a engine",
+      "gold": [
+        "packages/engine/src/index.ts",
+        "packages/engine/src/scope.ts",
+        "packages/mcp/src/index.ts",
+        "packages/mcp/src/scope.test.ts",
+        "packages/mcp/src/scope.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 5,
+      "gold_new": 0,
+      "hit": [
+        "packages/engine/src/index.ts",
+        "packages/engine/src/scope.ts",
+        "packages/mcp/src/index.ts",
+        "packages/mcp/src/scope.ts"
+      ],
+      "recall": 0.8,
+      "recall_ts": 0.8,
+      "recall_rust": null,
+      "pack_tokens": 7180,
+      "pack_files": 21,
+      "gold_full_tokens": 8910,
+      "pack_files_full_tokens": 37247
+    },
+    {
+      "commit": "a9ad503",
+      "query": "fix(skills): restaura el encabezado Procedimiento que exige workflow_ref en foker-workflow",
+      "gold": [
+        "packages/engine/src/derive-scope.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 0,
+      "gold_new": 1,
+      "hit": [],
+      "recall": null,
+      "recall_ts": null,
+      "recall_rust": null,
+      "pack_tokens": 2379,
+      "pack_files": 16,
+      "gold_full_tokens": 0,
+      "pack_files_full_tokens": 17889
+    },
+    {
+      "commit": "a8d8fae",
+      "query": "feat(context): compactación sin pérdida del render del pack (ADR-031 fase 1c)",
+      "gold": [
+        "benchmarks/src/ctx-gold.test.ts",
+        "benchmarks/src/ctx-gold.ts",
+        "crates/foker-context/examples/compact_ablation.rs",
+        "crates/foker-context/src/compact.rs",
+        "crates/foker-context/src/lib.rs",
+        "crates/foker-context/tests/context.rs"
+      ],
+      "gold_rust": 2,
+      "gold_ts": 1,
+      "gold_new": 3,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": 0,
+      "pack_tokens": 4967,
+      "pack_files": 15,
+      "gold_full_tokens": 16346,
+      "pack_files_full_tokens": 14972
+    },
+    {
+      "commit": "e6e01ab",
+      "query": "feat(mcp): respuestas compactas de task_begin y checks (ADR-030)",
+      "gold": [
+        "benchmarks/docker/prepare.mjs",
+        "benchmarks/docker/prepare.test.ts",
+        "packages/mcp/src/index.ts",
+        "packages/mcp/src/server.test.ts",
+        "packages/schemas/src/generated/types.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 4,
+      "gold_new": 1,
+      "hit": [
+        "packages/mcp/src/index.ts"
+      ],
+      "recall": 0.25,
+      "recall_ts": 0.25,
+      "recall_rust": null,
+      "pack_tokens": 7540,
+      "pack_files": 21,
+      "gold_full_tokens": 23271,
+      "pack_files_full_tokens": 40986
+    },
+    {
+      "commit": "e830636",
+      "query": "fix(benchmarks): checks ejecutables en contenedor (tmpfs exec y deps de pnpm 11)",
+      "gold": [
+        "benchmarks/docker/host.mjs",
+        "benchmarks/src/evaluate-task.ts",
+        "benchmarks/src/harness/index.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 3,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 2104,
+      "pack_files": 24,
+      "gold_full_tokens": 8769,
+      "pack_files_full_tokens": 22630
+    },
+    {
+      "commit": "92fef5f",
+      "query": "fix(benchmarks): pnpm ejecutable en la imagen y tools MCP permitidas en el brazo Foker",
+      "gold": [
+        "benchmarks/src/harness/index.ts",
+        "benchmarks/subscription.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 7586,
+      "pack_files": 22,
+      "gold_full_tokens": 6286,
+      "pack_files_full_tokens": 41062
+    },
+    {
+      "commit": "782c140",
+      "query": "fix: raíz MCP de Claude Code y salida truncada del arnés (smoke FKR-011)",
+      "gold": [
+        "benchmarks/docker/host.mjs",
+        "packages/cli/src/commands/parity.test.ts",
+        "packages/integrations/src/adapters/claude-code.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 3,
+      "gold_new": 0,
+      "hit": [
+        "packages/integrations/src/adapters/claude-code.ts"
+      ],
+      "recall": 0.3333333333333333,
+      "recall_ts": 0.3333333333333333,
+      "recall_rust": null,
+      "pack_tokens": 7583,
+      "pack_files": 25,
+      "gold_full_tokens": 3435,
+      "pack_files_full_tokens": 49445
+    },
+    {
+      "commit": "35beccc",
+      "query": "feat(benchmarks): ctx-gold con 60 casos y split calibración/validación (FKR-037)",
+      "gold": [
+        "benchmarks/benchmark.test.ts",
+        "benchmarks/ctx-gold/verify-paths.mjs",
+        "benchmarks/src/calibrate.ts",
+        "benchmarks/src/ctx-gold.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 3,
+      "gold_new": 1,
+      "hit": [
+        "benchmarks/benchmark.test.ts",
+        "benchmarks/src/calibrate.ts",
+        "benchmarks/src/ctx-gold.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 6488,
+      "pack_files": 20,
+      "gold_full_tokens": 8624,
+      "pack_files_full_tokens": 37493
+    },
+    {
+      "commit": "28d6055",
+      "query": "chore(benchmarks): fija claude-sonnet-5-5 y precios para el smoke (FKR-011)",
+      "gold": [
+        "benchmarks/benchmark.test.ts",
+        "benchmarks/src/bench-run.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 4476,
+      "pack_files": 26,
+      "gold_full_tokens": 5629,
+      "pack_files_full_tokens": 28788
+    },
+    {
+      "commit": "574abe9",
+      "query": "test(cli): ajustar tests a foker context --task y formato",
+      "gold": [
+        "packages/cli/src/commands/context.test.ts",
+        "packages/cli/src/main.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 6521,
+      "pack_files": 18,
+      "gold_full_tokens": 3410,
+      "pack_files_full_tokens": 29841
+    },
+    {
+      "commit": "3154ed0",
+      "query": "docs: documentación del MVP y configuration.md generado (REQ-DOC-001)",
+      "gold": [
+        "packages/cli/src/commands/context.test.ts",
+        "packages/cli/src/commands/context.ts",
+        "packages/schemas/scripts/gen-config-docs.mjs",
+        "packages/schemas/scripts/generate.mjs",
+        "packages/schemas/src/docs.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 3,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 6848,
+      "pack_files": 21,
+      "gold_full_tokens": 2875,
+      "pack_files_full_tokens": 33681
+    },
+    {
+      "commit": "42e779a",
+      "query": "feat(cli): foker init en repositorios existentes (FKR-067)",
+      "gold": [
+        "packages/cli/src/commands/init.test.ts",
+        "packages/cli/src/commands/init.ts",
+        "packages/cli/src/commands/pending.ts",
+        "packages/cli/src/main.test.ts",
+        "packages/cli/src/registry.ts",
+        "packages/integrations/src/adapters/claude-code.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 4,
+      "gold_new": 2,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 7596,
+      "pack_files": 21,
+      "gold_full_tokens": 4916,
+      "pack_files_full_tokens": 40939
+    },
+    {
+      "commit": "770c847",
+      "query": "feat(cli): foker doctor (FKR-069)",
+      "gold": [
+        "packages/cli/src/commands/doctor.test.ts",
+        "packages/cli/src/commands/doctor.ts",
+        "packages/cli/src/commands/pending.ts",
+        "packages/cli/src/registry.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 2,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 7588,
+      "pack_files": 21,
+      "gold_full_tokens": 1306,
+      "pack_files_full_tokens": 40939
+    },
+    {
+      "commit": "7021427",
+      "query": "ci: nightly con matriz completa y rendimiento; política de seguridad (FKR-081, FKR-082)",
+      "gold": [
+        "crates/foker-context/tests/context.rs",
+        "crates/foker-context/tests/perf_large.rs",
+        "crates/foker-map/tests/incremental.rs",
+        "scripts/perf-check.mjs",
+        "scripts/perf-check.test.ts"
+      ],
+      "gold_rust": 3,
+      "gold_ts": 0,
+      "gold_new": 2,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": null,
+      "recall_rust": 0,
+      "pack_tokens": 5667,
+      "pack_files": 19,
+      "gold_full_tokens": 9972,
+      "pack_files_full_tokens": 31708
+    },
+    {
+      "commit": "ca00266",
+      "query": "feat(map): motor con refresco incremental y comprobación de frescura (FKR-027)",
+      "gold": [
+        "crates/foker-map/src/build.rs",
+        "crates/foker-map/src/engine.rs",
+        "crates/foker-map/src/lib.rs",
+        "crates/foker-map/tests/incremental.rs",
+        "crates/foker-map/tests/perf_large.rs"
+      ],
+      "gold_rust": 2,
+      "gold_ts": 0,
+      "gold_new": 3,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": null,
+      "recall_rust": 0,
+      "pack_tokens": 2099,
+      "pack_files": 19,
+      "gold_full_tokens": 8389,
+      "pack_files_full_tokens": 11576
+    },
+    {
+      "commit": "594335b",
+      "query": "feat(map): persistencia atómica, lock y recuperación de mapas corruptos (FKR-026)",
+      "gold": [
+        "crates/foker-map/src/build.rs",
+        "crates/foker-map/src/lib.rs",
+        "crates/foker-map/src/model.rs",
+        "crates/foker-map/src/store.rs",
+        "crates/foker-map/tests/store.rs"
+      ],
+      "gold_rust": 3,
+      "gold_ts": 0,
+      "gold_new": 2,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": null,
+      "recall_rust": 0,
+      "pack_tokens": 2166,
+      "pack_files": 20,
+      "gold_full_tokens": 12003,
+      "pack_files_full_tokens": 13069
+    },
+    {
+      "commit": "c89a716",
+      "query": "fix(map): normalizar rutas verbatim de Windows en la resolución",
+      "gold": [
+        "crates/foker-map/src/resolve.rs"
+      ],
+      "gold_rust": 1,
+      "gold_ts": 0,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": null,
+      "recall_rust": 0,
+      "pack_tokens": 2097,
+      "pack_files": 21,
+      "gold_full_tokens": 3733,
+      "pack_files_full_tokens": 13324
+    },
+    {
+      "commit": "7a6bb9b",
+      "query": "ci: release dry-run del addon en 6 targets con smoke test nativo (FKR-006)",
+      "gold": [
+        "scripts/smoke-native.mjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 0,
+      "gold_new": 1,
+      "hit": [],
+      "recall": null,
+      "recall_ts": null,
+      "recall_rust": null,
+      "pack_tokens": 1391,
+      "pack_files": 13,
+      "gold_full_tokens": 0,
+      "pack_files_full_tokens": 6873
+    },
+    {
+      "commit": "8541130",
+      "query": "feat(repo): verificar el grafo de dependencias entre módulos (FKR-003)",
+      "gold": [
+        "scripts/check-deps.mjs",
+        "scripts/check-deps.test.ts",
+        "vitest.config.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 2,
+      "hit": [
+        "vitest.config.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 515,
+      "pack_files": 17,
+      "gold_full_tokens": 162,
+      "pack_files_full_tokens": 1098
+    }
+  ]
+}

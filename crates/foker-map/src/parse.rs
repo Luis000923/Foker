@@ -65,8 +65,14 @@ pub enum SymbolKind {
     Enum,
     /// Variable (`const`, `let`, `var`).
     Variable,
-    /// Namespace o módulo interno.
+    /// Namespace o módulo interno (`mod x { … }` en Rust).
     Namespace,
+    /// `struct` o `union` de Rust.
+    Struct,
+    /// `trait` de Rust.
+    Trait,
+    /// `macro_rules!` de Rust.
+    Macro,
 }
 
 impl SymbolKind {
@@ -82,7 +88,23 @@ impl SymbolKind {
             SymbolKind::Enum => "enum",
             SymbolKind::Variable => "variable",
             SymbolKind::Namespace => "namespace",
+            SymbolKind::Struct => "struct",
+            SymbolKind::Trait => "trait",
+            SymbolKind::Macro => "macro",
         }
+    }
+
+    /// Tipos cuyo contrato es la declaración completa (miembros o variantes): el contexto los
+    /// muestra enteros en L1/L2 en vez de solo la firma.
+    pub fn is_type_contract(self) -> bool {
+        matches!(
+            self,
+            SymbolKind::Interface
+                | SymbolKind::TypeAlias
+                | SymbolKind::Enum
+                | SymbolKind::Struct
+                | SymbolKind::Trait
+        )
     }
 }
 
@@ -307,6 +329,7 @@ fn grammar(language: Language) -> tree_sitter::Language {
         Language::TypeScript => tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into(),
         Language::Tsx => tree_sitter_typescript::LANGUAGE_TSX.into(),
         Language::JavaScript | Language::Jsx => tree_sitter_javascript::LANGUAGE.into(),
+        Language::Rust => tree_sitter_rust::LANGUAGE.into(),
     }
 }
 
@@ -316,6 +339,7 @@ pub fn grammar_versions() -> BTreeMap<String, String> {
     let js = "0.25.0".to_owned();
     BTreeMap::from([
         ("javascript".to_owned(), js),
+        ("rust".to_owned(), "0.24.2".to_owned()),
         ("tsx".to_owned(), ts.clone()),
         ("typescript".to_owned(), ts),
     ])
@@ -341,6 +365,21 @@ pub fn parse_source(id: &str, language: Language, bytes: &[u8]) -> ParsedFile {
         };
     };
     let root = tree.root_node();
+    if language == Language::Rust {
+        let (symbols, imports, exports, import_refs) = crate::rust::extract(root, source);
+        return ParsedFile {
+            status: if root.has_error() {
+                ParseStatus::Partial
+            } else {
+                ParseStatus::Ok
+            },
+            lines,
+            symbols,
+            imports,
+            exports,
+            import_refs,
+        };
+    }
     let mut extractor = Extractor {
         id,
         language,
@@ -369,7 +408,7 @@ pub fn parse_source(id: &str, language: Language, bytes: &[u8]) -> ParsedFile {
 }
 
 /// Colapsa espacios en blanco consecutivos (incluidos saltos de línea) en uno solo.
-fn collapse(text: &str) -> String {
+pub(crate) fn collapse(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut space = false;
     for ch in text.chars() {
@@ -388,7 +427,7 @@ fn collapse(text: &str) -> String {
 
 /// Quita los espacios que deja `collapse` junto a paréntesis y corchetes en firmas multilínea:
 /// `f( a, b, )` → `f(a, b)`.
-fn tidy(text: &str) -> String {
+pub(crate) fn tidy(text: &str) -> String {
     text.replace("( ", "(")
         .replace(" )", ")")
         .replace("[ ", "[")
@@ -397,7 +436,7 @@ fn tidy(text: &str) -> String {
         .replace(",]", "]")
 }
 
-fn truncate(text: String, max: usize) -> String {
+pub(crate) fn truncate(text: String, max: usize) -> String {
     if text.chars().count() <= max {
         return text;
     }
@@ -413,14 +452,14 @@ fn position(point: tree_sitter::Point) -> Position {
     }
 }
 
-fn range_of(node: Node) -> Range {
+pub(crate) fn range_of(node: Node) -> Range {
     Range {
         start: position(node.start_position()),
         end: position(node.end_position()),
     }
 }
 
-fn named_children(node: Node) -> Vec<Node> {
+pub(crate) fn named_children(node: Node) -> Vec<Node> {
     let mut cursor = node.walk();
     node.named_children(&mut cursor).collect()
 }

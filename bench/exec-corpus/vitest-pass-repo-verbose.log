@@ -1,0 +1,154 @@
+
+ RUN  v5.0.3 <repo>
+
+ ✓ packages/engine/test/git.test.ts > gitRead > ENOENT: git no disponible (modo degradado explícito) > devuelve null y deja un aviso visible, sin lanzar 23ms
+ ✓ packages/engine/test/git.test.ts > gitRead > ENOENT: git no disponible (modo degradado explícito) > los avisos se deduplican y drainGitWarnings los vacía 13ms
+ ✓ packages/engine/test/git.test.ts > gitRead > ENOENT: git no disponible (modo degradado explícito) > los derivados degradan en silencio funcional: sin cambios locales, sin romper 5ms
+ ✓ packages/engine/test/git.test.ts > gitRead > ENOENT: git no disponible (modo degradado explícito) > un directorio de trabajo inexistente NO es «git no disponible»: se propaga 14ms
+ ✓ packages/engine/test/git.test.ts > gitRead > con git instalado > devuelve null fuera de un repositorio (exit 128) sin avisos 10ms
+ ✓ packages/engine/test/git.test.ts > gitRead > con git instalado > maxBuffer se propaga como FKR-MAP-001 y no se confunde con un timeout 4ms
+ ✓ packages/schemas/test/wire.test.ts > tools/list compacto: mismas herramientas, entrada intacta salvo metadatos 12ms
+ ✓ packages/schemas/test/wire.test.ts > wireSchema solo relaja: oneOf → anyOf, sin not/if, profundidad acotada 54ms
+ ✓ packages/engine/test/requirements.test.ts > contraste WCAG > calcula ratios de referencia 2ms
+ ✓ packages/engine/test/requirements.test.ts > contraste WCAG > ensureContrast alcanza el mínimo y no toca colores que ya cumplen 0ms
+ ✓ packages/engine/test/requirements.test.ts > contraste WCAG > las paletas por defecto de cada estilo pasan todos los pares AA sin ajustes 117ms
+ ✓ packages/policy/test/dependencies.test.ts > parsea pnpm-lock v9 con integridad, tarball, git y deprecated 3ms
+ ✓ packages/policy/test/dependencies.test.ts > parsea package-lock v3, yarn v1 y yarn berry 1ms
+ ✓ packages/policy/test/dependencies.test.ts > proyecto limpio: PASS, informe válido y cero llamadas de red en offline 108ms
+ ✓ packages/core/test/config.test.ts > openEngine: maxFileBytes > rechaza decimales en lugar de truncarlos 7ms
+ ✓ packages/core/test/config.test.ts > openEngine: maxFileBytes > acepta enteros 5ms
+ ✓ packages/engine/test/requirements.test.ts > contraste WCAG > ajusta colores del usuario ilegibles y lo registra 2ms
+ ✓ packages/engine/test/requirements.test.ts > contraste WCAG > tema light o dark produce un único esquema 1ms
+ ✓ packages/engine/test/requirements.test.ts > contraste WCAG > el CSS exporta tipografía de encabezados y colores extendidos 1ms
+ ✓ packages/engine/test/requirements.test.ts > sanitización Markdown > neutraliza delimitadores, HTML y caracteres invisibles 1ms
+ ✓ packages/engine/test/requirements.test.ts > sanitización Markdown > no escapa guiones internos (ahorra tokens) 0ms
+ ✓ packages/engine/test/requirements.test.ts > sanitización Markdown > detecta frases de inyección de instrucciones 1ms
+ ✓ packages/engine/test/requirements.test.ts > resolveRequirements > solo la idea basta: defaults coherentes para cada tipo 2ms
+ ✓ packages/engine/test/requirements.test.ts > resolveRequirements > rechaza respuestas fuera de esquema con FKR-INP-001 1ms
+ ✓ packages/engine/test/requirements.test.ts > resolveRequirements > rutas privadas con auth none es una contradicción explícita 1ms
+ ✓ packages/engine/test/requirements.test.ts > resolveRequirements > marca valores con forma de instrucción 0ms
+ ✓ packages/engine/test/requirements.test.ts > planRequirements y REQUIREMENTS.md > es determinista y conserva la estructura con entradas hostiles 20ms
+ ✓ packages/engine/test/requirements.test.ts > planRequirements y REQUIREMENTS.md > el backlog trae alcance y criterios binarios por tarea 3ms
+ ✓ packages/engine/test/requirements.test.ts > planRequirements y REQUIREMENTS.md > las rutas dinámicas no generan globs con corchetes 2ms
+ ✓ packages/engine/test/requirements.test.ts > planRequirements y REQUIREMENTS.md > extrae solo las secciones pedidas 5ms
+ ✓ packages/engine/test/requirements.test.ts > planRequirements y REQUIREMENTS.md > ignora un REQUIREMENTS.md no generado por Foker 1ms
+ ✓ packages/engine/test/requirements.test.ts > planRequirements y REQUIREMENTS.md > marca conflictos con archivos existentes distintos 2ms
+ ✓ packages/engine/test/requirements.test.ts > writeFileAtomic > escribe sin dejar temporales 3ms
+ ✓ packages/engine/test/requirements.test.ts > writeFileAtomic > rechaza un directorio intermedio que es symlink fuera de root 2ms
+ ✓ packages/engine/test/requirements.test.ts > writeFileAtomic > rechaza un directorio intermedio que es symlink interno 1ms
+ ✓ packages/engine/test/requirements.test.ts > writeFileAtomic > rechaza rutas que salen de root 1ms
+ ✓ packages/policy/test/dependencies.test.ts > FKR-DEP-001: sin lockfile y lockfile desincronizado 4ms
+ ✓ packages/policy/test/dependencies.test.ts > FKR-DEP-002: especificadores flotantes, http y git sin SHA 1ms
+ ✓ packages/policy/test/dependencies.test.ts > FKR-DEP-002 en informe con latest 2ms
+ ✓ packages/policy/test/dependencies.test.ts > FKR-DEP-003: registro no autorizado y falta de integridad 12ms
+ ✓ packages/policy/test/dependencies.test.ts > FKR-DEP-004: scripts de instalación según ignore-scripts y pnpm 9ms
+ ✓ packages/policy/test/dependencies.test.ts > FKR-DEP-005: licencias SPDX (lista negra, lista blanca y expresiones) 5ms
+ ✓ packages/policy/test/dependencies.test.ts > FKR-DEP-006: typosquatting y dependency confusion 4ms
+ ✓ packages/policy/test/dependencies.test.ts > FKR-DEP-007: lista negra y waivers vigentes frente a expirados 7ms
+ ✓ packages/policy/test/dependencies.test.ts > FKR-DEP-008: overrides sin justificación y mayores duplicadas 2ms
+ ✓ packages/policy/test/dependencies.test.ts > FKR-DEP-011 offline desde pnpm-lock y FKR-DEP-012 SBOM determinista 3ms
+ ✓ packages/policy/test/dependencies.test.ts > modo delta: solo examina paquetes añadidos o actualizados 3ms
+ ✓ packages/policy/test/dependencies.test.ts > FKR-DEP-009..011 en hybrid: OSV, cooldown, deprecated y caché con TTL 4ms
+ ✓ packages/policy/test/dependencies.test.ts > errores de red: warn degrada, fail-closed bloquea 2ms
+ ✓ packages/policy/test/dependencies.test.ts > política inválida falla con FKR-CFG-001 1ms
+ ✓ packages/policy/test/dependencies.test.ts > semver: rangos de waivers 0ms
+ ✓ packages/engine/test/git.test.ts > gitRead > con git instalado > timeout se propaga como FKR-MAP-001 311ms
+ ✓ packages/engine/test/git.test.ts > gitRead > clasifica fallos esperados y de entorno 1ms
+ ✓ packages/engine/test/context-inputs.test.ts > FSDE-P1-03: un archivo `foker` en la raíz no rompe la lectura de foker/rules.md 14ms
+ ✓ packages/engine/test/exec-digest.test.ts > tsc: código, archivo y línea; repeticiones agrupadas 8ms
+ ✓ packages/engine/test/exec-digest.test.ts > rustc/clippy: ubicación de la flecha y nombre del lint 1ms
+ ✓ packages/engine/test/exec-digest.test.ts > cargo test: test fallido con ubicación del panic 0ms
+ ✓ packages/engine/test/exec-digest.test.ts > vitest: FAIL con marco y mensaje de aserción 1ms
+ ✓ packages/engine/test/exec-digest.test.ts > biome: severidad por marcador × o ! 1ms
+ ✓ packages/engine/test/exec-digest.test.ts > avisos críticos: se conservan aunque superen el presupuesto 1ms
+ ✓ packages/engine/test/exec-digest.test.ts > presupuesto: lo omitido se cuenta con referencia y el fallo nunca pasa a éxito 10ms
+ ✓ packages/engine/test/exec-digest.test.ts > fallo sin diagnósticos reconocidos: cola visible aunque supere el presupuesto 1ms
+ ✓ packages/engine/test/exec-digest.test.ts > éxito: solo cabecera y resumen del runner 25ms
+ ✓ packages/engine/test/exec-digest.test.ts > escapa el cierre del envoltorio dentro de la salida (inyección) 0ms
+ ✓ packages/engine/test/exec-digest.test.ts > memoria acotada: líneas enormes y muchos grupos distintos 22ms
+ ✓ packages/engine/test/exec-digest.test.ts > clasifica operaciones para el presupuesto 0ms
+ ✓ packages/engine/test/exec-digest.test.ts > tests fallidos que solo difieren en dígitos no se funden 0ms
+ ✓ packages/engine/test/exec-digest.test.ts > ubicaciones ocultas de un grupo mostrado declaran la referencia al log 0ms
+ ✓ packages/engine/test/requirements-select.test.ts > splitSections ignora frontmatter y títulos dentro de bloques de código 3ms
+ ✓ packages/engine/test/requirements-select.test.ts > elige solo las secciones que toca la tarea, en orden del documento 3ms
+ ✓ packages/engine/test/requirements-select.test.ts > sin coincidencias devuelve solo el índice; determinista 1ms
+ ✓ packages/engine/test/requirements-select.test.ts > respeta el tope de tokens 1ms
+ ✓ packages/engine/test/security.test.ts > checkSecurity: validación de subdir > acepta un subdirectorio cuyo nombre empieza por ".." dentro de root 22ms
+ ✓ packages/engine/test/security.test.ts > checkSecurity: validación de subdir > rechaza con FokerError un subdir symlink que apunta fuera de root 4ms
+ ✓ packages/engine/test/security.test.ts > checkSecurity: validación de subdir > rechaza saltos al padre 5ms
+ ✓ packages/engine/test/security.test.ts > checkSecurity: validación de subdir > isInside distingue ".." de "..config" 3ms
+ ✓ packages/integrations/test/json.test.ts > arrays de primitivos en línea si caben; objetos expandidos 3ms
+ ✓ packages/integrations/test/json.test.ts > un array que supera 80 columnas se expande 0ms
+ ✓ packages/integrations/test/json.test.ts > vacíos y anidados con objetos 0ms
+ ✓ packages/integrations/test/json.test.ts > round-trip: el texto es JSON equivalente 1ms
+ ✓ packages/engine/test/exec.test.ts > sin foker trust no ejecuta nada 165ms
+ ✓ packages/engine/test/exec.test.ts > solo checks definidos; secret-scan exige diff de tarea 11ms
+ ✓ packages/engine/test/findings.test.ts > el parser genérico reconoce Biome y descarta los resúmenes 18ms
+ ✓ packages/engine/test/findings.test.ts > el parser genérico reconoce errores de tsc con ubicación 1ms
+ ✓ packages/core/test/platforms.test.ts > plataformas nativas (ADR-014) > Windows x64 y ARM64 se compilan en CI 2ms
+ ✓ packages/core/test/platforms.test.ts > plataformas nativas (ADR-014) > ARM64 de Windows no se publica: queda fuera de PLATFORMS y de las optionalDependencies 3ms
+ ✓ packages/core/test/platforms.test.ts > plataformas nativas (ADR-014) > las plataformas publicadas siguen siendo exactamente las 5 de la beta 0ms
+ ✓ packages/core/test/platforms.test.ts > plataformas nativas (ADR-014) > el paquete de plataforma ARM64 declara os=win32 y cpu=arm64 (para el smoke) 2ms
+ ✓ packages/policy/test/redact.test.ts > un valor corto no se redacta dentro de otra palabra 8ms
+ ✓ packages/policy/test/redact.test.ts > un secreto largo se redacta también dentro de otra cadena 0ms
+ ✓ packages/policy/test/redact.test.ts > literales booleanos y claves de sesión conocidas no son secretos 0ms
+ ✓ packages/mcp/test/safety.test.ts > sanitize > conserva Date y RegExp 5ms
+ ✓ packages/mcp/test/safety.test.ts > sanitize > conserva Map, Set, Error y Uint8Array 5ms
+ ✓ packages/mcp/test/safety.test.ts > sanitize > no desborda la pila con objetos cíclicos 1ms
+ ✓ packages/mcp/test/safety.test.ts > sanitize > copia referencias compartidas no cíclicas 1ms
+ ✓ packages/mcp/test/safety.test.ts > sanitize > sigue redactando secretos en claves y valores 1ms
+ ✓ packages/cli/test/fsde-bootstrap.test.ts > el mapa del checkout descarta un worktree anidado incluso al refrescar un índice previo 21ms
+ ✓ packages/engine/test/dependency-gate.test.ts > dependencia limpia: AWAITING_APPROVAL con evidencia del paquete 387ms
+ ✓ packages/engine/test/exec.test.ts > conserva el exit code, procesa stdout y stderr y guarda el log redactado 248ms
+ ✓ packages/cli/test/spec.test.ts > foker spec > sin TTY y sin --answers no se cuelga: omite con aviso y exit 0 9ms
+ ✓ packages/cli/test/main.test.ts > main: separador -- > ['task', '--'] falla con un error de uso claro (exit 2) 3ms
+ ✓ packages/cli/test/main.test.ts > main: separador -- > ['--'] no lee posiciones fuera de argv 1ms
+ ✓ packages/cli/test/main.test.ts > main: separador -- > -- seguido de un posicional lo reconoce como comando 3ms
+ ✓ packages/mcp/test/errors.test.ts > protocolFailure > expone FKR-CFG-002 y FKR-POL-001 y oculta el resto 5ms
+ ✓ packages/mcp/test/errors.test.ts > servidor MCP: FKR-POL-001 llega al cliente > resources/read con .foker symlink devuelve el código y el mensaje diagnóstico 59ms
+ ✓ packages/mcp/test/errors.test.ts > servidor MCP sin git en el PATH (modo degradado) > foker_context responde sin error y lleva el aviso en _meta.diagnostics 238ms
+ ✓ packages/cli/test/task-profile.test.ts > task begin rechaza un perfil inexistente antes de crear la tarea 248ms
+ ✓ packages/cli/test/spec.test.ts > foker spec > --answers (YAML) en modo no interactivo genera los cuatro archivos 150ms
+ ✓ packages/cli/test/spec.test.ts > foker spec > respuestas inválidas: exit 2 y nada escrito 8ms
+ ✓ packages/cli/test/spec.test.ts > foker spec > entrevista interactiva simulada: Enter acepta defaults 11ms
+ ✓ packages/cli/test/spec.test.ts > foker spec > reintenta valores inválidos en la entrevista 6ms
+ ✓ packages/cli/test/spec.test.ts > foker spec > Ctrl+C a mitad de entrevista no deja archivos 5ms
+ ✓ packages/cli/test/spec.test.ts > foker spec > idempotencia: conflicto sin --force falla; con --force respalda y sobrescribe 23ms
+ ✓ packages/cli/test/spec.test.ts > foker spec > interactivo con conflicto pregunta antes de sobrescribir 10ms
+ ✓ packages/cli/test/spec.test.ts > foker spec > el texto libre hostil no rompe la estructura del Markdown 8ms
+ ✓ packages/cli/test/spec.test.ts > foker spec > no sigue --answers que no es un archivo regular 3ms
+ ✓ packages/cli/test/report.test.ts > éxito: una línea con estado, checks y tiempo 2ms
+ ✓ packages/cli/test/report.test.ts > fallo: archivo:línea, regla y mensaje; remite a --json si hay demasiados 1ms
+ ✓ packages/cli/test/report.test.ts > sin ubicación: cola útil sin adornos, pila de node_modules ni duplicados 2ms
+ ✓ packages/cli/src/docs.test.ts > REQ-DOC-001: docs/cli.md corresponde al registro 6ms
+ ✓ packages/cli/test/main.test.ts > sin git en el PATH (modo degradado) > context y task begin funcionan y muestran el aviso; doctor lo documenta 265ms
+ ✓ packages/engine/test/dependency-gate.test.ts > registro no autorizado: el gate falla (no AWAITING_APPROVAL) 157ms
+ ✓ packages/cli/test/exec.test.ts > foker exec propaga el exit code y foker log recupera lo omitido 345ms
+ ✓ packages/cli/test/spec.test.ts > foker init + asistente > plantilla nextjs-turbo con --answers: tokens en la app y README enlazado 89ms
+ ✓ packages/cli/test/spec.test.ts > foker init + asistente > --skip-spec y modo no interactivo sin respuestas inicializan sin REQUIREMENTS.md 13ms
+ ✓ packages/cli/test/spec.test.ts > foker init + asistente > Ctrl+C durante la entrevista de init no deja archivos 2ms
+ ✓ packages/cli/test/spec.test.ts > foker context --spec > inyecta solo la sección pedida 25ms
+ ✓ packages/cli/test/spec.test.ts > foker context --spec > una sección desconocida es un error de uso 10ms
+ ✓ packages/mcp/test/server.test.ts > las respuestas cumplen el outputSchema compacto publicado en tools/list 451ms
+ ✓ packages/engine/test/dependency-gate.test.ts > especificador latest: el gate falla con FKR-DEP-002 105ms
+ ✓ packages/engine/test/dependency-gate.test.ts > check integrado dependency-security separado de static-security en la evidencia 69ms
+ ✓ packages/engine/test/dependency-gate.test.ts > no regresión: check-security sigue con exactamente FKR-SEC-001..015 1ms
+ ✓ packages/mcp/test/server.test.ts > foker://map/outline lista ids reales por PageRank, no índices 3ms
+ ✓ packages/mcp/test/server.test.ts > contexto diferencial por task_id; full=true reenvía 92ms
+ ✓ packages/mcp/test/server.test.ts > foker_check_deps: solo lectura, offline y con inputSchema estricto 8ms
+ ✓ packages/engine/test/exec.test.ts > éxito: resumen dentro del presupuesto y exit 0 952ms
+ ✓ packages/engine/test/exec.test.ts > timeout: 124 y estado timeout, nunca éxito 1008ms
+ ✓ packages/engine/test/exec.test.ts > almacén: rechaza .foker/logs como enlace y ids con rutas 0ms
+ ✓ packages/engine/test/exec.test.ts > almacén: ids únicos en concurrencia, no sigue enlaces plantados y aplica retención 5ms
+ ✓ packages/engine/test/exec.test.ts > almacén: tope por log cuenta lo descartado 0ms
+
+ Test Files  25 passed (25)
+      Tests  140 passed (140)
+   Start at  21:27:20
+   Duration  3.07s (tests 41%, transform 36%, import 22%, worker 1%)
+
+  Transform  transforming modules took 6.08s · 36% of tracked time, re-done on every run
+             persist transforms across runs with fsModuleCache: true
+             on CI this only helps when the cache directory is persisted between runs
+             learn more: https://vitest.dev/guide/improving-performance#caching-between-reruns
+

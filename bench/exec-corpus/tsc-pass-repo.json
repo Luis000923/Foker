@@ -1,0 +1,10 @@
+{
+  "name": "tsc-pass-repo",
+  "tool": "tsc",
+  "check": "typecheck",
+  "case": "pass",
+  "source": "pnpm typecheck",
+  "exit_code": 0,
+  "signal": null,
+  "gold": []
+}

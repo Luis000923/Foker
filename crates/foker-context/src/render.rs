@@ -3,10 +3,7 @@ use crate::select::estimate_tokens;
 use crate::{
     ContextError, ContextInputs, Intent, NormalizedRequest, PackFile, PackSection, RenderLevel,
 };
-use foker_map::{
-    build::MapState,
-    parse::{Exported, SymbolKind},
-};
+use foker_map::{build::MapState, parse::Exported};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
@@ -357,20 +354,11 @@ pub fn file_body_only(
         }));
     }
     let needs_source = matches!(level, RenderLevel::L2 | RenderLevel::L1)
-        && symbols.iter().any(|s| {
-            matches!(
-                s.kind,
-                SymbolKind::Interface | SymbolKind::TypeAlias | SymbolKind::Enum
-            )
-        });
+        && symbols.iter().any(|s| s.kind.is_type_contract());
     let mut source_by_file = std::collections::BTreeMap::new();
     if needs_source {
         for symbol in &symbols {
-            if matches!(
-                symbol.kind,
-                SymbolKind::Interface | SymbolKind::TypeAlias | SymbolKind::Enum
-            ) && !source_by_file.contains_key(symbol.file())
-            {
+            if symbol.kind.is_type_contract() && !source_by_file.contains_key(symbol.file()) {
                 source_by_file.insert(symbol.file().to_owned(), read(root, symbol.file())?);
             }
         }
@@ -387,10 +375,7 @@ pub fn file_body_only(
         {
             body.push(doc.replace("\r\n", "\n"));
         }
-        let is_type = matches!(
-            symbol.kind,
-            SymbolKind::Interface | SymbolKind::TypeAlias | SymbolKind::Enum
-        );
+        let is_type = symbol.kind.is_type_contract();
         if level == RenderLevel::L1 && is_type {
             // L1 es firma: el contrato del tipo sin comentarios, cortado en un límite de miembro.
             let text = source_by_file

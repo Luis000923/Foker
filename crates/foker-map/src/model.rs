@@ -527,6 +527,9 @@ fn symbol_kind_of(text: &str) -> Option<SymbolKind> {
         SymbolKind::Enum,
         SymbolKind::Variable,
         SymbolKind::Namespace,
+        SymbolKind::Struct,
+        SymbolKind::Trait,
+        SymbolKind::Macro,
     ]
     .into_iter()
     .find(|k| k.as_str() == text)

@@ -11,7 +11,7 @@ en `.foker/project-map.json`. Es estado derivado: siempre se puede reconstruir d
 
 | Paso | Módulo | Notas |
 |---|---|---|
-| Descubrimiento | `discover` | `.gitignore` del árbol (no el global), include/exclude, `max_file_bytes`, `max_files`. Nunca entra en `node_modules`, `.git`, `.foker`; los secretos se descartan por id antes de leer |
+| Descubrimiento | `discover` | `.gitignore` del árbol (no el global), include/exclude, `max_file_bytes`, `max_files`. Nunca entra en `node_modules`, `.git`, `.foker` ni en un descendiente con `.git` propio (repo anidado, worktree o submódulo: diagnóstico `FKR-MAP-103`); los secretos se descartan por id antes de leer |
 | Parseo | `parse` | tree-sitter, recorrido explícito del árbol (ADR-020). Símbolos, imports, exports, herencia, referencias |
 | Workspace | `project` | pnpm / npm / yarn / single; paquetes con `name` |
 | Resolución | `resolve` | `oxc_resolver`, un resolutor por tsconfig con caché propia; alias de paquetes del workspace |
