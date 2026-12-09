@@ -57,7 +57,7 @@ En un proyecto limpio con npm:
    npx foker doctor
    ```
 
-Para proyectos pnpm, como los creados con `nextjs-turbo`, añade los siete overrides de
+Para proyectos pnpm, como los creados con `nextjs-turbo`, añade los nueve overrides de
 `install-local.json` a un mapa `overrides` en el `pnpm-workspace.yaml` de la raíz del
 proyecto. Conserva sus campos existentes (incluidos `packages` y los controles de instalación).
 Usa las rutas reales del lote para todas las entradas; por ejemplo:
