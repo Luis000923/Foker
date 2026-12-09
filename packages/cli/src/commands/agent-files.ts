@@ -20,15 +20,22 @@ async function directory(path: string, create: boolean) {
 
 async function read(path: string): Promise<string | null> {
   await directory(dirname(path), false);
-  const info = await lstat(path).catch((e: unknown) => {
+  // bigint: en Windows los identificadores de archivo superan 2^53 y pierden precisión como number.
+  const info = await lstat(path, { bigint: true }).catch((e: unknown) => {
     if (!missing(e)) throw e;
   });
   if (!info) return null;
-  if (!info.isFile() || info.nlink !== 1 || info.size > 65536) throw conflict();
+  if (!info.isFile() || info.nlink !== 1n || info.size > 65536n) throw conflict();
   const fd = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
   try {
-    const opened = await fd.stat();
-    if (opened.ino !== info.ino || opened.dev !== info.dev || opened.nlink !== 1) throw conflict();
+    const opened = await fd.stat({ bigint: true });
+    // En Windows (ReFS, Dev Drive) el id de archivo de lstat y el del handle abierto pueden no coincidir:
+    // allí la identidad se comprueba por tamaño y fechas de creación y modificación en nanosegundos.
+    const same =
+      process.platform === 'win32'
+        ? opened.size === info.size && opened.mtimeNs === info.mtimeNs && opened.birthtimeNs === info.birthtimeNs
+        : opened.ino === info.ino && opened.dev === info.dev;
+    if (!same || opened.nlink !== 1n) throw conflict();
     return await fd.readFile('utf8');
   } finally {
     await fd.close();

@@ -30,13 +30,20 @@ import {
   verifyManifest,
 } from '../src/integrity/index.js';
 
+/** Git en Windows no guarda symlinks (core.symlinks=false) ni el bit ejecutable (core.filemode=false). */
+const POSIX = process.platform !== 'win32';
+
 const dirs: string[] = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
 function git(cwd: string, ...args: string[]) {
-  return execFileSync('git', ['-c', 'protocol.file.allow=always', ...args], { cwd, encoding: 'utf8' }).trim();
+  return execFileSync(
+    'git',
+    ['-c', 'protocol.file.allow=always', '-c', 'user.email=ftie@example.invalid', '-c', 'user.name=ftie', ...args],
+    { cwd, encoding: 'utf8' },
+  ).trim();
 }
 
 function repo(files: Record<string, string> = {}) {
@@ -133,7 +140,7 @@ describe('Candidate Snapshot Engine', () => {
     expect(diff.changed).toEqual([{ path, fields: expect.arrayContaining(['git_oid', 'sha256', 'status']) }]);
   });
 
-  it('representa altas, borrados, renombrados y permisos', async () => {
+  it.skipIf(!POSIX)('representa altas, borrados, renombrados y permisos', async () => {
     const root = repo();
     writeFileSync(join(root, 'nuevo.md'), 'x\n');
     unlinkSync(join(root, 'README.md'));
@@ -148,34 +155,37 @@ describe('Candidate Snapshot Engine', () => {
     expect(s.manifest.header.candidate_tree).toBe(gitAddTree(root));
   });
 
-  it('hashea los symlinks como texto sin seguirlos y no lee a través de un directorio sustituido por symlink', async () => {
-    const root = repo();
-    const outside = mkdtempSync(join(tmpdir(), 'ftie1-out-'));
-    dirs.push(outside);
-    writeFileSync(join(outside, 'a.ts'), 'SECRETO FUERA DEL REPO\n');
-    symlinkSync('/etc/hostname', join(root, 'link'));
-    const s = await captureCandidate(root);
-    expect(entry(s, 'link')).toMatchObject({
-      type: 'symlink',
-      mode: '120000',
-      size: '/etc/hostname'.length,
-      git_oid: blobOid(Buffer.from('/etc/hostname'), 'sha1'),
-    });
-    // Sustitución de symlink: mismo nombre, otro destino.
-    unlinkSync(join(root, 'link'));
-    symlinkSync('/etc/passwd', join(root, 'link'));
-    const t = await captureCandidate(root);
-    expect(compareManifests(s.manifest, t.manifest).changed.map((c) => c.path)).toEqual(['link']);
-    // Directorio rastreado sustituido por un symlink a otro sitio: Git lo trata como borrado.
-    rmSync(join(root, 'src'), { recursive: true });
-    symlinkSync(outside, join(root, 'src'));
-    const u = await captureCandidate(root);
-    expect(entry(u, 'src/a.ts')?.status).toBe('deleted');
-    expect(entry(u, 'src')).toMatchObject({ type: 'symlink', status: 'added' });
-    expect(JSON.stringify(u.manifest)).not.toContain(
-      createHash('sha256').update('SECRETO FUERA DEL REPO\n').digest('hex'),
-    );
-  });
+  it.skipIf(!POSIX)(
+    'hashea los symlinks como texto sin seguirlos y no lee a través de un directorio sustituido por symlink',
+    async () => {
+      const root = repo();
+      const outside = mkdtempSync(join(tmpdir(), 'ftie1-out-'));
+      dirs.push(outside);
+      writeFileSync(join(outside, 'a.ts'), 'SECRETO FUERA DEL REPO\n');
+      symlinkSync('/etc/hostname', join(root, 'link'));
+      const s = await captureCandidate(root);
+      expect(entry(s, 'link')).toMatchObject({
+        type: 'symlink',
+        mode: '120000',
+        size: '/etc/hostname'.length,
+        git_oid: blobOid(Buffer.from('/etc/hostname'), 'sha1'),
+      });
+      // Sustitución de symlink: mismo nombre, otro destino.
+      unlinkSync(join(root, 'link'));
+      symlinkSync('/etc/passwd', join(root, 'link'));
+      const t = await captureCandidate(root);
+      expect(compareManifests(s.manifest, t.manifest).changed.map((c) => c.path)).toEqual(['link']);
+      // Directorio rastreado sustituido por un symlink a otro sitio: Git lo trata como borrado.
+      rmSync(join(root, 'src'), { recursive: true });
+      symlinkSync(outside, join(root, 'src'));
+      const u = await captureCandidate(root);
+      expect(entry(u, 'src/a.ts')?.status).toBe('deleted');
+      expect(entry(u, 'src')).toMatchObject({ type: 'symlink', status: 'added' });
+      expect(JSON.stringify(u.manifest)).not.toContain(
+        createHash('sha256').update('SECRETO FUERA DEL REPO\n').digest('hex'),
+      );
+    },
+  );
 
   it('registra binarios por sus bytes y marca la normalización de fin de línea que haría git add', async () => {
     const root = repo({ '.gitattributes': '* text=auto eol=lf\n' });

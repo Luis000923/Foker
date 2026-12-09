@@ -142,8 +142,37 @@ export interface SshRun {
 }
 
 /** Entorno mínimo: sin agente SSH, sin variables del usuario que alteren `ssh-keygen`. */
+/** Variables que Windows necesita para arrancar procesos (sin ellas OpenSSH for Windows no funciona). */
+const WINDOWS_ENV = [
+  'SystemRoot',
+  'SYSTEMROOT',
+  'windir',
+  'SystemDrive',
+  'ComSpec',
+  'PATHEXT',
+  'TEMP',
+  'TMP',
+  'ProgramData',
+  'ProgramFiles',
+  'ProgramFiles(x86)',
+  'ProgramW6432',
+  'CommonProgramFiles',
+  'ALLUSERSPROFILE',
+  'OS',
+  'PROCESSOR_ARCHITECTURE',
+  'NUMBER_OF_PROCESSORS',
+  'USERNAME',
+  'COMPUTERNAME',
+];
+
 function minimalEnv(extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
-  return { PATH: process.env['PATH'] ?? '/usr/bin:/bin', LC_ALL: 'C', HOME: tmpdir(), ...extra };
+  const env: NodeJS.ProcessEnv = { PATH: process.env['PATH'] ?? '/usr/bin:/bin', LC_ALL: 'C', HOME: tmpdir() };
+  if (process.platform === 'win32') {
+    for (const name of WINDOWS_ENV) if (process.env[name] !== undefined) env[name] = process.env[name];
+    env['USERPROFILE'] = tmpdir();
+    env['Path'] = env['PATH'] ?? '';
+  }
+  return { ...env, ...extra };
 }
 
 function run(
@@ -294,7 +323,7 @@ export interface SshCapabilities {
 export async function sshCapabilities(sshBin = 'ssh'): Promise<SshCapabilities> {
   const r = await run(sshBin, ['-V'], { env: minimalEnv(), timeoutMs: 5000 });
   const text = `${r.stderr}${r.stdout}`;
-  const m = /OpenSSH_(\d+)\.(\d+)/.exec(text);
+  const m = /OpenSSH_(?:for_Windows_)?(\d+)\.(\d+)/.exec(text);
   if (r.code === null || !m)
     return { available: false, version: null, major: null, minor: null, supported: false, fido2Types: false };
   const major = Number(m[1]);

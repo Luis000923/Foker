@@ -16,7 +16,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { access, constants, mkdir, readFile, stat } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { isAbsolute, join, relative } from 'node:path';
 import { FokerError } from '@foker/core';
 import type { TaskEvent, TaskRecord } from '@foker/schemas';
 import { AuthorizationError } from '../authz/model.js';
@@ -94,7 +94,7 @@ export async function presentHooks(root: string): Promise<string[]> {
   const run = spawnSync('git', ['rev-parse', '--git-path', 'hooks'], { cwd: root, encoding: 'utf8' });
   if (run.status !== 0) return [];
   const raw = run.stdout.trim();
-  const dir = raw.startsWith('/') ? raw : join(root, raw);
+  const dir = isAbsolute(raw) ? raw : join(root, raw);
   const out: string[] = [];
   for (const name of COMMIT_HOOKS) {
     const file = join(dir, name);
