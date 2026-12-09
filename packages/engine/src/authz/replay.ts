@@ -11,14 +11,16 @@
  *
  * Interrupciones: el marcador se escribe en estado `consuming` antes de la transición y pasa a `applied` o
  * `aborted` después. Un corte entre ambos deja `consuming`: la autorización queda gastada (falla cerrado) y
- * se pide otra. Atomicidad conjunta marcador + ledger, recuperación automática y locks huérfanos dependen
- * de FTIE-5 (journal y fsync del ledger, FSDE-P1-09).
+ * nunca puede reutilizarse, porque la existencia del marcador bloquea el consumo. FTIE-5: `settleMarker`
+ * corrige el estado informativo del marcador a partir del ledger de la tarea (fuente de verdad), bajo su
+ * lock; si no puede determinarse, queda `consuming` y se informa para intervención humana.
  */
 import { constants } from 'node:fs';
 import { mkdir, open, readdir, readFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { canonicalJson, sha256 } from '../integrity/canonical.js';
 import { fsyncDir, writeDurable } from '../integrity/evidence.js';
+import { faultPoint } from '../tasks/storage.js';
 import { type AuthzChallenge, challengeBytes, challengeDigest } from './challenge.js';
 import { AuthorizationError } from './model.js';
 import { authzDir, replaceDurable } from './registry.js';
@@ -100,9 +102,11 @@ export async function consume<T>(
     reason: null,
   };
   await createMarker(commonDir, base);
+  faultPoint('authz.after-marker');
   let result: T;
   try {
     result = await apply();
+    faultPoint('authz.after-apply');
   } catch (error) {
     await replaceDurable(
       consumedPath(commonDir, digest),
@@ -162,4 +166,42 @@ export async function listReplayState(commonDir: string): Promise<{
     }
   }
   return { pending, consumed };
+}
+
+/** FTIE-5: marcadores `consuming` (consumo interrumpido o en curso) con el desafío pendiente, si existe. */
+export async function listConsuming(
+  commonDir: string,
+): Promise<{ marker: ConsumedMarker; challenge: AuthzChallenge | null }[]> {
+  const out = [];
+  for (const name of (await readdir(join(authzDir(commonDir), 'consumed')).catch(() => [] as string[])).sort()) {
+    if (!name.endsWith('.json')) continue;
+    const marker = await readFile(join(authzDir(commonDir), 'consumed', name), 'utf8')
+      .then((t) => JSON.parse(t) as ConsumedMarker)
+      .catch(() => null);
+    if (marker?.status !== 'consuming') continue;
+    const challenge = await readFile(pendingPath(commonDir, marker.challenge_digest), 'utf8')
+      .then((t) => JSON.parse(t) as AuthzChallenge)
+      .catch(() => null);
+    out.push({ marker, challenge });
+  }
+  return out;
+}
+
+/** FTIE-5: cierra un marcador `consuming` como `applied` o `aborted`. Nunca lo borra: el desafío sigue gastado. */
+export async function settleMarker(
+  commonDir: string,
+  marker: ConsumedMarker,
+  status: 'applied' | 'aborted',
+  reason: string,
+): Promise<void> {
+  const current = await readMarker(commonDir, marker.challenge_digest);
+  if (current?.status !== 'consuming') return;
+  await replaceDurable(
+    consumedPath(commonDir, marker.challenge_digest),
+    `${canonicalJson({ ...current, status, reason })}\n`,
+  );
+  if (status === 'applied') {
+    await unlink(pendingPath(commonDir, marker.challenge_digest)).catch(() => {});
+    await fsyncDir(join(authzDir(commonDir), 'pending')).catch(() => {});
+  }
 }

@@ -1,5 +1,4 @@
-import { lstat, mkdir, open, readFile, unlink, writeFile } from 'node:fs/promises';
-import { hostname } from 'node:os';
+import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import {
   type Engine,
@@ -30,6 +29,7 @@ import { type PreexistingChange, preexistingChanges } from '../integrity/baselin
 import { checkSecurity } from '../security.js';
 import { effectiveWritePaths, loadSkill } from '../skills/index.js';
 import { BaselineTamperedError, diffSinceBaseline, treeSnapshot } from './baseline.js';
+import { acquireLock } from './storage.js';
 
 export type Options = { trustBaseDir?: string; configPath?: string };
 export type Loaded = Awaited<ReturnType<typeof loadConfig>>;
@@ -52,49 +52,21 @@ export interface EvalContext {
 }
 const hash = (value: unknown) => hashCanonicalJson(JSON.stringify(value));
 /**
- * Lock de validación del worktree. Guarda `{pid, host, started_at}`: si el proceso que lo creó ya no
- * existe en este host, el lock es huérfano (interrupción) y se recupera con `recovered: true`; nunca se
- * rompe en silencio un lock vivo ni uno de otro host. Los locks son cooperativos (no protegen frente a
- * un proceso que ignore el protocolo).
+ * Lock de validación del worktree (FTIE-5: Lock Manager de `storage.ts`). Un lock huérfano del mismo host
+ * (proceso inexistente, PID reutilizado o reinicio) se recupera con `recovered: true`; nunca se rompe uno
+ * vivo, de otro host o de propietario desconocido. Sin espera: la segunda validación falla con FKR-VAL-003.
  */
 export async function locked<T>(root: string, body: (info: { recovered: boolean }) => Promise<T>): Promise<T> {
   root = resolve(root);
   await mkdir(join(root, '.foker'), { recursive: true });
-  const path = join(root, '.foker/validate.lock');
-  let recovered = false;
-  let lock: Awaited<ReturnType<typeof open>> | undefined;
-  for (let i = 0; i < 2 && !lock; i++) {
-    lock = await open(path, 'wx').catch(async (error: NodeJS.ErrnoException) => {
-      if (error.code !== 'EEXIST') throw error;
-      const holder = await readFile(path, 'utf8')
-        .then((text) => JSON.parse(text) as { pid?: number; host?: string })
-        .catch(() => null);
-      const orphan =
-        i === 0 && typeof holder?.pid === 'number' && holder.host === hostname() && !processAlive(holder.pid);
-      if (!orphan) throw new FokerError('FKR-VAL-003', 'Otra validación está en curso');
-      await unlink(path);
-      recovered = true;
-      return undefined;
-    });
-  }
-  if (!lock) throw new FokerError('FKR-VAL-003', 'Otra validación está en curso');
+  const lock = await acquireLock(join(root, '.foker/validate.lock'), {
+    waitMs: 0,
+    busy: 'Otra validación está en curso',
+  });
   try {
-    await lock.writeFile(
-      `${JSON.stringify({ pid: process.pid, host: hostname(), started_at: new Date().toISOString() })}\n`,
-    );
-    await lock.sync();
-    return await body({ recovered });
+    return await body({ recovered: lock.recovered });
   } finally {
-    await lock.close();
-    await unlink(path);
-  }
-}
-function processAlive(pid: number) {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM';
+    await lock.release();
   }
 }
 async function affected(engine: Engine, paths: string[]) {

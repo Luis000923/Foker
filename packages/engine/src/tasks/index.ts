@@ -1,4 +1,4 @@
-import { appendFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { FokerError, hashCanonicalJson, matchGlobs, normalizePath } from '@foker/core';
 import { DEFAULT_POLICY } from '@foker/policy';
@@ -27,10 +27,17 @@ import {
   sealedFromLedger,
 } from '../integrity/approval.js';
 import { canonicalJson } from '../integrity/canonical.js';
-import { type CommitOptions, type CommitResult, createVerifiedCommit, findRecoverable } from '../integrity/commit.js';
+import {
+  type CommitOptions,
+  type CommitResult,
+  createVerifiedCommit,
+  locatePublished,
+  type PublishedCommit,
+} from '../integrity/commit.js';
 import { writeDurable } from '../integrity/evidence.js';
 import { BaselineTamperedError, captureBaseline, diffSinceBaseline } from './baseline.js';
 import { assertTransition, nextAction } from './fsm.js';
+import { type JournalRecovery, recoverTaskJournal, TXN_SUFFIX, writeTaskTransaction } from './journal.js';
 import { atomicJson, withLock } from './storage.js';
 import { taskId } from './ulid.js';
 
@@ -122,12 +129,20 @@ export class TaskStore {
       ...(evidence ? { evidence_hash: evidence.hash } : {}),
       ...(audit?.assurance ? { assurance: audit.assurance } : {}),
       ...(audit?.authorization ? { authorization: audit.authorization } : {}),
+      // FTIE-5: FTIE-4 descartaba el bloque commit al registrar el evento.
+      ...(audit?.commit ? { commit: audit.commit } : {}),
     };
     checked('task#/$defs/event', event);
-    await appendFile(this.path(task.task_id, '.events.jsonl'), `${JSON.stringify(event)}\n`);
-    await this.save(task);
-    // Ancla separada para detectar truncamiento, incluso si el último evento vuelve al mismo estado.
-    await atomicJson(this.path(task.task_id, '.integrity.json'), { count: previous.length + 1, hash: hash(event) });
+    // FTIE-5: transacción con journal de intención (journal.ts). El evento del ledger es el punto de commit.
+    await writeTaskTransaction(
+      {
+        journal: this.path(task.task_id, TXN_SUFFIX),
+        events: this.path(task.task_id, '.events.jsonl'),
+        record: this.path(task.task_id),
+        anchor: this.path(task.task_id, '.integrity.json'),
+      },
+      { event, task, anchor: { count: previous.length + 1, hash: hash(event) } },
+    );
   }
   private async move(
     task: TaskRecord,
@@ -156,7 +171,7 @@ export class TaskStore {
     return this.read(id);
   }
   async get(id: string): Promise<TaskRecord> {
-    return withLock(this.path(id, '.lock'), async () => this.expire(await this.read(id)));
+    return this.locked(id, async () => this.expire(await this.read(id)));
   }
   async list(): Promise<TaskRecord[]> {
     let names: string[];
@@ -245,8 +260,34 @@ export class TaskStore {
       return task;
     });
   }
-  private async mutate(id: string, body: (task: TaskRecord) => Promise<void>) {
+  /** Lock de la tarea + recuperación del journal antes de leer (FTIE-5). */
+  private async locked<T>(id: string, body: () => Promise<T>): Promise<T> {
     return withLock(this.path(id, '.lock'), async () => {
+      await this.recoverJournal(id);
+      return body();
+    });
+  }
+  private recoverJournal(id: string): Promise<JournalRecovery> {
+    return recoverTaskJournal(
+      {
+        journal: this.path(id, TXN_SUFFIX),
+        events: this.path(id, '.events.jsonl'),
+        record: this.path(id),
+        anchor: this.path(id, '.integrity.json'),
+      },
+      hash,
+    );
+  }
+  /** FTIE-5: decide el estado de un consumo de autorización bajo el lock de la tarea (sin consumo en curso). */
+  async settleAuthorization<T>(id: string, body: (events: TaskEvent[]) => Promise<T>): Promise<T> {
+    return this.locked(id, async () => body(await this.events(id)));
+  }
+  /** Recupera una transacción interrumpida de la tarea (idempotente). */
+  async recover(id: string): Promise<JournalRecovery> {
+    return withLock(this.path(id, '.lock'), () => this.recoverJournal(id));
+  }
+  private async mutate(id: string, body: (task: TaskRecord) => Promise<void>) {
+    return this.locked(id, async () => {
       const task = await this.expire(await this.read(id));
       await body(task);
       return task;
@@ -502,14 +543,13 @@ export class TaskStore {
         if (!(error instanceof AuthorizationError) || !INVALIDATING.has(error.reason)) throw error;
         // Commit interrumpido tras publicar la rama: HEAD ya es el commit atestado de esta tarea e intento.
         if (error.reason === 'head_changed') {
-          const { sealed } = await sealedFromLedger(this.root, events);
-          result = sealed.candidate
-            ? await findRecoverable(this.root, task, {
-                tree: sealed.candidate.tree,
-                parent: sealed.head?.commit ?? null,
-                evidence_digest: sealed.evidence_digest,
-              })
-            : null;
+          const found = await this.published(task, events);
+          if (found.kind === 'unattested')
+            throw new FokerError(
+              'FKR-TSK-002',
+              `La rama contiene ${found.commit} con los trailers de la tarea pero sin attestation válida. Recuperación indeterminada: requiere intervención humana.`,
+            );
+          result = found.kind === 'attested' ? found.result : null;
         }
         if (!result) {
           invalidated = error;
@@ -542,6 +582,47 @@ export class TaskStore {
     if (!result) throw new FokerError('FKR-TSK-002', 'Commit no realizado');
     return { task, commit: result };
   }
+  private async published(task: TaskRecord, events: TaskEvent[]): Promise<PublishedCommit> {
+    const { sealed } = await sealedFromLedger(this.root, events);
+    return sealed.candidate
+      ? locatePublished(this.root, task, {
+          tree: sealed.candidate.tree,
+          parent: sealed.head?.commit ?? null,
+          evidence_digest: sealed.evidence_digest,
+        })
+      : { kind: 'none' };
+  }
+  /**
+   * FTIE-5 · Completa en el ledger un commit ya publicado (corte entre `update-ref` y el ledger). No crea
+   * commits ni invalida: sin commit atestado en la rama no cambia nada; con un commit de la tarea sin
+   * attestation falla cerrado.
+   */
+  async recoverCommit(id: string): Promise<{ action: 'none' | 'completed'; commit?: string }> {
+    let outcome: { action: 'none' | 'completed'; commit?: string } = { action: 'none' };
+    await this.mutate(id, async (task) => {
+      if (task.state !== 'VALIDATED' && task.state !== 'APPROVED') return;
+      const found = await this.published(task, await this.events(id));
+      if (found.kind === 'unattested')
+        throw new FokerError(
+          'FKR-TSK-002',
+          `La rama contiene ${found.commit} con los trailers de la tarea pero sin attestation válida. Recuperación indeterminada: requiere intervención humana.`,
+        );
+      if (found.kind !== 'attested') return;
+      const r = found.result;
+      await this.move(task, 'COMPLETED', 'foker', 'committed_recovered', undefined, false, {
+        commit: {
+          sha: r.commit,
+          ref: r.ref,
+          parent: r.parent,
+          tree: r.tree,
+          attestation_digest: r.attestation.attestation_digest,
+          attestation_ref: r.attestation_ref,
+        },
+      });
+      outcome = { action: 'completed', commit: r.commit };
+    });
+    return outcome;
+  }
   approve(id: string, actor: string, reason?: string, options?: HumanOptions) {
     return this.human(id, 'approve', actor, reason, undefined, options);
   }
@@ -567,7 +648,7 @@ export class TaskStore {
   ) {
     const options = this.authzOptions();
     const mode = await resolveAuthz(this.root, options);
-    return withLock(this.path(id, '.lock'), async () => {
+    return this.locked(id, async () => {
       const task = await this.read(id);
       if (operation === 'task.scope_expand' && !input.scope?.length)
         throw new FokerError('FKR-INP-001', 'task.scope_expand exige --scope');
@@ -621,7 +702,7 @@ export class TaskStore {
     return diffSinceBaseline(this.root, task, this.options.configPath);
   }
   async verifyLedger(id: string): Promise<boolean> {
-    return withLock(this.path(id, '.lock'), async () => {
+    return this.locked(id, async () => {
       const task = await this.read(id);
       try {
         const events = await this.events(id);
@@ -665,4 +746,5 @@ export class TaskStore {
 }
 
 export { assertChecksExist, assertProfileExists, validateProfile } from './gates.js';
+export { type RecoveryReport, recoverRepository } from './recover.js';
 export { submitTask, verifyTask } from './transaction.js';

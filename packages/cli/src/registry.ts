@@ -14,7 +14,7 @@ import { skillCommands, skillInstallCommand } from './commands/skills.js';
 import { snapshotCommand } from './commands/snapshot.js';
 import { specCommand } from './commands/spec.js';
 import { syncCommand } from './commands/sync.js';
-import { commitVerifyCommand, taskCommands, validateCommand } from './commands/tasks.js';
+import { commitVerifyCommand, recoverCommand, taskCommands, validateCommand } from './commands/tasks.js';
 import { trustCommand } from './commands/trust.js';
 import { flag } from './types.js';
 export const commands = [
@@ -29,6 +29,7 @@ export const commands = [
   validateCommand,
   ...taskCommands,
   commitVerifyCommand,
+  recoverCommand,
   ...skillCommands,
   skillInstallCommand,
   checkSecurityCommand,

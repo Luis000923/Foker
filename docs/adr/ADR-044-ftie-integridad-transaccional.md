@@ -142,4 +142,16 @@ contenido se validó ni quién autorizó la operación. FTIE-0 reprodujo en repo
   - FTIE-2 añade solo `VALIDATING → RUNNING` (evidencia invalidada o validación interrumpida).
 - **Policy efectiva:** la del candidato unida a la del commit de `begin`. El candidato no puede relajar
   la obligación de aprobar ni de proteger una ruta.
-
+- **FTIE-5 · decisiones de integración.** Detalle en [ftie-5.md](../fsde/ftie-5.md).
+  - **Coordinador:** un journal de intención por tarea (`ID.txn.json`). El `append` del evento al ledger
+    es el punto de commit. Se descartan el WAL global y una base de datos nueva.
+  - **Locks:**
+    - el propietario incluye `boot_id` y `start_time`;
+    - un lock solo se recupera con prueba positiva en el mismo host;
+    - nunca se rompe por antigüedad, por otro host ni con un propietario desconocido.
+  - **Recuperación:** `foker recover` nunca crea, mueve ni borra commits, ni concede permisos.
+    - Completa como `committed_recovered` un commit atestado ya publicado.
+    - Un commit de la tarea sin attestation falla cerrado.
+    - Los marcadores `consuming` se cierran según el ledger y nunca se borran.
+  - **Desviación de ftie.md §5.10:** no hay lock por worktree, y romper un lock no se registra como
+    evento del ledger. El lock de una tarea no forma parte de su ledger.

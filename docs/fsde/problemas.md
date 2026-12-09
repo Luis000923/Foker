@@ -127,7 +127,12 @@ suscripciones y contenido efectivo tras compactación.
       la regresión de los 45 cambios del primer cierre de FTIE-3).
     - **Sigue abierto** hasta el cierre de FTIE-4 y la activación de `enforced` en este repositorio: R3c,
       R4 y R7 se reproducen en `legacy`.
-- **FSDE-P1-09 · Locks y escrituras del ledger de tareas sin recuperación ni durabilidad** (abierto,
+  - FTIE-5 ([ftie-5.md](ftie-5.md)): cierra las interrupciones a mitad de transición.
+    - Una aprobación o un commit cortados ya no dejan una tarea `COMPLETED` sin commit atestado, ni un
+      ledger inconsistente.
+    - **Sigue abierto:** no cambia R3c, R4 ni R7. Requiere la activación humana de `enforced` y FTIE-6/7.
+- **FSDE-P1-09 · Locks y escrituras del ledger de tareas sin recuperación ni durabilidad** (resuelto en
+  software en FTIE-5, pendiente de cierre; la durabilidad ante cortes de energía sigue como hipótesis;
   FTIE-0, por inspección):
   - `withLock` (`packages/engine/src/tasks/storage.ts`) no detecta locks huérfanos. Un proceso que muere
     dentro del cuerpo deja el ledger «ocupado» de forma indefinida. Falla cerrado, pero afecta a la
@@ -140,6 +145,14 @@ suscripciones y contenido efectivo tras compactación.
     - la evidencia v2 y los registros de verify se escriben con `wx` y `fsync`;
     - `VALIDATING` interrumpido vuelve a `RUNNING`.
     - `withLock` del ledger y `atomicJson` no cambian.
+  - **FTIE-5 (resuelto en software; durabilidad física como hipótesis).** Detalle en [ftie-5.md](ftie-5.md):
+    - Lock Manager con `boot_id`, `start_time`, `link()` atómico y reclamación sin carrera. Nunca rompe
+      locks vivos, de otro host o de propietario desconocido.
+    - Escrituras durables: `fsync` de archivo y directorio, 0600.
+    - Journal de intención por tarea con roll-forward y rollback, y detección de torn records.
+    - `foker recover` para tareas, commits publicados y consumos de autorización.
+    - Probado con `SIGKILL` en 13 puntos.
+    - Sin probar con cortes de energía reales: queda para FTIE-6.
 - **FSDE-P2-06 · `static-security` en rojo en el propio repo** (anterior al incremento 3): las
   reglas se detectan a sí mismas (`packages/policy/src/security/rules.ts:119,123,137`) y
   `packages/policy/src/dependencies/sbom.ts:14` (FKR-SEC-010). El perfil `security` del repo falla
@@ -240,6 +253,13 @@ suscripciones y contenido efectivo tras compactación.
 - **FSDE-P2-11 · Clasificación de diagnósticos** (`tsk_01M9E3GXAJ2M04APXX2VJFF8J3`).
   El parser genérico del Check Runner trataba `/error/i` como hallazgo, incluso en un nombre de
   prueba exitosa que Vitest solo imprime si supera su umbral de duración. [Auditoría y reproducción](p2-11.md).
+  - Resuelto en `89cda2f` por excepción manual (`task verify` con el CLI antiguo dio `matches=false`).
+  - Límites para una sesión posterior (backlog; sin tarea abierta):
+    - formatos desconocidos sin prefijo de severidad no producen hallazgo;
+    - puede haber falsos negativos fuera del corpus de 19 fixtures;
+    - el Check Runner materializa como máximo 200 hallazgos (vista runner 296 VP / 0 FP / 201 FN);
+    - los omitidos solo se identifican por digest, sin recuperación verificable;
+    - otros clasificadores, por evaluar.
 - **FSDE-P3-05 · `generic-password-assignment` marca expresiones de código** (FTIE-1, pendiente de
   autorización):
   - La regla de `packages/policy/src/secrets/index.ts` marca `secret = <identificador o llamada>` si el

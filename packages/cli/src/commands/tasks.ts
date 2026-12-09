@@ -10,6 +10,7 @@ import {
   loadConfig,
   openEngine,
   parseChallenge,
+  recoverRepository,
   submitTask,
   TaskStore,
   validateProfile,
@@ -211,6 +212,36 @@ export const taskCommands: Command[] = [
 }));
 
 /** FTIE-4 · verificador independiente: no consulta TaskStore; con --require, un commit sin attestation falla. */
+export const recoverCommand: Command = {
+  name: 'recover',
+  description:
+    'Recupera transacciones interrumpidas (journal de tareas, commits publicados, consumos de autorización) sin conceder permisos',
+  flags: [],
+  maxArgs: 0,
+  async run(ctx) {
+    const root = resolve(ctx.cwd);
+    const data = await recoverRepository(root, new TaskStore(root, { actor: 'foker' }), {
+      dryRun: Boolean(ctx.flags['dry-run']),
+    });
+    const changed = [
+      ...data.tasks
+        .filter((t) => t.journal !== 'none' || t.commit !== 'none')
+        .map((t) => `  ${t.task_id}: journal=${t.journal} commit=${t.commit} → ${t.state}`),
+      ...data.authorizations.map(
+        (a) => `  autorización ${a.challenge_digest.slice(0, 19)}… ${a.operation}: ${a.result}`,
+      ),
+      ...data.orphan_attestations.map((o) => `  attestation sin commit publicado: ${o.commit} (${o.task_id ?? '?'})`),
+      ...data.human_required.map((h) => `  intervención humana: ${h}`),
+    ];
+    return {
+      data,
+      warnings: [],
+      exitCode: data.human_required.length ? 6 : 0,
+      human: `recover${data.dry_run ? ' (dry-run)' : ''}: ${data.tasks.length} tareas${changed.length ? `\n${changed.join('\n')}` : ', nada pendiente'}\n`,
+    };
+  },
+};
+
 export const commitVerifyCommand: Command = {
   name: 'commit verify',
   description: 'Verifica la attestation Foker de un commit (refs/notes/foker-attest)',

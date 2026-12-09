@@ -1,0 +1,89 @@
+{
+  "schema": "foker.bench.ftie5/1",
+  "n": 30,
+  "node": "v22.23.2",
+  "tmpdir": "/home/luis/.cache/foker-wt/bench-tmp",
+  "tmpdir_fs": "ext2/ext3",
+  "persistence_ms": {
+    "durable": {
+      "n": 30,
+      "p50": 0.79,
+      "p95": 1.531
+    },
+    "without_fsync": {
+      "n": 30,
+      "p50": 0.099,
+      "p95": 0.262
+    }
+  },
+  "lock_ms": {
+    "acquire_release": {
+      "n": 30,
+      "p50": 1.029,
+      "p95": 1.513
+    },
+    "contended_8_total": {
+      "n": 3,
+      "p50": 29.27,
+      "p95": 33.836
+    }
+  },
+  "ledger_ms": {
+    "ftie5": {
+      "cycle": {
+        "n": 30,
+        "p50": 38.031,
+        "p95": 49.42
+      },
+      "storage_bytes_per_task": 1570
+    },
+    "ftie4": {
+      "cycle": {
+        "n": 30,
+        "p50": 12.579,
+        "p95": 14.809
+      },
+      "storage_bytes_per_task": 1570
+    }
+  },
+  "authz_consume_ms": {
+    "n": 30,
+    "p50": 1.577,
+    "p95": 2.041
+  },
+  "commit_ms": {
+    "create": {
+      "n": 5,
+      "p50": 138.885,
+      "p95": 143.798
+    },
+    "recover_after_update_ref": {
+      "n": 5,
+      "p50": 18.654,
+      "p95": 19.297
+    },
+    "recover_repository": {
+      "n": 5,
+      "p50": 16.613,
+      "p95": 19.17
+    },
+    "recover_report_tokens": 103,
+    "recover_actions": [
+      "child:SIGKILL",
+      "completed",
+      "child:SIGKILL",
+      "completed",
+      "child:SIGKILL",
+      "completed",
+      "child:SIGKILL",
+      "completed",
+      "child:SIGKILL",
+      "completed"
+    ]
+  },
+  "resources": {
+    "cpu_user_ms": 1852,
+    "cpu_system_ms": 1324,
+    "rss_mb": 185.2
+  }
+}

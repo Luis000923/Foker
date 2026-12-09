@@ -1,10 +1,12 @@
 # FSDE · Índice y checkpoint
 
-**Estado:** FTIE-4: [integridad de aprobación y commit](ftie-4.md) · [benchmark](../benchmarks/ftie-4.md) (pendiente de cierre). FTIE-3: [autorización criptográfica e identidades](ftie-3.md) · [benchmark](../benchmarks/ftie-3.md). FTIE-2: [transacción de validación y evidencia sellada](ftie-2.md) · [benchmark](../benchmarks/ftie-2.md). FTIE-1: [snapshot y manifiesto](ftie-1.md). Diseño: [ftie.md](ftie.md). Fase 2, incremento 6.1A: [indexación Rust](rust-index.md) · [resultados](../benchmarks/retrieval-v61.md). Incremento 6: [auditoría y checkpoint](retrieval.md) · [resultados](../benchmarks/retrieval-v2.md). Incremento 5: [presupuesto MCP y transporte](../benchmarks/response-budget.md). Incremento 4: integración explícita de agentes. [Matriz y uso](../integrations/execution.md) · [mediciones](../benchmarks/integration.md). Incrementos 1–3: P0-01, P1-03, P1-05 y `foker exec` en [exec.md](exec.md). Decisión marco: [ADR-043](../adr/ADR-043-foker-self-development-engine.md).
+**Estado:** FTIE-5: [coordinador transaccional, locks y recuperación](ftie-5.md) · [benchmark](../benchmarks/ftie-5.md) (pendiente de cierre). Reanudar: [handoff.md](handoff.md). FTIE-4: [integridad de aprobación y commit](ftie-4.md) · [benchmark](../benchmarks/ftie-4.md) (`4e38b94`). FTIE-3: [autorización criptográfica e identidades](ftie-3.md) · [benchmark](../benchmarks/ftie-3.md). FTIE-2: [transacción de validación y evidencia sellada](ftie-2.md) · [benchmark](../benchmarks/ftie-2.md). FTIE-1: [snapshot y manifiesto](ftie-1.md). Diseño: [ftie.md](ftie.md). Fase 2, incremento 6.1A: [indexación Rust](rust-index.md) · [resultados](../benchmarks/retrieval-v61.md). Incremento 6: [auditoría y checkpoint](retrieval.md) · [resultados](../benchmarks/retrieval-v2.md). Incremento 5: [presupuesto MCP y transporte](../benchmarks/response-budget.md). Incremento 4: integración explícita de agentes. [Matriz y uso](../integrations/execution.md) · [mediciones](../benchmarks/integration.md). Incrementos 1–3: P0-01, P1-03, P1-05 y `foker exec` en [exec.md](exec.md). Decisión marco: [ADR-043](../adr/ADR-043-foker-self-development-engine.md).
 Lee solo este archivo para reanudar; abre los demás cuando la tarea lo pida.
 
 | Documento | Contiene | Abrir cuando |
 |---|---|---|
+| [handoff.md](handoff.md) | Estado L1, siguiente etapa, riesgos y prompt de reinicio | Empezar una sesión nueva |
+| [ftie-5.md](ftie-5.md) | FTIE-5: journal, Lock Manager, `fsync`, `foker recover`, commits y autorizaciones interrumpidos | Tocar ledger, locks, recuperación o commit |
 | [ftie-3.md](ftie-3.md) | FTIE-3: identidades, niveles L0–L3, desafío, SSHSIG, replay, registro, trust v2, P3-05, P2-08 y propuesta de activación | Tocar aprobación, trust o autorización |
 | [ftie-2.md](ftie-2.md) | FTIE-2: transacción, snapshot, evidencia v2, verify, TOCTOU y límites | Tocar validación, evidencia o verify |
 | [problemas.md](problemas.md) | Registro P0–P3 con causa, solución, coste y validación | Elegir el siguiente incremento |
@@ -51,6 +53,18 @@ python3 scripts/fsde-sessions.py --summary /tmp/ab.jsonl
 
 ## Próxima acción
 
+- Checkpoint FTIE-5 (pendiente de cierre): tarea `tsk_01M9E4VSAH73YA5C36138HYC10`, base `89cda2f`
+  (P2-11). Para localizar el commit: `git log -1 --format='%H %T' --fixed-strings
+  --grep=tsk_01M9E4VSAH73YA5C36138HYC10`.
+  - Hecho:
+    - journal de intención por tarea y Lock Manager (`boot_id`, `start_time`, `link()`);
+    - escrituras durables y `foker recover`;
+    - recuperación de commits publicados y de consumos de autorización interrumpidos.
+  - Pruebas: `packages/engine/test/ftie5.test.ts` (27, con `SIGKILL` en 13 puntos).
+  - P1-09 resuelto en software. FSDE-P0-02 sigue abierto.
+  - Siguiente: FTIE-6 ([ftie-5.md §13](ftie-5.md)) y después FTIE-7, solo con autorización humana.
+- P2-08 (`a5220c7`), P2-09 (`e1fba02`) y P2-11 (`89cda2f`) cerrados. P2-08 y P2-11 por excepción manual.
+- FTIE-4 cerrado en `4e38b94`.
 - Checkpoint FTIE-4 (pendiente de cierre): tarea `tsk_01M9DYWVE7FWSZJGWKW91P9SD4`, base `acb0afa`
   (FTIE-3). Para localizar el commit: `git log -1 --format='%H %T' --fixed-strings
   --grep=tsk_01M9DYWVE7FWSZJGWKW91P9SD4`.

@@ -13,12 +13,14 @@
  * Hooks: `commit-tree` y `update-ref` no ejecutan pre-commit/commit-msg/post-commit; si existen, el commit
  * se rechaza salvo reconocimiento explícito (`hooks: 'acknowledge'`), que queda en la attestation.
  */
+
 import { spawnSync } from 'node:child_process';
 import { access, constants, mkdir, readFile, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { FokerError } from '@foker/core';
 import type { TaskEvent, TaskRecord } from '@foker/schemas';
 import { AuthorizationError } from '../authz/model.js';
+import { faultPoint } from '../tasks/storage.js';
 import type { CandidateIntegrity } from './approval.js';
 import { canonicalDigest, canonicalJson } from './canonical.js';
 import { writeDurable } from './evidence.js';
@@ -252,61 +254,101 @@ export async function createVerifiedCommit(
     signed: /^gpgsig(-sha256)? /m.test(raw.split('\n\n')[0] ?? ''),
   };
   const attestation: CommitAttestation = { ...body, attestation_digest: canonicalDigest(body) };
+  faultPoint('commit.after-commit-tree');
   // La nota se publica antes que la rama: si la rama se mueve, la attestation ya existe.
   await gitRaw(root, ['notes', `--ref=${NOTES_REF}`, 'add', '-f', '-F', '-', commit], {
     input: `${canonicalJson(attestation)}\n`,
   });
+  faultPoint('commit.after-note');
   const file = await storeAttestation(root, task, attestation);
   const cas = await gitRaw(root, ['update-ref', '-m', `foker: commit ${task.task_id}`, ref, commit, parent], {
     allow: [1, 128],
   });
   if (cas.code !== 0) throw reject('head_changed', `${ref} cambió durante el commit (compare-and-swap fallido)`);
+  faultPoint('commit.after-update-ref');
   // El índice solo se actualiza si no contenía staging ajeno (igual al padre o al árbol aprobado).
   await gitRaw(root, ['read-tree', commit]);
   await gitRaw(root, ['update-index', '-q', '--refresh'], { allow: [1] });
   return { commit, ref, parent, tree, attestation, attestation_ref: file, recovered: false };
 }
 
+export type PublishedCommit =
+  | { kind: 'attested'; result: CommitResult }
+  | { kind: 'unattested'; commit: string }
+  | { kind: 'none' };
+
 /**
- * Commit ya publicado por una ejecución interrumpida (después de `update-ref`, antes del ledger): HEAD es un
- * commit con attestation de esta tarea e intento, del árbol y padre validados y de la misma evidencia.
+ * FTIE-5 · Localiza el commit de esta tarea e intento ya publicado en la rama (`parent..ref`, hijos directos
+ * del padre esperado), aunque la rama haya avanzado después. Nunca crea, mueve ni borra commits.
+ * - `attested`: attestation canónica que nombra el commit, árbol, padre, tarea, intento y evidencia;
+ * - `unattested`: commit con los trailers de la tarea pero sin attestation válida (falla cerrado);
+ * - `none`: la rama no contiene el commit.
  */
+export async function locatePublished(
+  root: string,
+  task: TaskRecord,
+  expected: { tree: string; parent: string | null; evidence_digest: string },
+): Promise<PublishedCommit> {
+  const ref = await gitOptional(root, ['symbolic-ref', '-q', 'HEAD']);
+  if (!ref || !expected.parent) return { kind: 'none' };
+  const current = await gitOptional(root, ['rev-parse', '--verify', '-q', ref]);
+  if (!current) return { kind: 'none' };
+  const range = (await gitText(root, ['rev-list', '--max-count=1000', '--parents', `${expected.parent}..${current}`]))
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => line.split(' '))
+    .filter((parts) => parts.length === 2 && parts[1] === expected.parent)
+    .map((parts) => parts[0] as string);
+  let unattested: string | null = null;
+  for (const sha of range) {
+    const note = (await readAttestation(root, sha)) as CommitAttestation | null;
+    const valid =
+      note?.schema === ATTESTATION_SCHEMA &&
+      note.task_id === task.task_id &&
+      note.attempt === task.attempt &&
+      note.tree === expected.tree &&
+      note.parent === expected.parent &&
+      note.evidence_digest === expected.evidence_digest &&
+      note.commit === sha &&
+      (await gitText(root, ['rev-parse', `${sha}^{tree}`])) === expected.tree &&
+      (() => {
+        const { attestation_digest, ...body } = note;
+        return canonicalDigest(body) === attestation_digest;
+      })();
+    if (valid && note) {
+      const file = await storeAttestation(root, task, note);
+      return {
+        kind: 'attested',
+        result: {
+          commit: sha,
+          ref,
+          parent: expected.parent,
+          tree: expected.tree,
+          attestation: note,
+          attestation_ref: file,
+          recovered: true,
+        },
+      };
+    }
+    const message = await gitText(root, ['log', '-1', '--format=%B', sha]);
+    if (
+      !unattested &&
+      message.includes(`Foker-Task: ${task.task_id}\n`) &&
+      message.includes(`Foker-Attempt: ${task.attempt}\n`)
+    )
+      unattested = sha;
+  }
+  return unattested ? { kind: 'unattested', commit: unattested } : { kind: 'none' };
+}
+
+/** Compatibilidad FTIE-4: solo el caso atestado. */
 export async function findRecoverable(
   root: string,
   task: TaskRecord,
   expected: { tree: string; parent: string | null; evidence_digest: string },
 ): Promise<CommitResult | null> {
-  const ref = await gitOptional(root, ['symbolic-ref', '-q', 'HEAD']);
-  if (!ref || !expected.parent) return null;
-  const current = await gitOptional(root, ['rev-parse', '--verify', '-q', ref]);
-  if (!current) return null;
-  const note = (await readAttestation(root, current)) as CommitAttestation | null;
-  const parents = (await gitText(root, ['rev-list', '--parents', '-n', '1', current])).split(' ').slice(1);
-  if (
-    note?.schema !== ATTESTATION_SCHEMA ||
-    note.task_id !== task.task_id ||
-    note.attempt !== task.attempt ||
-    note.tree !== expected.tree ||
-    note.parent !== expected.parent ||
-    note.evidence_digest !== expected.evidence_digest ||
-    note.commit !== current ||
-    parents.length !== 1 ||
-    parents[0] !== expected.parent ||
-    (await gitText(root, ['rev-parse', `${current}^{tree}`])) !== expected.tree
-  )
-    return null;
-  const { attestation_digest, ...body } = note;
-  if (canonicalDigest(body) !== attestation_digest) return null;
-  const file = await storeAttestation(root, task, note);
-  return {
-    commit: current,
-    ref,
-    parent: expected.parent,
-    tree: expected.tree,
-    attestation: note,
-    attestation_ref: file,
-    recovered: true,
-  };
+  const found = await locatePublished(root, task, expected);
+  return found.kind === 'attested' ? found.result : null;
 }
 
 async function storeAttestation(root: string, task: TaskRecord, attestation: CommitAttestation) {

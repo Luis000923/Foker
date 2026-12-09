@@ -301,6 +301,14 @@ Verifica la attestation Foker de un commit (refs/notes/foker-attest)
 |---|---|---|---|
 | --require | boolean | false | Un commit sin attestation es un fallo (CI, ramas con commits verificados) |
 
+## foker recover
+
+Recupera transacciones interrumpidas (journal de tareas, commits publicados, consumos de autorización) sin conceder permisos
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+
+
 ## foker skill list
 
 Skills: list
