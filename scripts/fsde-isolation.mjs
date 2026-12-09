@@ -106,7 +106,11 @@ try {
 
   map(root);
   const initial = saved(root);
-  assert.deepEqual(ids(initial), ['alias.ts', 'anidado/hijo.ts', 'base.ts', 'checkout/base.ts', 'modulo/sub.ts']);
+  // FSDE-P0-01 corregido: los checkouts anidados se podan sin depender de `.gitignore`.
+  assert.deepEqual(ids(initial), ['alias.ts', 'base.ts']);
+  for (const path of ['anidado', 'checkout', 'modulo']) {
+    assert(initial.diagnostics.some((d) => d.code === 'FKR-MAP-103' && d.subject === path));
+  }
   for (const path of ['externo.ts', 'roto.ts']) {
     assert(initial.diagnostics.some((d) => d.code === 'FKR-MAP-103' && d.subject === path));
   }
@@ -114,6 +118,9 @@ try {
   assert.deepEqual(ids(saved(linked)), ['base.ts']);
   assert.equal(saved(root).content_hash, initial.content_hash);
 
+  // Excluirlos además por `.gitignore` no cambia los archivos indexados; `--check` sigue
+  // marcando el mapa como desactualizado porque cambian la configuración de ignorados y los
+  // diagnósticos de poda guardados.
   writeFileSync(join(root, '.gitignore'), 'omitido.ts\n/checkout/\n/anidado/\n/modulo/\n');
   check(root, 1);
   assert.deepEqual(ids(saved(root)), ids(initial));

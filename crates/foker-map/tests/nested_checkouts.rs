@@ -1,0 +1,105 @@
+//! FSDE-P0-01: el mapa no indexa otros checkouts anidados bajo la raíz (repos, worktrees,
+//! submódulos), aunque ningún `.gitignore` los excluya. La frontera es la de Git: un
+//! descendiente con entrada `.git` propia.
+use foker_map::{
+    config::MapConfig,
+    discover::discover,
+    engine::{MapEngine, RefreshOptions},
+};
+use std::{fs, path::Path};
+
+fn write(root: &Path, id: &str, text: &str) {
+    let path = root.join(id);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, text).unwrap();
+}
+
+fn ids(root: &Path) -> Vec<String> {
+    discover(root, &MapConfig::default())
+        .unwrap()
+        .sources
+        .into_iter()
+        .map(|c| c.id)
+        .collect()
+}
+
+#[test]
+fn nested_repo_worktree_and_submodule_are_pruned() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    write(root, "src/base.ts", "export const base = 1;\n");
+    // Repo anidado: `.git` es un directorio.
+    write(root, "anidado/.git/HEAD", "ref: refs/heads/main\n");
+    write(root, "anidado/hijo.ts", "export const hijo = 1;\n");
+    // Worktree enlazado o submódulo: `.git` es un archivo con `gitdir:`.
+    write(
+        root,
+        ".claude/worktrees/otra/.git",
+        "gitdir: /x/.git/worktrees/otra\n",
+    );
+    write(
+        root,
+        ".claude/worktrees/otra/src/base.ts",
+        "export const base = 2;\n",
+    );
+    write(root, "modulo/.git", "gitdir: ../.git/modules/modulo\n");
+    write(root, "modulo/sub.ts", "export const sub = 1;\n");
+    // Un directorio normal sigue indexándose.
+    write(root, "lib/util.ts", "export const util = 1;\n");
+
+    assert_eq!(ids(root), vec!["lib/util.ts", "src/base.ts"]);
+
+    let found = discover(root, &MapConfig::default()).unwrap();
+    let pruned: Vec<&str> = found
+        .diagnostics
+        .iter()
+        .filter(|d| d.message.contains("anidado omitido"))
+        .map(|d| d.subject.as_str())
+        .collect();
+    assert_eq!(pruned, vec![".claude/worktrees/otra", "anidado", "modulo"]);
+}
+
+#[test]
+fn root_that_is_itself_a_worktree_is_indexed() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    // La raíz de un worktree enlazado tiene `.git` como archivo: no debe podarse a sí misma.
+    write(root, ".git", "gitdir: /x/.git/worktrees/self\n");
+    write(root, "src/a.ts", "export const a = 1;\n");
+    assert_eq!(ids(root), vec!["src/a.ts"]);
+}
+
+#[test]
+fn refresh_drops_entries_of_a_checkout_that_becomes_nested() {
+    // Índice obsoleto: un mapa guardado antes de la corrección (o antes de que el directorio
+    // pasara a ser checkout) pierde esas entradas en el siguiente refresco.
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    write(root, "src/a.ts", "export const a = 1;\n");
+    write(root, "wt/src/a.ts", "export const a = 2;\n");
+    let mut engine = MapEngine::open(root, MapConfig::default()).unwrap();
+    engine.refresh(&RefreshOptions::default()).unwrap();
+    assert_eq!(engine.map().unwrap().files.len(), 2);
+    write(root, "wt/.git", "gitdir: /x/.git/worktrees/wt\n");
+    engine.refresh(&RefreshOptions::default()).unwrap();
+    let files: Vec<String> = engine
+        .map()
+        .unwrap()
+        .files
+        .iter()
+        .map(|f| f.id.clone())
+        .collect();
+    assert_eq!(files, vec!["src/a.ts"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn symlink_to_external_checkout_is_not_followed() {
+    let outside = tempfile::tempdir().unwrap();
+    write(outside.path(), "x.ts", "export const x = 1;\n");
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    write(root, "src/a.ts", "export const a = 1;\n");
+    std::os::unix::fs::symlink(outside.path(), root.join("enlace")).unwrap();
+    assert_eq!(ids(root), vec!["src/a.ts"]);
+}
