@@ -3,7 +3,7 @@
  * nunca se usa la configuración ni las claves de la persona. FIDO2 físico no se ejercita (no hay llave):
  * solo se prueban las reglas de perfil que lo exigen.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -171,6 +171,13 @@ const reason = async (p: Promise<unknown>) => {
 describe('SSHSIG provider', () => {
   it('OpenSSH del sistema admite -Y verify', async () => {
     const caps = await sshCapabilities();
+    if (!caps.supported) {
+      const probe = spawnSync('ssh', ['-V'], { encoding: 'utf8' });
+      const keygen = spawnSync('ssh-keygen', ['-Y', 'find-principals'], { encoding: 'utf8' });
+      throw new Error(
+        `OpenSSH no soportado: caps=${JSON.stringify(caps)} ssh-V=${JSON.stringify([probe.status, probe.stdout, probe.stderr, String(probe.error)])} keygen=${JSON.stringify([keygen.status, keygen.stderr?.slice(0, 200), String(keygen.error)])}`,
+      );
+    }
     expect(caps.supported).toBe(true);
   });
 
