@@ -1,5 +1,15 @@
 // FKR-100: distribución local de los artefactos ya compilados, sin publicar ni usar red.
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,7 +33,26 @@ export function hostPlatform() {
   return suffix;
 }
 
-export function packLocal(out = join(root, 'dist-local')) {
+const TEXT_FILE = /\.(?:c?js|mjs|d\.c?ts|json|md|ya?ml|txt|css|html|tsx?)$/;
+
+/** Reescribe `@foker/` por `<scope>/` en los archivos de texto de un paquete ya preparado (nunca en binarios).
+ * Sirve para publicar el mismo código bajo otro scope, p. ej. el del dueño del repositorio en GitHub Packages.
+ * @param {string} dir
+ * @param {string} scope por ejemplo `@luis000923`
+ */
+export function rewriteScope(dir, scope) {
+  for (const entry of readdirSync(dir)) {
+    const path = join(dir, entry);
+    if (statSync(path).isDirectory()) rewriteScope(path, scope);
+    else if (TEXT_FILE.test(entry)) {
+      const text = readFileSync(path, 'utf8');
+      if (text.includes('@foker/')) writeFileSync(path, text.replaceAll('@foker/', `${scope}/`));
+    }
+  }
+}
+
+export function packLocal(out = join(root, 'dist-local'), { scope = '' } = {}) {
+  if (scope && !/^@[a-z0-9][a-z0-9-]*$/.test(scope)) throw new Error(`scope no válido: ${scope}`);
   out = resolve(out);
   const platform = hostPlatform();
   const manifests = packages.map((dir) =>
@@ -68,13 +97,23 @@ export function packLocal(out = join(root, 'dist-local')) {
     corePkg.optionalDependencies = { [nativePkg.name]: nativePkg.version };
     writeFileSync(join(core, 'package.json'), `${JSON.stringify(corePkg, null, 2)}\n`);
     mkdirSync(out, { recursive: true });
+    if (scope) {
+      // Mismo código, otro scope: GitHub Packages exige que el scope sea el del dueño del repositorio.
+      for (const dir of [...packages.map((name) => join(work, name)), native]) {
+        rewriteScope(dir, scope);
+        const file = join(dir, 'package.json');
+        const pkg = JSON.parse(readFileSync(file, 'utf8'));
+        pkg.publishConfig = { ...pkg.publishConfig, registry: 'https://npm.pkg.github.com' };
+        writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
+      }
+    }
     /** @type {Record<string, string>} */
     const overrides = {};
     let cliTarball;
     for (const dir of [...packages.map((name) => join(work, name)), native]) {
       const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
       const tarball = pack(dir, out);
-      if (pkg.name === '@foker/cli') cliTarball = tarball;
+      if (pkg.name === `${scope || '@foker'}/cli`) cliTarball = tarball;
       else overrides[pkg.name] = `file:${join(out, tarball)}`;
     }
     writeFileSync(
@@ -95,9 +134,15 @@ export function packLocal(out = join(root, 'dist-local')) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const args = process.argv.slice(2);
-    if (args.length && (args.length !== 2 || args[0] !== '--out' || !args[1]))
-      throw new Error('uso: node scripts/pack-local.mjs [--out <dir>]');
-    console.log(`Paquetes locales: ${packLocal(args[1])}`);
+    /** @type {Record<string, string>} */
+    const flags = {};
+    for (let i = 0; i < args.length; i += 2) {
+      const key = args[i];
+      if ((key !== '--out' && key !== '--scope') || !args[i + 1])
+        throw new Error('uso: node scripts/pack-local.mjs [--out <dir>] [--scope @propietario]');
+      flags[key] = /** @type {string} */ (args[i + 1]);
+    }
+    console.log(`Paquetes locales: ${packLocal(flags['--out'], { scope: flags['--scope'] })}`);
   } catch (error) {
     console.error(`empaquetado fallido: ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 1;

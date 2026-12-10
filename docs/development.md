@@ -102,3 +102,24 @@ Reglas del crate `foker-napi`:
 Las demás plataformas se compilan en CI (`release.yml`): Linux con `--use-napi-cross` (glibc ≥ 2.17),
 macOS y Windows (x64 y ARM64) en sus runners. Windows ARM64 se compila y se prueba, pero no se publica en la beta (ADR-014): por eso `PLATFORMS` en `scripts/native-pack.mjs` solo lista las plataformas publicadas y `BUILD_PLATFORMS` añade las que solo se compilan. `node scripts/smoke-native.mjs <target> <dir>` empaqueta `@foker/core`
 y su paquete de plataforma con `npm pack`, los instala en un directorio limpio y ejecuta `versionInfo()`.
+
+## Publicar paquetes (npm y GitHub Packages)
+
+Ningún workflow publica: las reglas de CI prohíben `secrets` y `github.token` (`scripts/check-ci-sandbox.mjs`), así que la publicación la hace una persona desde su máquina con su propia sesión.
+
+`pnpm pack:local` empaqueta los 9 paquetes (`@foker/*`) y el addon nativo del host. Los demás addons salen de `release-beta.yml` (artefacto `tarballs-native`).
+
+| Destino | Empaquetado | Registro |
+|---|---|---|
+| npm | `node scripts/pack-local.mjs --out ~/foker-X.Y.Z` | `https://registry.npmjs.org`, scope `@foker` |
+| GitHub Packages | `node scripts/pack-local.mjs --out ~/foker-gh-X.Y.Z --scope @<dueño>` | `https://npm.pkg.github.com`, scope = dueño del repositorio |
+
+`--scope` reescribe `@foker/` por el scope indicado en los archivos de texto de cada paquete (manifiestos, JS compilado y tipos), nunca en binarios, y añade `publishConfig.registry` de GitHub Packages. El código fuente conserva `@foker/*`. GitHub Packages exige que el scope sea el del dueño del repositorio, por eso no se puede publicar `@foker` allí.
+
+Orden de publicación (cada paquete antes que quienes dependen de él): `schemas`, `core` y su paquete de plataforma, `policy`, `integrations`, `engine`, `mcp`, `autofoker`, `devcmd`, `cli`. Usa la etiqueta `beta` mientras la versión sea beta.
+
+```sh
+# GitHub Packages: token clásico con permiso write:packages (nunca lo pegues en un chat ni en el repositorio)
+npm login --scope=@<dueño> --registry=https://npm.pkg.github.com
+npm publish ~/foker-gh-X.Y.Z/<dueño>-schemas-X.Y.Z.tgz   # y el resto en el orden indicado
+```
