@@ -19,6 +19,16 @@ export interface IO {
   stdin?: () => Promise<string>;
 }
 const withHint = (error: FokerError, hint: string) => Object.assign(error, { hint });
+/** Errores del sistema de archivos: no son fallos de Foker, así que el hint dice qué revisar. */
+function systemHint(error: unknown): string | undefined {
+  const { code, path } = (error ?? {}) as { code?: unknown; path?: unknown };
+  const where = typeof path === 'string' ? ` (${path})` : '';
+  if (code === 'EACCES' || code === 'EPERM')
+    return `Sin permiso de escritura${where}: revisa propietario y permisos; ejecuta Foker con el mismo usuario que creó .foker/`;
+  if (code === 'EROFS') return `Sistema de archivos de solo lectura${where}`;
+  if (code === 'ENOSPC') return `Disco lleno${where}: libera espacio y repite el comando`;
+  return undefined;
+}
 /** Comandos que crean un proyecto o fijan su raíz explícitamente: usan el directorio actual tal cual. */
 const ROOTLESS = new Set(['init', 'spec', 'autofoker', 'mcp']);
 const version = (createRequire(import.meta.url)('../package.json') as { version: string }).version;
@@ -159,7 +169,7 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv, io: IO): Prom
           ? new FokerError(error.code as ConstructorParameters<typeof FokerError>[0], error.message)
           : new FokerError('FKR-INT-001', error instanceof Error ? error.message : String(error));
     result.exitCode = errorCode(failure.code)?.exit ?? 10;
-    const hint = (error as { hint?: unknown }).hint;
+    const hint = (error as { hint?: unknown }).hint ?? systemHint(error);
     errors.push({ code: failure.code, message: failure.message, ...(typeof hint === 'string' ? { hint } : {}) });
     if (debug && !mcpMode) io.stderr(`${failure.stack ?? failure.message}\n`);
   }

@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -110,5 +110,22 @@ describe('ayuda y errores accionables (FST-004)', () => {
     expect(human.stdout).not.toContain('"schema_version"');
     const json = JSON.parse(foker(root, ['task', 'list', '--json']).stdout);
     expect(json.data[0]).toHaveProperty('schema_version');
+  });
+});
+
+// root ignora los permisos y Windows no usa los bits de modo POSIX.
+const posixPermissions = process.platform !== 'win32' && process.getuid?.() !== 0;
+describe('errores del sistema de archivos (FST-006 · B-04)', () => {
+  it.skipIf(!posixPermissions)('sin permiso de escritura: error con hint accionable, sin traza', async () => {
+    const tasks = join(root, '.foker/tasks');
+    await chmod(tasks, 0o555);
+    try {
+      const run = foker(root, ['task', 'begin', 'sin permiso', '--scope', 'src/**']);
+      expect(run.code).toBe(10);
+      expect(run.stderr).toContain('ayuda: Sin permiso de escritura');
+      expect(run.stderr).not.toMatch(/\n\s+at /);
+    } finally {
+      await chmod(tasks, 0o755);
+    }
   });
 });
