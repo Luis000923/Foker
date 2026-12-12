@@ -16,7 +16,7 @@
  * lock; si no puede determinarse, queda `consuming` y se informa para intervención humana.
  */
 import { constants } from 'node:fs';
-import { mkdir, open, readdir, readFile, unlink } from 'node:fs/promises';
+import { lstat, mkdir, open, readdir, readFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { canonicalJson, sha256 } from '../integrity/canonical.js';
 import { fsyncDir, writeDurable } from '../integrity/evidence.js';
@@ -57,11 +57,22 @@ export async function isPending(commonDir: string, challenge: AuthzChallenge): P
   return bytes?.equals(challengeBytes(challenge)) === true;
 }
 
-export async function readMarker(commonDir: string, digest: string): Promise<ConsumedMarker | null> {
-  return readFile(consumedPath(commonDir, digest), 'utf8').then(
-    (t) => JSON.parse(t) as ConsumedMarker,
-    () => null,
+/** Existe un marcador (aunque otro proceso lo esté escribiendo todavía): basta para bloquear el consumo. */
+async function markerExists(commonDir: string, digest: string): Promise<boolean> {
+  return lstat(consumedPath(commonDir, digest)).then(
+    () => true,
+    () => false,
   );
+}
+
+export async function readMarker(commonDir: string, digest: string): Promise<ConsumedMarker | null> {
+  const text = await readFile(consumedPath(commonDir, digest), 'utf8').catch(() => null);
+  if (text === null) return null;
+  try {
+    return JSON.parse(text) as ConsumedMarker;
+  } catch {
+    return null; // Marcador a medio escribir o ilegible: no es un estado que pueda corregirse aquí.
+  }
 }
 
 async function createMarker(commonDir: string, marker: ConsumedMarker): Promise<void> {
@@ -88,10 +99,12 @@ export async function consume<T>(
   now = Date.now(),
 ): Promise<T> {
   const digest = challengeDigest(challenge);
-  if (await readMarker(commonDir, digest)) throw new AuthorizationError('replay', 'Desafío ya consumido o invalidado');
+  // Existencia, no contenido: un marcador a medio escribir por el ganador no debe leerse como JSON aquí.
+  if (await markerExists(commonDir, digest))
+    throw new AuthorizationError('replay', 'Desafío ya consumido o invalidado');
   if (!(await isPending(commonDir, challenge))) {
     // Otro proceso pudo consumirlo y retirar el pendiente entre las dos comprobaciones: eso es un replay.
-    if (await readMarker(commonDir, digest))
+    if (await markerExists(commonDir, digest))
       throw new AuthorizationError('replay', 'Desafío ya consumido o invalidado');
     throw new AuthorizationError('challenge_not_issued', 'Desafío no emitido por este repositorio o ya retirado');
   }

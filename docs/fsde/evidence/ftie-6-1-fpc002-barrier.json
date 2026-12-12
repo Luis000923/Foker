@@ -1,0 +1,10 @@
+{
+  "mode": "barrier",
+  "git": "git version 2.56.1",
+  "node": "v22.23.2",
+  "rounds": 20,
+  "both_fulfilled": 20,
+  "rejected": 0,
+  "fulfilled_without_note": 0,
+  "verify_failed": 0
+}

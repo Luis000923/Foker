@@ -33,6 +33,7 @@ import {
   createVerifiedCommit,
   locatePublished,
   type PublishedCommit,
+  republishAttestation,
 } from '../integrity/commit.js';
 import { writeDurable } from '../integrity/evidence.js';
 import { BaselineTamperedError, captureBaseline, diffSinceBaseline } from './baseline.js';
@@ -598,11 +599,20 @@ export class TaskStore {
    * commits ni invalida: sin commit atestado en la rama no cambia nada; con un commit de la tarea sin
    * attestation falla cerrado.
    */
-  async recoverCommit(id: string): Promise<{ action: 'none' | 'completed'; commit?: string }> {
+  async recoverCommit(
+    id: string,
+    options: { republishAttestation?: boolean } = {},
+  ): Promise<{ action: 'none' | 'completed'; commit?: string }> {
     let outcome: { action: 'none' | 'completed'; commit?: string } = { action: 'none' };
     await this.mutate(id, async (task) => {
       if (task.state !== 'VALIDATED' && task.state !== 'APPROVED') return;
-      const found = await this.published(task, await this.events(id));
+      const events = await this.events(id);
+      let found = await this.published(task, events);
+      // FTIE-6.1: republicación explícita y validada de la nota (nunca automática).
+      if (found.kind === 'unattested' && options.republishAttestation) {
+        const { ref, sealed } = await sealedFromLedger(this.root, events);
+        found = await republishAttestation(this.root, task, events, { ref, evidence: sealed });
+      }
       if (found.kind === 'unattested')
         throw new FokerError(
           'FKR-TSK-002',

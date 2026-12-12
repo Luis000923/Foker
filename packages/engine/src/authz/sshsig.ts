@@ -202,6 +202,8 @@ function run(
       if (timer) clearTimeout(timer);
       resolve({ code, stdout, stderr });
     });
+    // ssh-keygen puede salir antes de leer stdin: EPIPE no es un fallo de la sonda (el código de salida manda).
+    child.stdin?.on('error', () => {});
     if (!options.inherit) child.stdin?.end(options.input ?? Buffer.alloc(0));
   });
 }
