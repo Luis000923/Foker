@@ -612,8 +612,16 @@ describe('Aprobación de tareas (R3, R3c, R4 en modo enforced)', () => {
       { challenge: rv.challenge, signature: await signC(rv.challenge, admin) },
       { baseDir: r.base },
     );
+    // FTIE-6 (P1-11): sin ancla temporal confiable, la firma sigue siendo matemáticamente válida pero la validez
+    // histórica no es demostrable: indeterminate (nunca verified), y nunca por `authorization.at`.
     const after = await verifyCommit(r.root, 'HEAD', opts);
-    expect(after.checks.find((x) => x.name === 'authorization')?.detail).toMatch(/revocada después/);
+    expect(after.status).toBe('indeterminate');
+    expect(after.authorization).toMatchObject({
+      signature: 'valid',
+      identity: 'untrusted',
+      historical: 'not_demonstrable',
+    });
+    expect(after.checks.find((x) => x.name === 'authorization')?.status).toBe('unavailable');
     // Desafío guardado alterado: deja de corresponder a la attestation.
     const file = join(r.root, out.commit.attestation.authorization?.ref as string);
     const stored = JSON.parse(readFileSync(file, 'utf8'));

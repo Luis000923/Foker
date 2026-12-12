@@ -261,8 +261,9 @@ export async function taskSubject(
   profile: Profile,
   configPath?: string,
 ): Promise<TaskSubject> {
-  const spec = OPERATION_SPECS[operation];
-  if (spec.subject !== 'task') throw new AuthorizationError('operation_mismatch', `${operation} no es de tarea`);
+  // FTIE-6: una operación ajena al catálogo (desafío manipulado) se rechaza con error tipado, no TypeError.
+  const spec = Object.hasOwn(OPERATION_SPECS, operation) ? OPERATION_SPECS[operation] : undefined;
+  if (spec?.subject !== 'task') throw new AuthorizationError('operation_mismatch', `${operation} no es de tarea`);
   if (task.state !== spec.state)
     throw new AuthorizationError('state_mismatch', `${operation} exige ${spec.state}; la tarea está en ${task.state}`);
   const last = events[events.length - 1];

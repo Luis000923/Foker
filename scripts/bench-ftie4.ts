@@ -81,12 +81,18 @@ for (let run = 0; run < N; run++) {
     t = process.hrtime.bigint();
     const v = await e.verifyCommit(root, 'HEAD', { require: true });
     add(`verify_pre${pre}`, ms(t));
-    if (v.status !== 'verified') throw new Error(`verify ${pre}: ${v.status}`);
+    // FTIE-6A: docs/** exige aprobación y la aprobación del bench es L0 (declarativa): nunca `verified`.
+    if (
+      v.status !== 'indeterminate' ||
+      v.checks.find((c: { name: string; status: string }) => c.name === 'evidence')?.status !== 'pass'
+    )
+      throw new Error(`verify ${pre}: ${v.status}`);
     rmSync(join(root, '.foker'), { recursive: true, force: true });
     t = process.hrtime.bigint();
     const w = await e.verifyCommit(root, 'HEAD', { require: true });
     add(`verify_sin_evidencia_pre${pre}`, ms(t));
-    if (w.status !== 'verified') throw new Error(`verify sin evidencia ${pre}: ${w.status}`);
+    // FTIE-6A: sin evidencia local la garantía no es demostrable (antes daba `verified`, FSDE-P1-10).
+    if (w.status !== 'indeterminate') throw new Error(`verify sin evidencia ${pre}: ${w.status}`);
   }
 }
 rmSync(work, { recursive: true, force: true });

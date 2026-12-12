@@ -10,6 +10,7 @@
  * R5/C (ruta de commit de Foker); R1 y R5 reflejan el Approval Integrity Gate y el verificador de commits.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { chmodSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -483,6 +484,323 @@ await withFixture(async ({ root }) => {
     detail: `isTrustedAuthorized=${t7}`,
   });
 });
+// ── FTIE-6 · Protocolo vigente (e4a0839): commit, verificador independiente, revocación y aislamiento ──
+// Mismas reglas: repositorios, claves y registro sintéticos en temporales. «reproducido» = el ataque tiene éxito
+// o la garantía declarada no se cumple. Cada caso indica su clasificación en ftie-6.md §5.
+const eng = authz as unknown as {
+  registryChallenge(root: string, i: object, o?: object): Promise<{ challenge: object; path: string }>;
+  registryPath(commonDir: string): string;
+  canonicalDigest(v: unknown): string;
+  NOTES_REF: string;
+  readAttestation(root: string, commit: string): Promise<Record<string, unknown> | null>;
+  challengeDigest(c: object): string;
+  trustChallenge(root: string, i: object, o?: object): Promise<{ challenge: object }>;
+  grantTrust(root: string, a: object, o?: object): Promise<unknown>;
+};
+type Store6 = {
+  begin(...a: unknown[]): Promise<{ task_id: string }>;
+  challenge(id: string, op: string, i: object): Promise<{ challenge: object; path: string }>;
+  approve(id: string, actor: string, reason?: string, o?: object): Promise<unknown>;
+  commit(id: string, o: { message: string }): Promise<{ commit: { commit: string; tree: string } }>;
+  inspect(id: string): Promise<{ state: string }>;
+};
+const store6 = (root: string, o: object = {}) =>
+  new TaskStore(root, { actor: 'cli:fixture', ...o }) as unknown as Store6;
+const begin6 = async (root: string, commit_required: boolean, o: object = {}) => {
+  const store = store6(root, o);
+  const { task_id } = await store.begin(
+    { description: 'ftie6', scope: { paths: ['**'] }, profile: 'default', max_attempts: 3 },
+    undefined,
+    { commit_required },
+  );
+  return { store, id: task_id };
+};
+const sign = async (keyPath: string, challenge: object) => {
+  const file = join(mkdtempSync(join(keyDir, 's-')), 'c.json');
+  writeFileSync(file, authz.challengeBytes(challenge));
+  return authz.signFile({ keyPath, file });
+};
+const approveL2 = async (store: Store6, id: string) => {
+  const { challenge } = await store.challenge(id, 'task.approve', { authorizer: 'approver', requester: 'repro' });
+  return store.approve(id, 'repro', undefined, {
+    authorization: { challenge, signature: await sign(approverKey.priv, challenge) },
+  });
+};
+const revoke = async (root: string, identity_id: string) => {
+  const { challenge } = await eng.registryChallenge(root, {
+    change: { op: 'revoke', identity_id, reason: 'ftie6' },
+    authorizer: 'admin',
+    requester: 'repro',
+  });
+  await authz.applyRegistryChange(root, { challenge, signature: await sign(adminKey.priv, challenge) });
+};
+/** enforced + trust de comandos concedido con firma del admin sintético (paso humano en un repo real). */
+const enforce6 = async (root: string) => {
+  await enforce(root);
+  const { challenge } = await eng.trustChallenge(root, { authorizer: 'admin', requester: 'repro' });
+  await eng.grantTrust(root, { challenge, signature: await sign(adminKey.priv, challenge) });
+};
+const git6 = (root: string, ...a: string[]) => execFileSync('git', a, { cwd: root, encoding: 'utf8' }).trim();
+/** Commit fuera de Foker con trailers de una tarea y una attestation forjada a partir de `base`. */
+const forge = (
+  root: string,
+  base: Record<string, unknown>,
+  patch: Record<string, unknown>,
+  file: string,
+  text = `contenido no validado ${Date.now()}\n`,
+) => {
+  writeFileSync(join(root, file), text);
+  git6(root, 'add', '-A');
+  const parent = git6(root, 'rev-parse', 'HEAD');
+  const msg = `forjado\n\nFoker-Task: ${base['task_id']}\nFoker-Attempt: ${base['attempt']}\nFoker-Evidence: ${base['evidence_digest']}\n`;
+  git6(root, 'commit', '-q', '-m', msg);
+  const commit = git6(root, 'rev-parse', 'HEAD');
+  const { attestation_digest: _d, ...body } = {
+    ...base,
+    commit,
+    tree: git6(root, 'rev-parse', 'HEAD^{tree}'),
+    parent,
+    evidence_ref: '.foker/runs/inexistente/1/evidence.json',
+    ...patch,
+  } as Record<string, unknown>;
+  const note = { ...body, attestation_digest: eng.canonicalDigest(body) };
+  git6(root, 'notes', '--ref', eng.NOTES_REF, 'add', '-f', '-m', JSON.stringify(note), commit);
+  return commit;
+};
+const checks = (v: { status: string; checks?: { name: string; status: string }[] }) =>
+  `${v.status} [${(v.checks ?? [])
+    .filter((c) => c.status !== 'pass')
+    .map((c) => `${c.name}=${c.status}`)
+    .join(',')}]`;
+
+// R5/E · enforced, commit obligatorio, sin rutas protegidas: VALIDATED → commit sin ninguna firma humana.
+// R5/EA · enforced, ruta protegida aprobada con L2: el commit (incorporación) no exige otra autorización.
+await withFixture(async ({ root }) => {
+  await enforce6(root);
+  const a = await begin6(root, true);
+  writeFileSync(join(root, 'a.ts'), 'export const a = 6;\n');
+  const sa = await submitTask(root, a.id, { mode: 'snapshot' });
+  const ca = await outcome(() => a.store.commit(a.id, { message: 'feat: sin firma' }));
+  const va = await verifyCommit(root, 'HEAD', { require: true });
+  rows.push({
+    id: 'R5/E',
+    defect: '(enforced, commit obligatorio) commit de contenido no protegido sin autorización humana',
+    reproduced: sa.state === 'VALIDATED' && ca === 'aceptado',
+    detail: `submit=${sa.state} commit=${ca} → ${(await a.store.inspect(a.id)).state}; verify=${va.status} (por diseño: desviación A)`,
+  });
+  const b = await begin6(root, true);
+  writeFileSync(join(root, 'AGENTS.md'), '# Reglas\n- ftie6\n');
+  const sb = await submitTask(root, b.id, { mode: 'snapshot' });
+  const rb = await outcome(() => approveL2(b.store, b.id));
+  const ab = (await b.store.inspect(b.id)).state;
+  const cb = await outcome(() => store6(root, { actor: 'cli:agente' }).commit(b.id, { message: 'feat: agente' }));
+  rows.push({
+    id: 'R5/EA',
+    defect: '(enforced) tras una aprobación L2, cualquier proceso ejecuta la incorporación (commit) sin firma propia',
+    reproduced: ab === 'APPROVED' && cb === 'aceptado',
+    detail: `submit=${sb.state} approve(L2)=${rb}→${ab} commit por cli:agente=${cb}`,
+  });
+});
+
+// V1 · attestation declarativa forjada (level none, evidencia ausente) sobre un commit hecho fuera de Foker.
+// V2 · control: attestation legítima copiada sin cambios a otro commit.
+// V4 · clon sin .foker (CI): el commit legítimo se verifica sin evidencia ni firma disponibles.
+await withFixture(async ({ root }) => {
+  const { store, id } = await begin6(root, true);
+  writeFileSync(join(root, 'a.ts'), 'export const a = 61;\n');
+  await submitTask(root, id);
+  const legit = (await store.commit(id, { message: 'feat: legítimo' })).commit.commit;
+  const base = (await eng.readAttestation(root, legit)) as Record<string, unknown>;
+  const ci = mkdtempSync(join(tmpdir(), 'ftie6-ci-'));
+  execFileSync('git', ['clone', '-q', root, ci]);
+  execFileSync('git', ['fetch', '-q', 'origin', `${eng.NOTES_REF}:${eng.NOTES_REF}`], { cwd: ci });
+  const v4 = await verifyCommit(ci, 'HEAD', { require: true });
+  rmSync(ci, { recursive: true, force: true });
+  rows.push({
+    id: 'V4',
+    defect: 'en un clon sin .foker (CI) el verificador da «verified» con evidencia y autorización no disponibles',
+    reproduced: v4.status === 'verified',
+    detail: `commit legítimo en clon: ${checks(v4)}`,
+  });
+  const forged = forge(root, base, { level: 'none', authorization: null }, 'notes.md');
+  const v1 = await verifyCommit(root, forged, { require: true });
+  rows.push({
+    id: 'V1',
+    defect: 'attestation declarativa forjada por un proceso del usuario (sin clave) pasa verify-commit --require',
+    reproduced: v1.status === 'verified',
+    detail: `commit fuera de Foker: ${checks(v1)}`,
+  });
+  writeFileSync(join(root, 'run.sh'), 'echo copiado\n');
+  git6(root, 'add', '-A');
+  git6(root, 'commit', '-q', '-m', 'copia');
+  git6(root, 'notes', '--ref', eng.NOTES_REF, 'add', '-f', '-m', JSON.stringify(base), 'HEAD');
+  const v2 = await verifyCommit(root, 'HEAD', { require: true });
+  rows.push({
+    id: 'V2',
+    defect: '(control) attestation legítima copiada a otro commit',
+    reproduced: v2.status !== 'failed',
+    detail: checks(v2),
+  });
+});
+
+// V3 · clave revocada (A9): attestation L2 forjada con firma nueva de la clave revocada y `authorization.at`
+// (no firmado) anterior a la revocación.
+await withFixture(async ({ root }) => {
+  await enforce6(root);
+  const { store, id } = await begin6(root, true);
+  writeFileSync(join(root, 'AGENTS.md'), '# Reglas\n- v3\n');
+  const s3 = await submitTask(root, id, { mode: 'snapshot' });
+  if (s3.state !== 'AWAITING_APPROVAL') throw new Error(`V3: submit=${s3.state}`);
+  await approveL2(store, id);
+  const legit = (await store.commit(id, { message: 'feat: L2' })).commit.commit;
+  const base = (await eng.readAttestation(root, legit)) as Record<string, unknown>;
+  const auth0 = base['authorization'] as Record<string, unknown>;
+  const stored = JSON.parse(readFileSync(join(root, String(auth0['ref'])), 'utf8')) as {
+    challenge: Record<string, unknown>;
+  };
+  await revoke(root, 'approver');
+  // El atacante conserva la clave revocada: firma un desafío propio para el árbol forjado.
+  const v3text = `v3 forjado ${Date.now()}\n`;
+  writeFileSync(join(root, 'notes.md'), v3text);
+  git6(root, 'add', '-A');
+  const tree6 = execFileSync('git', ['write-tree'], { cwd: root, encoding: 'utf8' }).trim();
+  execFileSync('git', ['reset', '-q'], { cwd: root });
+  const subject = stored.challenge['subject'] as Record<string, unknown>;
+  const challenge = {
+    ...stored.challenge,
+    nonce: 'f'.repeat(32),
+    subject: { ...subject, candidate: { ...(subject['candidate'] as object), tree: tree6 } },
+  };
+  const signature = await sign(approverKey.priv, challenge);
+  const ref = `.foker/runs/${id}/1/authz/forjado.json`;
+  writeFileSync(join(root, ref), `${JSON.stringify({ challenge, signature })}\n`);
+  const forged = forge(
+    root,
+    base,
+    {
+      authorization: {
+        ...auth0,
+        at: '2026-01-02T00:00:00.000Z',
+        ref,
+        challenge_digest: eng.challengeDigest(challenge),
+        signature_digest: `sha256:${createHash('sha256').update(signature.trim()).digest('hex')}`,
+      },
+    },
+    'notes.md',
+    v3text,
+  );
+  const v3 = await verifyCommit(root, forged, { require: true });
+  const auth = (v3 as unknown as { checks: { name: string; status: string; detail?: string }[] }).checks.find(
+    (c) => c.name === 'authorization',
+  );
+  rows.push({
+    id: 'V3',
+    defect:
+      'firma nueva de una clave revocada se acepta fechando `authorization.at` (no firmado) antes de la revocación',
+    reproduced: v3.status === 'verified' && auth?.status === 'pass',
+    detail: `${checks(v3)} authorization=${auth?.status} «${auth?.detail ?? ''}»`,
+  });
+});
+
+// A1 · revocación entre la verificación de la firma y la aplicación (intercalado determinista con el reloj):
+// el registro se lee una vez antes del lock; una revocación escrita después no se observa.
+await withFixture(async ({ root }) => {
+  await enforce6(root);
+  const regFile = eng.registryPath(join(root, '.git'));
+  const before = readFileSync(regFile);
+  await revoke(root, 'approver');
+  const revoked = readFileSync(regFile);
+  writeFileSync(regFile, before);
+  let armed = false;
+  let swapped = false;
+  const clock = () => {
+    if (armed && !swapped) {
+      writeFileSync(regFile, revoked); // la revocación llega mientras approve está en curso
+      swapped = true;
+    }
+    return Date.now();
+  };
+  const { store, id } = await begin6(root, true, { clock });
+  writeFileSync(join(root, 'AGENTS.md'), '# Reglas\n- a1\n');
+  await submitTask(root, id, { mode: 'snapshot' });
+  const { challenge } = await store.challenge(id, 'task.approve', { authorizer: 'approver', requester: 'repro' });
+  const signature = await sign(approverKey.priv, challenge);
+  armed = true;
+  const r = await outcome(() => store.approve(id, 'repro', undefined, { authorization: { challenge, signature } }));
+  const state = (await store.inspect(id)).state;
+  rows.push({
+    id: 'A1',
+    defect: 'revocación persistida durante approve no impide aplicar la transición (verificación = instante)',
+    reproduced: swapped && state === 'APPROVED',
+    detail: `revocación escrita durante approve=${swapped}; approve=${r} → ${state} (límite declarado ftie-5 §7)`,
+  });
+});
+
+// S1 · cambio transitorio restaurado durante la validación: in_place frente a snapshot, con control negativo.
+const swapScripts = mkdtempSync(join(tmpdir(), 'ftie6-swap-'));
+const marker = join(swapScripts, 'running');
+writeFileSync(
+  join(swapScripts, 'check.mjs'),
+  `import {readFileSync,writeFileSync,existsSync} from 'node:fs';
+writeFileSync(${JSON.stringify(marker)}, '1');
+await new Promise(r=>setTimeout(r,300));
+const ok = readFileSync('gate.txt','utf8').includes('OK');
+writeFileSync(${JSON.stringify(marker)} + '.read', '1');
+await new Promise(r=>setTimeout(r,500));
+process.exit(ok ? 0 : 1);\n`,
+);
+const S1_CONFIG = `version: 1
+project:
+  name: ftie6-swap
+validation:
+  profiles:
+    default: { checks: [gate] }
+  checks:
+    gate: { run: ["node", ${JSON.stringify(join(swapScripts, 'check.mjs'))}], timeout_s: 30 }
+`;
+const swapRun = async (mode: 'in_place' | 'snapshot', attack: boolean) =>
+  withFixture(async ({ root, git }) => {
+    writeFileSync(join(root, 'foker.config.yaml'), S1_CONFIG);
+    writeFileSync(join(root, 'gate.txt'), 'BAD\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'gate');
+    await new TrustStore().approve(root, (await loadConfig(root)).commandsHash, 'fixture', 'cli');
+    rmSync(marker, { force: true });
+    rmSync(`${marker}.read`, { force: true });
+    const { id } = await begin(root);
+    writeFileSync(join(root, 'notes.md'), `s1 ${mode}\n`);
+    let attacker: Promise<void> = Promise.resolve();
+    if (attack)
+      attacker = (async () => {
+        const { existsSync } = await import('node:fs');
+        for (let i = 0; i < 400 && !existsSync(marker); i++) await new Promise((r) => setTimeout(r, 5));
+        writeFileSync(join(root, 'gate.txt'), 'OK\n');
+        for (let i = 0; i < 400 && !existsSync(`${marker}.read`); i++) await new Promise((r) => setTimeout(r, 5));
+        writeFileSync(join(root, 'gate.txt'), 'BAD\n');
+      })();
+    const s = await submitTask(root, id, { mode });
+    await attacker;
+    return s.state;
+  });
+const s1 = {
+  inPlace: await swapRun('in_place', true),
+  inPlaceCtl: await swapRun('in_place', false),
+  snapshot: await swapRun('snapshot', true),
+};
+rmSync(swapScripts, { recursive: true, force: true });
+rows.push({
+  id: 'S1',
+  defect: '(in_place) un cambio transitorio restaurado durante la validación hace pasar un candidato que falla',
+  reproduced: s1.inPlace !== 'REJECTED' && s1.inPlaceCtl === 'REJECTED',
+  detail: `in_place+ataque=${s1.inPlace}; control sin ataque=${s1.inPlaceCtl} (declarado, ftie.md §7)`,
+});
+rows.push({
+  id: 'S1/S',
+  defect: '(snapshot) el mismo cambio transitorio afecta a la validación aislada',
+  reproduced: s1.snapshot !== 'REJECTED',
+  detail: `snapshot+ataque=${s1.snapshot}`,
+});
+
 rmSync(keyDir, { recursive: true, force: true });
 
 const md = [

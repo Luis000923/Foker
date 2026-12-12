@@ -384,7 +384,8 @@ Verifica la attestation Foker de un commit (refs/notes/foker-attest)
 
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
-| --require | boolean | false | Un commit sin attestation es un fallo (CI, ramas con commits verificados) |
+| --require | boolean | false | Exige garantías demostrables: sin attestation, failed o indeterminate → salida 1 (CI, ramas protegidas) |
+| --signed | boolean | false | Exige además una autorización L2 verificada (assurance signed) |
 
 ## foker recover
 

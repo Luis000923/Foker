@@ -1,0 +1,215 @@
+{
+  "schema": "foker.ftie6-concurrency/1",
+  "cpus": 16,
+  "sizes": {
+    "2": {
+      "approve_same_task": {
+        "latency_ms": {
+          "n": 20,
+          "p50": 224.9,
+          "p95": 262.9,
+          "p99": 262.9,
+          "max": 262.9
+        },
+        "errors": {
+          "FKR-TSK-002": 10
+        },
+        "wall_ms_avg": 724
+      },
+      "commit_same_task": {
+        "latency_ms": {
+          "n": 20,
+          "p50": 256.3,
+          "p95": 289.6,
+          "p99": 289.6,
+          "max": 289.6
+        },
+        "errors": {
+          "FKR-TSK-002": 10
+        }
+      },
+      "consume_same_nonce": {
+        "latency_ms": {
+          "n": 20,
+          "p50": 3.4,
+          "p95": 4.8,
+          "p99": 4.8,
+          "max": 4.8
+        },
+        "errors": {
+          "replay": 10
+        }
+      },
+      "lock_contention": {
+        "wait_ms": {
+          "n": 80,
+          "p50": 0.1,
+          "p95": 0.8,
+          "p99": 64.2,
+          "max": 64.2
+        },
+        "acquisitions": 80,
+        "throughput_per_s": 666.7,
+        "overlaps": 0,
+        "errors": {}
+      }
+    },
+    "4": {
+      "approve_same_task": {
+        "latency_ms": {
+          "n": 40,
+          "p50": 268.2,
+          "p95": 307.4,
+          "p99": 330.7,
+          "max": 330.7
+        },
+        "errors": {
+          "FKR-TSK-002": 30
+        },
+        "wall_ms_avg": 866
+      },
+      "commit_same_task": {
+        "latency_ms": {
+          "n": 40,
+          "p50": 293.5,
+          "p95": 330.2,
+          "p99": 336.7,
+          "max": 336.7
+        },
+        "errors": {
+          "FKR-TSK-002": 30
+        }
+      },
+      "consume_same_nonce": {
+        "latency_ms": {
+          "n": 40,
+          "p50": 2.8,
+          "p95": 3.7,
+          "p99": 4.7,
+          "max": 4.7
+        },
+        "errors": {
+          "replay": 30
+        }
+      },
+      "lock_contention": {
+        "wait_ms": {
+          "n": 160,
+          "p50": 0.1,
+          "p95": 1.4,
+          "p99": 143.2,
+          "max": 166.3
+        },
+        "acquisitions": 160,
+        "throughput_per_s": 658.4,
+        "overlaps": 0,
+        "errors": {}
+      }
+    },
+    "8": {
+      "approve_same_task": {
+        "latency_ms": {
+          "n": 80,
+          "p50": 345.4,
+          "p95": 443.1,
+          "p99": 468.9,
+          "max": 468.9
+        },
+        "errors": {
+          "FKR-TSK-002": 70
+        },
+        "wall_ms_avg": 1152
+      },
+      "commit_same_task": {
+        "latency_ms": {
+          "n": 80,
+          "p50": 377.7,
+          "p95": 472.7,
+          "p99": 512.8,
+          "max": 512.8
+        },
+        "errors": {
+          "FKR-TSK-002": 70
+        }
+      },
+      "consume_same_nonce": {
+        "latency_ms": {
+          "n": 80,
+          "p50": 2.8,
+          "p95": 4.3,
+          "p99": 4.6,
+          "max": 4.6
+        },
+        "errors": {
+          "replay": 70
+        }
+      },
+      "lock_contention": {
+        "wait_ms": {
+          "n": 320,
+          "p50": 0.1,
+          "p95": 32.2,
+          "p99": 179.9,
+          "max": 254.5
+        },
+        "acquisitions": 320,
+        "throughput_per_s": 659.8,
+        "overlaps": 0,
+        "errors": {}
+      }
+    },
+    "16": {
+      "approve_same_task": {
+        "latency_ms": {
+          "n": 160,
+          "p50": 555,
+          "p95": 717,
+          "p99": 779,
+          "max": 796.5
+        },
+        "errors": {
+          "FKR-TSK-002": 150
+        },
+        "wall_ms_avg": 1774
+      },
+      "commit_same_task": {
+        "latency_ms": {
+          "n": 160,
+          "p50": 576.4,
+          "p95": 740.2,
+          "p99": 787.2,
+          "max": 809.8
+        },
+        "errors": {
+          "FKR-TSK-002": 150
+        }
+      },
+      "consume_same_nonce": {
+        "latency_ms": {
+          "n": 160,
+          "p50": 4.2,
+          "p95": 11.4,
+          "p99": 11.9,
+          "max": 11.9
+        },
+        "errors": {
+          "replay": 150
+        }
+      },
+      "lock_contention": {
+        "wait_ms": {
+          "n": 640,
+          "p50": 0.1,
+          "p95": 79.6,
+          "p99": 328.8,
+          "max": 791.9
+        },
+        "acquisitions": 640,
+        "throughput_per_s": 649.7,
+        "overlaps": 0,
+        "errors": {}
+      }
+    }
+  },
+  "violations": []
+}

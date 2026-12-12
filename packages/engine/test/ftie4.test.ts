@@ -223,7 +223,12 @@ describe('FTIE-4 · Commit Integrity Engine (R5) y verificador', () => {
     const out = await r.store.commit(id, { message: 'docs: aprobado' });
     expect(out.commit.attestation.level).toBe('L0');
     expect(out.commit.attestation.authorization?.actor).toBe('cli:humano');
-    expect((await verifyCommit(r.root, 'HEAD', { require: true })).status).toBe('verified');
+    // FTIE-6 (P1-10): docs/** exige aprobación según la policy confiable y L0 es declarativa: no demostrable.
+    const v = await verifyCommit(r.root, 'HEAD', { require: true });
+    expect(v.status).toBe('indeterminate');
+    expect(v.authorization?.required).toBe('required');
+    expect(v.checks.find((c) => c.name === 'authorization')?.status).toBe('unavailable');
+    expect(v.checks.find((c) => c.name === 'evidence')?.status).toBe('pass');
   });
 
   it('commit sin validación o desde un estado no permitido se rechaza', async () => {

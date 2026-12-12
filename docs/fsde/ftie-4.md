@@ -1,6 +1,6 @@
 # FTIE-4 · Approval & Commit Integrity Engine
 
-**Estado:** implementado y pendiente de cierre. Tarea `tsk_01M9DYWVE7FWSZJGWKW91P9SD4` (base `acb0afa`, FTIE-3).
+**Estado:** cerrado en `4e38b94`. Tarea `tsk_01M9DYWVE7FWSZJGWKW91P9SD4` (base `acb0afa`, FTIE-3).
 Diseño de partida: [ftie.md §5.7–5.8](ftie.md). Decisiones vigentes: [ADR-048](../adr/ADR-048-ftie-integridad-transaccional.md).
 Benchmark: [../benchmarks/ftie-4.md](../benchmarks/ftie-4.md). Reproducción: [evidence/ftie-4-repro.md](evidence/ftie-4-repro.md).
 
