@@ -202,8 +202,12 @@ function run(
       if (timer) clearTimeout(timer);
       resolve({ code, stdout, stderr });
     });
-    // ssh-keygen puede salir antes de leer stdin: EPIPE no es un fallo de la sonda (el código de salida manda).
-    child.stdin?.on('error', () => {});
+    // Si ssh-keygen termina sin leer stdin, la escritura recibe EPIPE: el resultado lo dan su código de salida
+    // y su stderr (evento close). Sin este manejador, el error del stream era una excepción no capturada que
+    // tumbaba el proceso. Cualquier otro error de stdin queda en stderr del resultado.
+    child.stdin?.on('error', (error: NodeJS.ErrnoException) => {
+      if (error.code !== 'EPIPE') stderr += `\n${String(error)}`;
+    });
     if (!options.inherit) child.stdin?.end(options.input ?? Buffer.alloc(0));
   });
 }
