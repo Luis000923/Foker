@@ -36,6 +36,7 @@ import {
   republishAttestation,
 } from '../integrity/commit.js';
 import { writeDurable } from '../integrity/evidence.js';
+import { verifyCommit } from '../integrity/verify-commit.js';
 import { BaselineTamperedError, captureBaseline, diffSinceBaseline } from './baseline.js';
 import { assertTransition, nextAction } from './fsm.js';
 import { type JournalRecovery, recoverTaskJournal, TXN_SUFFIX, writeTaskTransaction } from './journal.js';
@@ -620,6 +621,17 @@ export class TaskStore {
         );
       if (found.kind !== 'attested') return;
       const r = found.result;
+      // Compuerta final: la recuperación nunca completa un commit que el verificador independiente rechaza
+      // (trailers contradictorios, evidencia de otro intento, nota con bytes distintos de la canónica).
+      const verdict = await verifyCommit(this.root, r.commit, { require: true });
+      if (verdict.status === 'failed')
+        throw new FokerError(
+          'FKR-TSK-002',
+          `verifyCommit rechaza ${r.commit} (${verdict.checks
+            .filter((c) => c.status === 'fail')
+            .map((c) => c.name)
+            .join(', ')}). Recuperación indeterminada: requiere intervención humana.`,
+        );
       await this.move(task, 'COMPLETED', 'foker', 'committed_recovered', undefined, false, {
         commit: {
           sha: r.commit,

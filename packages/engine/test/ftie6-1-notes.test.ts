@@ -174,7 +174,7 @@ describe('FTIE-6.1 · publishNote con CAS', () => {
       .trim();
     git(root, 'notes', `--ref=${NOTES_REF}`, 'add', '-C', blob, commit);
     await expect(publishNote(root, commit, '\ufffd\n')).rejects.toThrow(/attestation_conflict/);
-    expect(await publishedNote(root, commit)).toMatch(/^\u0000invalid-utf8:/);
+    expect((await publishedNote(root, commit))?.startsWith('\u0000invalid-utf8:')).toBe(true);
   });
 
   it('errores que no son conflictos CAS no se reintentan', async () => {
