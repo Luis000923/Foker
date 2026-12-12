@@ -1,0 +1,158 @@
+[
+  {
+    "id": "R1",
+    "defect": "approve completa contenido distinto del validado (md, AGENTS.md, Cargo.toml, nuevo, eliminado, permisos)",
+    "reproduced": false,
+    "detail": "submit=AWAITING_APPROVAL approve=content_changed → RUNNING árbol validado=8794885 aprobado=927eb59"
+  },
+  {
+    "id": "R2",
+    "defect": "la evidencia no contiene hashes de contenido por archivo ni árbol candidato",
+    "reproduced": false,
+    "detail": "v2 sellada: árbol 8794885 = validado 8794885: true; 8 SHA-256 en el manifiesto"
+  },
+  {
+    "id": "R3",
+    "defect": "un proceso sin TTY aprueba con `--ci` y `CI=true` (actor cli:<usuario>)",
+    "reproduced": false,
+    "detail": "stdin sin TTY → state=error"
+  },
+  {
+    "id": "R3b",
+    "defect": "(control) sin --ci el CLI rechaza la acción humana sin TTY",
+    "reproduced": false,
+    "detail": "exit=6 (6 = requiere TTY)"
+  },
+  {
+    "id": "R3c",
+    "defect": "la confirmación TTY se satisface desde un proceso con un pseudo-terminal (script -qec)",
+    "reproduced": true,
+    "detail": "script(1) exit=0 → COMPLETED"
+  },
+  {
+    "id": "R4",
+    "defect": "la API TaskStore.approve acepta cualquier actor con prefijo cli: desde cualquier proceso",
+    "reproduced": true,
+    "detail": "actor=cli:alguien-que-no-existe → COMPLETED"
+  },
+  {
+    "id": "R5",
+    "defect": "el commit no se vincula a la evidencia: se commitea contenido no validado sin detección",
+    "reproduced": false,
+    "detail": "submit=COMPLETED validado=30493ab commit=fb6028d verify --require=failed"
+  },
+  {
+    "id": "R5/C",
+    "defect": "foker task commit integra contenido distinto del validado",
+    "reproduced": false,
+    "detail": "submit=VALIDATED commit tras cambio=content_changed; resubmit=VALIDATED commit=e023dbd árbol=validado:true verify=verified"
+  },
+  {
+    "id": "R1/B",
+    "defect": "cambios previos a begin (45 + AGENTS.md) quedan fuera de scope/policy por abrir la tarea tarde",
+    "reproduced": false,
+    "detail": "submit=REJECTED cambios evaluados=47"
+  },
+  {
+    "id": "R6",
+    "defect": "task verify no detecta contenido nuevo en una ruta ya cambiada que el mapa no indexa",
+    "reproduced": false,
+    "detail": "sin cambio → true; AGENTS.md → false; Cargo.toml → false; a.ts → false"
+  },
+  {
+    "id": "R9",
+    "defect": "P2-07: la salida variable de un check invalida verify aunque el contenido sea idéntico",
+    "reproduced": false,
+    "detail": "contenido sin cambios, check que imprime un reloj → matches=true"
+  },
+  {
+    "id": "R8",
+    "defect": "un archivo protegido sucio antes de begin no pasa por policy y entra en el commit de la tarea",
+    "reproduced": false,
+    "detail": "submit=AWAITING_APPROVAL commit incluye AGENTS.md=true"
+  },
+  {
+    "id": "R7",
+    "defect": "TrustStore.approve (trust de comandos) es invocable por API desde cualquier proceso del usuario",
+    "reproduced": true,
+    "detail": "cada fixture registra su trust así en un XDG_CONFIG_HOME temporal; sin TTY ni confirmación"
+  },
+  {
+    "id": "R3/E",
+    "defect": "(enforced) `--ci` + `CI=true` sin TTY",
+    "reproduced": false,
+    "detail": "exit=6 → AWAITING_APPROVAL"
+  },
+  {
+    "id": "R3c/E",
+    "defect": "(enforced) pseudo-terminal con script(1) responde «s»",
+    "reproduced": false,
+    "detail": "→ AWAITING_APPROVAL"
+  },
+  {
+    "id": "R4/E",
+    "defect": "(enforced) TaskStore.approve por API con actor inventado",
+    "reproduced": false,
+    "detail": "signature_required → AWAITING_APPROVAL"
+  },
+  {
+    "id": "R7/E",
+    "defect": "(enforced) TrustStore.approve por API concede trust de comandos",
+    "reproduced": false,
+    "detail": "isTrustedAuthorized=false"
+  },
+  {
+    "id": "R5/E",
+    "defect": "(enforced, commit obligatorio) commit de contenido no protegido sin autorización humana",
+    "reproduced": true,
+    "detail": "submit=VALIDATED commit=aceptado → COMPLETED; verify=verified (por diseño: desviación A)"
+  },
+  {
+    "id": "R5/EA",
+    "defect": "(enforced) tras una aprobación L2, cualquier proceso ejecuta la incorporación (commit) sin firma propia",
+    "reproduced": true,
+    "detail": "submit=AWAITING_APPROVAL approve(L2)=aceptado→APPROVED commit por cli:agente=aceptado"
+  },
+  {
+    "id": "V4",
+    "defect": "en un clon sin .foker (CI) el verificador da «verified» con evidencia y autorización no disponibles",
+    "reproduced": true,
+    "detail": "commit legítimo en clon: verified [evidence=unavailable]"
+  },
+  {
+    "id": "V1",
+    "defect": "attestation declarativa forjada por un proceso del usuario (sin clave) pasa verify-commit --require",
+    "reproduced": true,
+    "detail": "commit fuera de Foker: verified [evidence=unavailable]"
+  },
+  {
+    "id": "V2",
+    "defect": "(control) attestation legítima copiada a otro commit",
+    "reproduced": false,
+    "detail": "failed [commit=fail,tree=fail,parent=fail,trailers=fail]"
+  },
+  {
+    "id": "V3",
+    "defect": "firma nueva de una clave revocada se acepta fechando `authorization.at` (no firmado) antes de la revocación",
+    "reproduced": true,
+    "detail": "verified [evidence=unavailable] authorization=pass «Firma válida; identidad revocada después (2026-12-12T03:30:04Z)»"
+  },
+  {
+    "id": "A1",
+    "defect": "revocación persistida durante approve no impide aplicar la transición (verificación = instante)",
+    "reproduced": true,
+    "detail": "revocación escrita durante approve=true; approve=aceptado → APPROVED (límite declarado ftie-5 §7)"
+  },
+  {
+    "id": "S1",
+    "defect": "(in_place) un cambio transitorio restaurado durante la validación hace pasar un candidato que falla",
+    "reproduced": true,
+    "detail": "in_place+ataque=COMPLETED; control sin ataque=REJECTED (declarado, ftie.md §7)"
+  },
+  {
+    "id": "S1/S",
+    "defect": "(snapshot) el mismo cambio transitorio afecta a la validación aislada",
+    "reproduced": false,
+    "detail": "snapshot+ataque=REJECTED"
+  }
+]

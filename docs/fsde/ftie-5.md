@@ -138,6 +138,9 @@ rama, el commit no se encuentra: `recover` no hace nada y la tarea sigue pendien
   aplicar, la transición se aplica con la identidad vigente al verificar.
   - Es el mismo límite de FTIE-3: la verificación es un instante, no un intervalo.
   - [L] Sin prueba nueva en FTIE-5.
+  - **Corrección (FTIE-6, caso A1):** «un instante» es inexacto. El registro se lee con `resolveAuthz`
+    antes de tomar el lock de la tarea. La ventana va de esa lectura al evento del ledger e incluye la
+    espera del lock (hasta `waitMs`, 10 s por defecto). Análisis en [ftie-6.md §5](ftie-6.md).
 - **[L]** Marcador y ledger no son una transacción atómica conjunta. La reconciliación es posterior y
   conservadora: el ledger manda, y el marcador solo es informativo una vez que existe.
 

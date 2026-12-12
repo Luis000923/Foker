@@ -1,0 +1,25 @@
+{
+  "schema": "foker.ftie6-durability/1",
+  "ext4": {
+    "ms_median": {
+      "begin": 15.16,
+      "submit": 219.22,
+      "approve": 97.02,
+      "commit": 126.46
+    },
+    "fsync_ms_median": 0.25,
+    "fsync_calls_per_flow": 71,
+    "issues": []
+  },
+  "tmpfs": {
+    "ms_median": {
+      "begin": 10.94,
+      "submit": 195.52,
+      "approve": 79.88,
+      "commit": 121.8
+    },
+    "fsync_ms_median": 0.01,
+    "fsync_calls_per_flow": 71,
+    "issues": []
+  }
+}

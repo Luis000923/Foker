@@ -245,14 +245,33 @@ export const recoverCommand: Command = {
 export const commitVerifyCommand: Command = {
   name: 'commit verify',
   description: 'Verifica la attestation Foker de un commit (refs/notes/foker-attest)',
-  flags: [flag('require', 'boolean', 'Un commit sin attestation es un fallo (CI, ramas con commits verificados)')],
+  flags: [
+    flag(
+      'require',
+      'boolean',
+      'Exige garantías demostrables: sin attestation, failed o indeterminate → salida 1 (CI, ramas protegidas)',
+    ),
+    flag('signed', 'boolean', 'Exige además una autorización L2 verificada (assurance signed)'),
+  ],
   maxArgs: 1,
   async run(ctx) {
-    const data = await verifyCommit(ctx.cwd, ctx.args[0] ?? 'HEAD', { require: Boolean(ctx.flags['require']) });
+    const require = Boolean(ctx.flags['require']);
+    const data = await verifyCommit(ctx.cwd, ctx.args[0] ?? 'HEAD', {
+      require,
+      ...(ctx.flags['signed'] ? { minAssurance: 'signed' as const } : {}),
+    });
+    const auth = data.authorization;
     const lines = [
-      `${data.status} ${data.commit}${data.task_id ? ` (${data.task_id}#${data.attempt}, nivel ${data.level})` : ''}`,
-      ...data.checks.map((c) => `  ${c.status.padEnd(11)} ${c.name}${c.detail ? `: ${c.detail}` : ''}`),
+      `${data.status} ${data.commit}${data.task_id ? ` (${data.task_id}#${data.attempt}, nivel ${data.level}, ${data.assurance})` : ''}`,
+      ...(auth
+        ? [
+            `  autorización: ${auth.required}; firma ${auth.signature}; identidad ${auth.identity}; histórico ${auth.historical}`,
+          ]
+        : []),
+      ...data.checks.map((c) => `  ${c.status.padEnd(12)} ${c.name}${c.detail ? `: ${c.detail}` : ''}`),
     ];
-    return { data, warnings: [], exitCode: data.status === 'failed' ? 1 : 0, human: `${lines.join('\n')}\n` };
+    // FTIE-6: indeterminate (garantía obligatoria no demostrable) solo falla con --require; failed siempre.
+    const exitCode = data.status === 'failed' || (require && data.status !== 'verified') ? 1 : 0;
+    return { data, warnings: [], exitCode, human: `${lines.join('\n')}\n` };
   },
 };

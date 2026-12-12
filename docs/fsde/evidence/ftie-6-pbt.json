@@ -1,0 +1,28 @@
+{
+  "schema": "foker.ftie6-pbt/1",
+  "seed": 6006,
+  "ledger": {
+    "sequences": 1000,
+    "length": 14,
+    "operations": {
+      "begin": 1790,
+      "dup": 805,
+      "edit": 3039,
+      "submit": 2229,
+      "recover": 757,
+      "reject": 792,
+      "cancel": 794,
+      "approve": 1486,
+      "commit": 1553,
+      "config": 383,
+      "ghost": 372
+    },
+    "ms": 408568
+  },
+  "replay": {
+    "sequences": 2000,
+    "length": 20,
+    "ms": 7245
+  },
+  "counterexamples": []
+}

@@ -1,11 +1,12 @@
 # FSDE · Índice y checkpoint
 
-**Estado:** FTIE-5: [coordinador transaccional, locks y recuperación](ftie-5.md) · [benchmark](../benchmarks/ftie-5.md) (pendiente de cierre). Reanudar: [handoff.md](handoff.md). FTIE-4: [integridad de aprobación y commit](ftie-4.md) · [benchmark](../benchmarks/ftie-4.md) (`4e38b94`). FTIE-3: [autorización criptográfica e identidades](ftie-3.md) · [benchmark](../benchmarks/ftie-3.md). FTIE-2: [transacción de validación y evidencia sellada](ftie-2.md) · [benchmark](../benchmarks/ftie-2.md). FTIE-1: [snapshot y manifiesto](ftie-1.md). Diseño: [ftie.md](ftie.md). Fase 2, incremento 6.1A: [indexación Rust](rust-index.md) · [resultados](../benchmarks/retrieval-v61.md). Incremento 6: [auditoría y checkpoint](retrieval.md) · [resultados](../benchmarks/retrieval-v2.md). Incremento 5: [presupuesto MCP y transporte](../benchmarks/response-budget.md). Incremento 4: integración explícita de agentes. [Matriz y uso](../integrations/execution.md) · [mediciones](../benchmarks/integration.md). Incrementos 1–3: P0-01, P1-03, P1-05 y `foker exec` en [exec.md](exec.md). Decisión marco: [ADR-047](../adr/ADR-047-foker-self-development-engine.md).
+**Estado:** FTIE-6 (candidato completo, sin commit): [verificación adversarial](ftie-6.md). Reanudar: [handoff.md](handoff.md). FTIE-5: [coordinador transaccional, locks y recuperación](ftie-5.md) · [benchmark](../benchmarks/ftie-5.md) (`b57a81b`). FTIE-4: [integridad de aprobación y commit](ftie-4.md) · [benchmark](../benchmarks/ftie-4.md) (`4e38b94`). FTIE-3: [autorización criptográfica e identidades](ftie-3.md) · [benchmark](../benchmarks/ftie-3.md). FTIE-2: [transacción de validación y evidencia sellada](ftie-2.md) · [benchmark](../benchmarks/ftie-2.md). FTIE-1: [snapshot y manifiesto](ftie-1.md). Diseño: [ftie.md](ftie.md). Fase 2, incremento 6.1A: [indexación Rust](rust-index.md) · [resultados](../benchmarks/retrieval-v61.md). Incremento 6: [auditoría y checkpoint](retrieval.md) · [resultados](../benchmarks/retrieval-v2.md). Incremento 5: [presupuesto MCP y transporte](../benchmarks/response-budget.md). Incremento 4: integración explícita de agentes. [Matriz y uso](../integrations/execution.md) · [mediciones](../benchmarks/integration.md). Incrementos 1–3: P0-01, P1-03, P1-05 y `foker exec` en [exec.md](exec.md). Decisión marco: [ADR-047](../adr/ADR-047-foker-self-development-engine.md).
 Lee solo este archivo para reanudar; abre los demás cuando la tarea lo pida.
 
 | Documento | Contiene | Abrir cuando |
 |---|---|---|
 | [handoff.md](handoff.md) | Estado L1, siguiente etapa, riesgos y prompt de reinicio | Empezar una sesión nueva |
+| [ftie-6.md](ftie-6.md) | FTIE-6: matriz de garantías, reproducciones, PBT, fault injection, concurrencia, durabilidad y defectos | Evaluar o tocar garantías FTIE |
 | [ftie-5.md](ftie-5.md) | FTIE-5: journal, Lock Manager, `fsync`, `foker recover`, commits y autorizaciones interrumpidos | Tocar ledger, locks, recuperación o commit |
 | [ftie-3.md](ftie-3.md) | FTIE-3: identidades, niveles L0–L3, desafío, SSHSIG, replay, registro, trust v2, P3-05, P2-08 y propuesta de activación | Tocar aprobación, trust o autorización |
 | [ftie-2.md](ftie-2.md) | FTIE-2: transacción, snapshot, evidencia v2, verify, TOCTOU y límites | Tocar validación, evidencia o verify |
@@ -53,16 +54,16 @@ python3 scripts/fsde-sessions.py --summary /tmp/ab.jsonl
 
 ## Próxima acción
 
-- Checkpoint FTIE-5 (pendiente de cierre): tarea `tsk_01M9E4VSAH73YA5C36138HYC10`, base `89cda2f`
-  (P2-11). Para localizar el commit: `git log -1 --format='%H %T' --fixed-strings
-  --grep=tsk_01M9E4VSAH73YA5C36138HYC10`.
-  - Hecho:
-    - journal de intención por tarea y Lock Manager (`boot_id`, `start_time`, `link()`);
-    - escrituras durables y `foker recover`;
-    - recuperación de commits publicados y de consumos de autorización interrumpidos.
-  - Pruebas: `packages/engine/test/ftie5.test.ts` (27, con `SIGKILL` en 13 puntos).
-  - P1-09 resuelto en software. FSDE-P0-02 sigue abierto.
-  - Siguiente: FTIE-6 ([ftie-5.md §13](ftie-5.md)) y después FTIE-7, solo con autorización humana.
+- Checkpoint FTIE-6 (candidato completo, pendiente de autorización de commit): FTIE-6A corrige P1-10 y
+  P1-11 (y P3-06); §7 de [ftie-6.md](ftie-6.md) con PBT, fallos, concurrencia, durabilidad, Git y benchmark;
+  plan de FTIE-7 en §8. Tarea `tsk_01M9M4BHEBTVBFGJDP4JT100SF`, base `e4a0839` (`origin/main`
+  tras los PR 4, 5 y 6). CLI aprobado para el cierre: `~/.cache/foker-wt/ftie6-closer-e4a0839`
+  (worktree desacoplado en `e4a0839`, compilado con addon). Plan y resultados en [ftie-6.md](ftie-6.md).
+  - No empieza FTIE-7 ni 6.1B/6.1C. FSDE-P0-02 sigue abierto.
+- FTIE-5 cerrado en `b57a81b` (tarea `tsk_01M9E4VSAH73YA5C36138HYC10`, `Foker-Verify: matches=true`),
+  integrado en `main` con el PR 4. Correcciones posteriores: `998e96c` (replay determinista en consumo
+  concurrente y entorno OpenSSH en Windows) y `8cf988d` (salida de cada proceso en el test concurrente).
+  P1-09 resuelto en software.
 - P2-08 (`a5220c7`), P2-09 (`e1fba02`) y P2-11 (`89cda2f`) cerrados. P2-08 y P2-11 por excepción manual.
 - FTIE-4 cerrado en `4e38b94`.
 - Checkpoint FTIE-4 (pendiente de cierre): tarea `tsk_01M9DYWVE7FWSZJGWKW91P9SD4`, base `acb0afa`

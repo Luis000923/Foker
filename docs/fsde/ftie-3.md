@@ -1,6 +1,6 @@
 # FTIE-3 · Cryptographic Authorization y Trusted Identity Engine
 
-**Estado:** implementado en el worktree de la iniciativa, pendiente de cierre. FSDE-P0-02 sigue abierto:
+**Estado:** cerrado en `acb0afa`. FSDE-P0-02 sigue abierto:
 FTIE-3 corrige R3, R3c, R4 y R7 en modo `enforced`, pero R1 y R5 quedan para FTIE-4.
 Benchmark: [../benchmarks/ftie-3.md](../benchmarks/ftie-3.md). Reproducción:
 [evidence/ftie-3-repro.md](evidence/ftie-3-repro.md). Decisión marco:

@@ -54,6 +54,10 @@ suscripciones y contenido efectivo tras compactación.
   ranking, indexación incompleta (Rust y docs) o presupuesto de recuperación insuficiente. Primer
   paso: medir el recall con presupuestos de 2k, 4k y 8k y por tipo de archivo del oro antes de
   cambiar el algoritmo.
+  - Caso de regresión de recuperación (FTIE-6, 2026-12-11): `foker context --task
+    tsk_01M9M4BHEBTVBFGJDP4JT100SF --budget 1500` excluyó `packages/engine/src/integrity/verify-commit.ts`,
+    donde estaba FSDE-P1-10, e incluyó `packages/core/src/errors.ts`. Añadirlo al benchmark sin tocar
+    ahora el mapa ni el ranking.
 - **FSDE-P0-02 · Integridad incompleta de la evidencia de validación** (antes FSDE-P1-08; abierto, 6.1A;
   independiente de P2-07). **P0 provisional** por decisión de la persona responsable (2026-12-09), por una
   vía de bypass confirmada en el código. Es la siguiente prioridad, antes de 6.1B y 6.1C:
@@ -110,14 +114,14 @@ suscripciones y contenido efectivo tras compactación.
     - `ftie-repro.ts` deja de reproducir R2, R6, R8 y R9.
     - **Sigue abierto:** se reproducen R1, R3, R3c, R4, R5 y R7. `approve`, `unblock`, `trust` y el
       commit siguen sin usar la evidencia sellada (FTIE-3 y FTIE-4).
-  - FTIE-3 ([ftie-3.md](ftie-3.md)), pendiente de cierre:
+  - FTIE-3 ([ftie-3.md](ftie-3.md)), cerrado en `acb0afa`:
     - Authorization Registry, desafío firmado con SSHSIG y trust v2.
     - En modo `enforced` dejan de reproducirse R3, R3c, R4 y R7 (filas `/E` de `ftie-repro.ts`).
     - R3 queda corregido también en `legacy`: se eliminó `--ci` de approve, reject y unblock.
     - **Sigue abierto:** R1 y R5 (FTIE-4).
     - Este repositorio sigue en `legacy` hasta que la persona active el registro (ftie-3.md §16). Mientras
       tanto, R3c, R4 y R7 se reproducen aquí.
-  - FTIE-4 ([ftie-4.md](ftie-4.md)), pendiente de cierre:
+  - FTIE-4 ([ftie-4.md](ftie-4.md)), cerrado en `4e38b94`:
     - Approval Integrity Gate: R1 deja de reproducirse en legacy y en enforced. Un contenido, HEAD o
       configuración distintos invalidan la espera y la tarea vuelve a `RUNNING`.
     - Commit Integrity Engine, attestation y `foker commit verify`. R5 deja de reproducirse: un commit
@@ -132,7 +136,7 @@ suscripciones y contenido efectivo tras compactación.
       ledger inconsistente.
     - **Sigue abierto:** no cambia R3c, R4 ni R7. Requiere la activación humana de `enforced` y FTIE-6/7.
 - **FSDE-P1-09 · Locks y escrituras del ledger de tareas sin recuperación ni durabilidad** (resuelto en
-  software en FTIE-5, pendiente de cierre; la durabilidad ante cortes de energía sigue como hipótesis;
+  software en FTIE-5, cerrado en `b57a81b`; la durabilidad ante cortes de energía sigue como hipótesis;
   FTIE-0, por inspección):
   - `withLock` (`packages/engine/src/tasks/storage.ts`) no detecta locks huérfanos. Un proceso que muere
     dentro del cuerpo deja el ledger «ocupado» de forma indefinida. Falla cerrado, pero afecta a la
@@ -153,6 +157,38 @@ suscripciones y contenido efectivo tras compactación.
     - `foker recover` para tareas, commits publicados y consumos de autorización.
     - Probado con `SIGKILL` en 13 puntos.
     - Sin probar con cortes de energía reales: queda para FTIE-6.
+- **FSDE-P1-10 · `verify-commit` da `verified` con attestation declarativa o sin evidencia** (FTIE-6;
+  corregido en el candidato de FTIE-6 con autorización del 2026-12-11, pendiente de commit):
+  - Causa: `packages/engine/src/integrity/verify-commit.ts` solo devuelve `failed` si algún check es
+    `fail`. Evidencia y autorización `unavailable` cuentan como éxito. La attestation (nota Git) no está
+    firmada: su digest lo recalcula quien la escribe.
+  - Reproducción: `node scripts/ftie-repro.ts`, casos V1 y V4 ([evidencia](evidence/ftie-6-repro.md)).
+    Un proceso del usuario sin clave crea un commit fuera de Foker con trailers y una attestation
+    `level: none` forjada: `verify-commit --require` → `verified`. En un clon sin `.foker/` (CI) un
+    commit legítimo y uno forjado son indistinguibles.
+  - Garantía afectada: ADR-048, decisión 8 (las notas no bastan por sí mismas) y la fila A7 de la matriz
+    de ftie.md §3. Precondición: escribir en `refs/notes/foker-attest` (A5, o A7 si las notas se empujan).
+  - Corrección: contrato `verified`/`failed`/`indeterminate`. La autorización exigida la decide la policy
+    del padre ∪ la del commit con el diff, no `level`. Detalle en [ftie-6.md §6](ftie-6.md).
+  - Límite: en CI sin evidencia el resultado es `indeterminate`. La autenticidad de la attestation no es
+    demostrable sin firma (ver ftie-6.md §6).
+- **FSDE-P1-11 · Revocación evaluada con `authorization.at`, que no está firmado** (FTIE-6; corregido en
+  el candidato de FTIE-6, pendiente de commit):
+  - Causa: `verify-commit.ts` acepta una firma válida de una identidad revocada si
+    `revocation.at > authorization.at`. Ese campo lo escribe quien crea la attestation.
+  - Reproducción: caso V3. Quien conserva la clave revocada (A9) firma un desafío propio para un árbol
+    forjado y fecha `at` antes de la revocación → `verified`, con «identidad revocada después».
+  - El `issued_at` firmado tampoco sirve como ancla: lo controla quien firma. Sin una referencia
+    temporal confiable, una firma de una clave revocada no puede fecharse.
+  - Corrección: la firma de una identidad no confiable hoy queda `unavailable` (resultado `indeterminate`).
+    `authorization.at` ya no se usa. Las firmas legítimas de claves rotadas también dejan de verificarse
+    (ver ftie-6.md §6).
+- **FSDE-P3-06 · Operación fuera del catálogo en un desafío de tarea da `TypeError`** (FTIE-6; corregido
+  en el candidato, pendiente de commit):
+  - Hallado con el PBT de mutaciones (`ftie6-authz-pbt.test.ts`): 14 de 500 mutaciones de `operation`.
+  - `taskSubject` indexaba `OPERATION_SPECS[operation]` sin comprobar la clave. Fallaba cerrado (rechazo),
+    pero con un error no tipado.
+  - Corrección: `Object.hasOwn` y `AuthorizationError('operation_mismatch')`. Sin cambio de protocolo.
 - **FSDE-P2-06 · `static-security` en rojo en el propio repo** (anterior al incremento 3): las
   reglas se detectan a sí mismas (`packages/policy/src/security/rules.ts:119,123,137`) y
   `packages/policy/src/dependencies/sbom.ts:14` (FKR-SEC-010). El perfil `security` del repo falla
