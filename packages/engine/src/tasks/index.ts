@@ -562,6 +562,7 @@ export class TaskStore {
       }
       if (!result && integrity) result = await createVerifiedCommit(this.root, task, events, integrity, options);
       if (!result) throw new FokerError('FKR-TSK-002', 'Commit no realizado');
+      if (result.recovered) await this.assertRecoverable(result.commit);
       await this.move(
         task,
         'COMPLETED',
@@ -584,6 +585,19 @@ export class TaskStore {
     if (invalidated) throw invalidated;
     if (!result) throw new FokerError('FKR-TSK-002', 'Commit no realizado');
     return { task, commit: result };
+  }
+  /**
+   * Compuerta de toda recuperación: nunca completa un commit que el verificador independiente rechaza
+   * (trailers contradictorios, evidencia de otro intento, attestation que no corresponde).
+   */
+  private async assertRecoverable(commit: string): Promise<void> {
+    const verdict = await verifyCommit(this.root, commit, { require: true });
+    if (verdict.status !== 'failed') return;
+    const failed = verdict.checks.filter((c) => c.status === 'fail').map((c) => c.name);
+    throw new FokerError(
+      'FKR-TSK-002',
+      `verifyCommit rechaza ${commit} (${failed.join(', ')}). Recuperación indeterminada: requiere intervención humana.`,
+    );
   }
   private async published(task: TaskRecord, events: TaskEvent[]): Promise<PublishedCommit> {
     const { sealed } = await sealedFromLedger(this.root, events);
@@ -621,17 +635,7 @@ export class TaskStore {
         );
       if (found.kind !== 'attested') return;
       const r = found.result;
-      // Compuerta final: la recuperación nunca completa un commit que el verificador independiente rechaza
-      // (trailers contradictorios, evidencia de otro intento, nota con bytes distintos de la canónica).
-      const verdict = await verifyCommit(this.root, r.commit, { require: true });
-      if (verdict.status === 'failed')
-        throw new FokerError(
-          'FKR-TSK-002',
-          `verifyCommit rechaza ${r.commit} (${verdict.checks
-            .filter((c) => c.status === 'fail')
-            .map((c) => c.name)
-            .join(', ')}). Recuperación indeterminada: requiere intervención humana.`,
-        );
+      await this.assertRecoverable(r.commit);
       await this.move(task, 'COMPLETED', 'foker', 'committed_recovered', undefined, false, {
         commit: {
           sha: r.commit,
