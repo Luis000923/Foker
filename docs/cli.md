@@ -7,7 +7,7 @@ Generado desde el registro de comandos. Regenerar con `UPDATE_SNAPSHOTS=1 ./node
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
 | --dry-run | boolean | false | Previsualiza archivos sin escribir |
-| --cwd | string | "" | Directorio de trabajo |
+| --cwd | string | "" | Raíz del proyecto; por defecto, el directorio más cercano hacia arriba con foker.config.yaml |
 | --config | string | "" | Ruta de configuración |
 | --json | boolean | false | Salida JSON |
 | --quiet | boolean | false | Suprime salida humana |

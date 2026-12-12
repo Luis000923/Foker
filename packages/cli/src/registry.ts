@@ -53,7 +53,7 @@ export const commands = [
 ];
 export const globalFlags = [
   flag('dry-run', 'boolean', 'Previsualiza archivos sin escribir'),
-  flag('cwd', 'string', 'Directorio de trabajo'),
+  flag('cwd', 'string', 'Raíz del proyecto; por defecto, el directorio más cercano hacia arriba con foker.config.yaml'),
   flag('config', 'string', 'Ruta de configuración'),
   ...['json', 'quiet', 'debug', 'no-color', 'ci', 'non-interactive', 'version', 'help'].map((name) =>
     flag(
