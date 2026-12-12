@@ -1,5 +1,5 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import { join, relative, resolve } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { FokerError, hashCanonicalJson, matchGlobs, normalizePath } from '@foker/core';
 import { DEFAULT_POLICY } from '@foker/policy';
 import {
@@ -103,7 +103,8 @@ export class TaskStore {
       checked('task', task);
       return task;
     } catch (error) {
-      const file = relative(this.root, this.path(id));
+      // Ruta con / en todos los sistemas, como los identificadores de archivo de Foker.
+      const file = relative(this.root, this.path(id)).split(sep).join('/');
       throw new FokerError(
         'FKR-TSK-006',
         `Registro de tarea corrupto: ${file} (${error instanceof Error ? error.message : String(error)})`,
