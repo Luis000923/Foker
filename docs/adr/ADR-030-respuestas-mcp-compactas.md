@@ -23,7 +23,7 @@ El ledger, el snapshot completo y sus hashes permanecen íntegros.
 foker_check y foker_task_submit omiten output_tail en checks pass; los demás
 estados conservan su salida sin secuencias ANSI. Los findings no se modifican
 por esta proyección. La redacción y los límites de seguridad MCP siguen aplicándose.
-La CLI conserva sus respuestas completas.
+La CLI conserva sus respuestas completas (salvo `task begin`, véase ADR-049).
 
 mcp-tools.json define variantes exclusivas del transporte: baseline con contadores
 opcionales y checkResult con output_tail opcional. Aceptan también las salidas

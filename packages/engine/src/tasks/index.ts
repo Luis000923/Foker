@@ -41,7 +41,7 @@ import { type JournalRecovery, recoverTaskJournal, TXN_SUFFIX, writeTaskTransact
 import { atomicJson, withLock } from './storage.js';
 import { taskId } from './ulid.js';
 
-export { BaselineTamperedError, diffSinceBaseline } from './baseline.js';
+export { BASELINE_DIRTY_SAMPLE, BaselineTamperedError, diffSinceBaseline, projectBaseline } from './baseline.js';
 export { assertTransition, nextAction, TRANSITIONS } from './fsm.js';
 export { atomicJson, withLock } from './storage.js';
 export { taskId } from './ulid.js';

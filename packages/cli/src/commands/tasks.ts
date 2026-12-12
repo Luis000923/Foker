@@ -10,6 +10,7 @@ import {
   loadConfig,
   openEngine,
   parseChallenge,
+  projectBaseline,
   recoverRepository,
   submitTask,
   TaskStore,
@@ -17,7 +18,7 @@ import {
   verifyCommit,
   verifyTask,
 } from '@foker/engine';
-import type { ProjectMap } from '@foker/schemas';
+import type { ProjectMap, TaskRecord } from '@foker/schemas';
 import { type Command, type Context, flag } from '../types.js';
 import { formatValidation } from './report.js';
 
@@ -165,6 +166,8 @@ export const taskCommands: Command[] = [
         undefined,
         { commit_required: Boolean(ctx.flags['commit']) },
       );
+      // ADR-049: misma proyección que MCP; la lista completa sigue en `task status ID`.
+      data = { ...(data as TaskRecord), baseline: projectBaseline((data as TaskRecord).baseline) };
     } else if (action === 'submit') {
       const isolation = ctx.flags['isolation'] ? String(ctx.flags['isolation']) : undefined;
       if (isolation !== undefined && isolation !== 'in_place' && isolation !== 'snapshot')
