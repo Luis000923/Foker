@@ -52,6 +52,7 @@ try {
       return Buffer.concat(chunks).toString('utf8');
     },
     isTTY: Boolean(process.stdin.isTTY),
+    stderrIsTTY: Boolean(process.stderr.isTTY),
   });
   if (cancelled && process.exitCode === 2) process.exitCode = 130;
 } finally {

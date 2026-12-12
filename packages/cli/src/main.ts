@@ -4,17 +4,23 @@ import { type ParseArgsConfig, parseArgs } from 'node:util';
 import { FokerError } from '@foker/core';
 import { drainGitWarnings } from '@foker/engine';
 import { errorCode } from '@foker/schemas';
-import { commands, globalFlags, help } from './registry.js';
+import { commands, globalFlags, groupHelp, help, isGroup, overview, suggest, topLevelNames } from './registry.js';
+import { findProjectRoot } from './root.js';
 import type { Message, Result } from './types.js';
 export interface IO {
   stdout(text: string): void;
   stderr(text: string): void;
   isTTY: boolean;
+  /** stderr es un terminal: habilita color en diagnósticos (nunca en stdout ni en JSON). */
+  stderrIsTTY?: boolean;
   confirm?: (message: string) => Promise<boolean>;
   prompt?: (message: string) => Promise<string>;
   trustBaseDir?: string;
   stdin?: () => Promise<string>;
 }
+const withHint = (error: FokerError, hint: string) => Object.assign(error, { hint });
+/** Comandos que crean un proyecto o fijan su raíz explícitamente: usan el directorio actual tal cual. */
+const ROOTLESS = new Set(['init', 'spec', 'autofoker', 'mcp']);
 const version = (createRequire(import.meta.url)('../package.json') as { version: string }).version;
 export async function main(argv: string[], env: NodeJS.ProcessEnv, io: IO): Promise<number> {
   const start = performance.now();
@@ -81,22 +87,39 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv, io: IO): Prom
         throw new FokerError('FKR-INP-001', `Flag inválido para ${commandName}: --${token.name}`);
     }
     const args = parsed.positionals.slice(command?.name.split(' ').length ?? 0);
-    if (parsed.positionals.length && !command) {
-      const group = commands.filter((c) => c.name.startsWith(`${commandName} `)).map((c) => c.name);
-      throw new FokerError(
-        'FKR-INP-001',
-        group.length
-          ? `Comando desconocido: ${commandName}. Subcomandos: ${group.join(', ')}`
-          : `Comando desconocido: ${commandName}`,
+    // `foker task` sin subcomando: ayuda del grupo, como `gh pr`. Con un subcomando inexistente, error de uso.
+    const groupOnly = !command && parsed.positionals.length === 1 && isGroup(commandName);
+    if (parsed.positionals.length && !command && !groupOnly) {
+      const group = isGroup(commandName) ? commands.filter((c) => c.name.startsWith(`${commandName} `)) : [];
+      const wanted = group.length ? parsed.positionals.slice(0, 2).join(' ') : commandName;
+      const guess = suggest(wanted, group.length ? group.map((c) => c.name) : topLevelNames());
+      throw withHint(
+        new FokerError(
+          'FKR-INP-001',
+          group.length
+            ? `Subcomando desconocido: ${wanted}. Subcomandos: ${group.map((c) => c.name).join(', ')}`
+            : `Comando desconocido: ${commandName}`,
+        ),
+        guess ? `¿Quisiste decir «foker ${guess}»? Lista completa: foker --help` : 'Lista de comandos: foker --help',
       );
     }
     if (command && args.length > command.maxArgs)
-      throw new FokerError('FKR-INP-001', `Argumentos inválidos para ${command.name}`);
+      throw withHint(
+        new FokerError(
+          'FKR-INP-001',
+          `Demasiados argumentos para ${command.name}: admite ${command.maxArgs}, recibió ${args.length}`,
+        ),
+        `Uso: foker ${command.name} --help (entrecomilla los textos con espacios)`,
+      );
     if (parsed.values['version']) {
       result.data = { version };
       human = `${version}\n`;
     } else if (parsed.values['help'] || !command) {
-      human = help(command?.name);
+      human = groupOnly
+        ? groupHelp(commandName)
+        : parsed.values['help'] || command
+          ? help(command?.name)
+          : overview(version);
       result.data = { help: human };
     } else {
       const flags: Record<string, boolean | string | string[]> = {};
@@ -112,7 +135,13 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv, io: IO): Prom
         ...(io.trustBaseDir ? { trustBaseDir: io.trustBaseDir } : {}),
         ...(io.stdin ? { stdin: io.stdin } : {}),
         display: io.stderr,
-        cwd: resolve(String(flags['cwd'] || process.cwd())),
+        // --cwd es explícito y se respeta; sin él, se sube hasta la raíz del proyecto (foker.config.yaml)
+        // para que `foker map`, `foker task …` o los hooks funcionen igual desde cualquier subdirectorio.
+        cwd: flags['cwd']
+          ? resolve(String(flags['cwd']))
+          : ROOTLESS.has(command.name)
+            ? process.cwd()
+            : findProjectRoot(process.cwd()),
         flags,
         args,
         nonInteractive: ci || Boolean(flags['non-interactive']) || !io.isTTY,
@@ -130,7 +159,8 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv, io: IO): Prom
           ? new FokerError(error.code as ConstructorParameters<typeof FokerError>[0], error.message)
           : new FokerError('FKR-INT-001', error instanceof Error ? error.message : String(error));
     result.exitCode = errorCode(failure.code)?.exit ?? 10;
-    errors.push({ code: failure.code, message: failure.message });
+    const hint = (error as { hint?: unknown }).hint;
+    errors.push({ code: failure.code, message: failure.message, ...(typeof hint === 'string' ? { hint } : {}) });
     if (debug && !mcpMode) io.stderr(`${failure.stack ?? failure.message}\n`);
   }
   // Modo degradado: `git` ausente no rompe el comando, pero el aviso debe verse.
@@ -150,9 +180,19 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv, io: IO): Prom
       `${JSON.stringify({ schema: 'foker.cli/v1', command: commandName, ok: result.exitCode === 0, exit_code: result.exitCode, data: result.data, warnings: result.warnings, errors, duration_ms: duration })}\n`,
     );
   else {
-    for (const error of errors) io.stderr(`${error.code}: ${error.message}\n`);
+    // El hint dice cómo resolverlo: sin él, el mensaje humano solo dice qué falló.
+    const colored =
+      Boolean(io.stderrIsTTY) &&
+      !ci &&
+      !argv.includes('--no-color') &&
+      env['NO_COLOR'] === undefined &&
+      env['TERM'] !== 'dumb';
+    const paint = (code: string, text: string) => (colored ? `\x1b[${code}m${text}\x1b[0m` : text);
+    const line = (m: Message, tone: string) =>
+      `${paint(tone, m.code)}: ${m.message}\n${m.hint ? `${paint('2', `  ayuda: ${m.hint}`)}\n` : ''}`;
+    for (const error of errors) io.stderr(line(error, '31'));
     if (!quiet) {
-      for (const warning of result.warnings) io.stderr(`${warning.code}: ${warning.message}\n`);
+      for (const warning of result.warnings) io.stderr(line(warning, '33'));
       if (!errors.length) {
         const data = result.data as { files?: number; symbols?: number; plannedFiles?: string[] } | null;
         const summary = data?.plannedFiles
