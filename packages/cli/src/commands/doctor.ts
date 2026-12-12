@@ -1,11 +1,12 @@
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { appendFile, mkdir, readFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { estimateTokens, versionInfo } from '@foker/core';
-import { FOKER_GITIGNORE_RULES, FokerError, isTrusted, loadConfig, matchGlobs } from '@foker/engine';
+import { FOKER_GITIGNORE_RULES, FokerError, isTrusted, loadConfig, matchGlobs, windowsExecutable } from '@foker/engine';
 import { type HostId, hostBinaries, MANIFEST_PATH } from '@foker/integrations';
+import { externalPath, hostSpawn } from '../host-spawn.js';
 import { type Command, flag } from '../types.js';
 import { runSync } from './sync.js';
 
@@ -32,14 +33,57 @@ export interface Check {
   hint?: string;
 }
 
+type Probe = (command: string, args: string[]) => Promise<void>;
+
+/**
+ * Sonda por código de salida. En Windows los CLI instalados con npm son shims `.cmd`:
+ * `execFile` no aplica PATHEXT y Node rechaza `.cmd` sin shell, así que se resuelven
+ * y se lanzan con el cmd.exe del sistema como en `runCheck` (FPC-005, ADR-022). Un
+ * binario cuyo destino real está en el proyecto no se ejecuta; el PATH del hijo excluye
+ * el proyecto. En POSIX se conserva la invocación directa por nombre.
+ */
+export function hostProbe(
+  root: string,
+  env: NodeJS.ProcessEnv,
+  {
+    platform = process.platform,
+    resolveWindows = windowsExecutable,
+    run = exec,
+    real = realpath,
+  }: {
+    platform?: NodeJS.Platform;
+    resolveWindows?: typeof windowsExecutable;
+    run?: typeof exec;
+    real?: (path: string) => Promise<string>;
+  } = {},
+): Probe {
+  return async (command, args) => {
+    let spawnable = { executable: command, args, cwd: root, env, windowsVerbatimArguments: false };
+    if (platform === 'win32') {
+      const realRoot = await real(root);
+      const path = await externalPath(env, realRoot, platform, real);
+      // Se resuelve con el PATH ya filtrado: una entrada del proyecto no puede aportar el host.
+      const resolved = await resolveWindows(command, realRoot, { ...env, PATH: path.join(';') });
+      if (!resolved) throw new Error(`${command} no está en PATH`);
+      spawnable = hostSpawn(await real(resolved), args, realRoot, env, path, platform);
+    }
+    await run(spawnable.executable, spawnable.args, {
+      cwd: spawnable.cwd,
+      env: spawnable.env,
+      timeout: 5000,
+      maxBuffer: 64 * 1024,
+      windowsHide: true,
+      windowsVerbatimArguments: spawnable.windowsVerbatimArguments,
+    });
+  };
+}
+
 /** Consulta únicamente el código de salida: nunca incorpora la salida de autenticación. */
 export async function checkHost(
   target: HostId,
   root: string,
   env: NodeJS.ProcessEnv,
-  probe: (command: string, args: string[]) => Promise<void> = async (command, args) => {
-    await exec(command, args, { cwd: root, env, timeout: 5000, maxBuffer: 64 * 1024 });
-  },
+  probe: Probe = hostProbe(root, env),
 ): Promise<Check[]> {
   const command = hostBinaries[target];
   const id = `host:${target}`;

@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { realpath } from 'node:fs/promises';
-import { basename, delimiter, dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { FokerError, isTrusted, loadConfig } from '@foker/engine';
@@ -12,10 +12,16 @@ import {
   executionRoute,
   hostBinaries,
 } from '@foker/integrations';
+import { envValue, externalPath, hostSpawn, insideDir } from '../host-spawn.js';
 import { type Command, flag } from '../types.js';
 import { manageExecution } from './agent-files.js';
 
 const bin = fileURLToPath(new URL('../bin.js', import.meta.url));
+
+/** Nombre del cliente sin la extensión ejecutable; los shims `.cmd`/`.bat` de npm solo en Windows. */
+export function clientBinaryName(path: string, platform: NodeJS.Platform = process.platform): string {
+  return basename(path).replace(platform === 'win32' ? /\.(exe|cmd|bat)$/i : /\.exe$/i, '');
+}
 const checkFlag = flag('expose-check', 'string[]', 'Check revisado que se publica por MCP (repetible)');
 const verbs = {
   detect: 'Identifica marcadores del cliente sin ejecutar programas del proyecto',
@@ -44,25 +50,28 @@ export const agentCommands: Command[] = Object.entries(verbs).map(([verb, descri
       const hints = detectExecutionHosts((p) => existsSync(join(root, p)), ctx.env);
       const path = String(ctx.flags['client-bin'] || '');
       if (!path) return ok(hints);
-      const client = Object.entries(hostBinaries).find(([, name]) => name === basename(path).replace(/\.exe$/i, ''));
+      const client = Object.entries(hostBinaries).find(([, name]) => name === clientBinaryName(path));
       if (!client || !isAbsolute(path))
         throw new FokerError('FKR-INP-001', 'Se requiere un binario conocido con ruta absoluta.');
       const binary = await realpath(path);
-      const search = (ctx.env['PATH'] ?? '')
-        .split(delimiter)
-        .filter((p) => isAbsolute(p) && p !== root && !p.startsWith(`${root}${sep}`));
+      const search = await externalPath(ctx.env, root);
+      const pathDir = await realpath(dirname(path));
       const rel = relative(root, binary);
       if (
         (!rel.startsWith(`..${sep}`) && !isAbsolute(rel)) ||
-        !search.includes(dirname(path)) ||
-        basename(binary).replace(/\.exe$/i, '') !== client[1]
+        !search.some((dir) => insideDir(dir, pathDir) && insideDir(pathDir, dir)) ||
+        clientBinaryName(binary) !== client[1]
       )
         throw new FokerError('FKR-POL-001', 'El sondeo acepta solo el cliente instalado en PATH, fuera del proyecto.');
-      const { stdout } = await promisify(execFile)(binary, ['--version'], {
-        cwd: dirname(binary),
-        env: { PATH: search.join(delimiter), HOME: ctx.env['HOME'], SystemRoot: ctx.env['SystemRoot'] },
+      const env = { HOME: ctx.env['HOME'], SystemRoot: envValue(ctx.env, 'SystemRoot') };
+      const spawnable = hostSpawn(binary, ['--version'], root, env, search);
+      const { stdout } = await promisify(execFile)(spawnable.executable, spawnable.args, {
+        cwd: spawnable.cwd,
+        env: spawnable.env,
         timeout: 3000,
         maxBuffer: 4096,
+        windowsHide: true,
+        windowsVerbatimArguments: spawnable.windowsVerbatimArguments,
       });
       return ok({ ...hints, installed: client[0], version: stdout.match(/\b\d+\.\d+\.\d+\b/)?.[0] ?? null });
     }
