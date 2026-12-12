@@ -1,7 +1,13 @@
 #!/usr/bin/env node
+import module from 'node:module';
 import { createInterface, type Interface } from 'node:readline/promises';
-import { FokerError } from '@foker/core';
-import { main } from './main.js';
+
+// Caché de bytecode de V8 entre ejecuciones (Node ≥ 22.1): el arranque es sobre todo carga de módulos.
+// Node la invalida por hash del contenido; NODE_DISABLE_COMPILE_CACHE=1 la desactiva. Debe activarse antes
+// de cargar el resto, por eso main y core se importan de forma dinámica.
+module.enableCompileCache?.();
+const { FokerError } = await import('@foker/core');
+const { main } = await import('./main.js');
 
 // Una sola interfaz para toda la sesión: con varias, las líneas ya leídas de stdin se perderían.
 let rl: Interface | undefined;
