@@ -213,5 +213,6 @@ describe('FTIE-6 · integridad Git de task.commit', () => {
     const notes = git(r.root, 'notes', `--ref=${NOTES_REF}`, 'list').split('\n').filter(Boolean);
     expect(notes.length).toBe(20);
     expect(readFileSync(join(other, 'src/a.ts'), 'utf8')).toBe('export const a = 109;\n');
-  }, 120_000);
+    // Git for Windows es varias veces más lento lanzando procesos: 20 commits concurrentes superan 120 s.
+  }, 300_000);
 });

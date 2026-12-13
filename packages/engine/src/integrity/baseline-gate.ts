@@ -10,10 +10,10 @@
  * `begin` se adopta de forma explícita: entra en el delta de seguridad que ven scope, policy y
  * secret-scan, y queda registrada en la evidencia sellada. Abrir la tarea tarde no excluye nada.
  */
-import { lstat, readFile, readlink } from 'node:fs/promises';
+import { lstat, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { TaskChange } from '@foker/schemas';
-import { gitOptional } from './git-io.js';
+import { gitOptional, readLinkGit } from './git-io.js';
 import { blobOid, treeEntries } from './snapshot.js';
 
 export interface PreexistingChange extends TaskChange {
@@ -26,7 +26,7 @@ async function currentEntry(root: string, path: string, format: 'sha1' | 'sha256
   const full = join(root, path);
   const stat = await lstat(full).catch(() => null);
   if (!stat) return null;
-  if (stat.isSymbolicLink()) return { mode: '120000', oid: blobOid(Buffer.from(await readlink(full)), format) };
+  if (stat.isSymbolicLink()) return { mode: '120000', oid: blobOid(await readLinkGit(full), format) };
   if (!stat.isFile()) return { mode: 'other', oid: '' };
   return { mode: stat.mode & 0o111 ? '100755' : '100644', oid: blobOid(await readFile(full), format) };
 }

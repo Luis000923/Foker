@@ -1,12 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { constants } from 'node:fs';
-import { lstat, mkdir, mkdtemp, open, readdir, readFile, readlink, realpath, rm, symlink } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, open, readdir, readFile, realpath, rm, symlink } from 'node:fs/promises';
 import { hostname, tmpdir } from 'node:os';
 import { dirname, join, sep } from 'node:path';
 import { FokerError } from '@foker/core';
 import { registerIsolatedGitRoot, unregisterIsolatedGitRoot } from '../git.js';
 import { compareBytes, sha256 } from './canonical.js';
-import { gitRaw, splitZ } from './git-io.js';
+import { gitRaw, readLinkGit, splitZ } from './git-io.js';
 import { blobOid, type RepoInfo, repoInfo } from './snapshot.js';
 
 /**
@@ -227,7 +227,7 @@ export async function verifySnapshot(env: SnapshotEnvironment): Promise<Snapshot
     }
     if (entry.mode === '120000') {
       if (!st.isSymbolicLink()) drift.type_changed.push(path);
-      else if (blobOid(await readlink(target, { encoding: 'buffer' }), format) !== entry.oid) drift.modified.push(path);
+      else if (blobOid(await readLinkGit(target), format) !== entry.oid) drift.modified.push(path);
       continue;
     }
     if (!st.isFile()) {
