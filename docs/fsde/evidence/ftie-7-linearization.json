@@ -1,0 +1,606 @@
+{
+  "generated_at": "2026-12-12T05:05:48.342Z",
+  "machine": {
+    "cpus": 16,
+    "node": "v22.23.2",
+    "platform": "linux",
+    "tmp": "/tmp"
+  },
+  "reps": 5,
+  "samples": 15,
+  "results": [
+    {
+      "variant": "baseline",
+      "scenario": "uncontended",
+      "k": 1,
+      "latency_ms": {
+        "n": 15,
+        "p50": 220.4,
+        "p95": 231.5,
+        "p99": 231.5,
+        "max": 231.5
+      }
+    },
+    {
+      "variant": "baseline",
+      "scenario": "same",
+      "k": 2,
+      "reps": 5,
+      "latency_ms": {
+        "n": 10,
+        "p50": 227.5,
+        "p95": 285.3,
+        "p99": 285.3,
+        "max": 285.3
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 246,
+        "p95": 286,
+        "p99": 286,
+        "max": 286
+      },
+      "throughput_ops_s": 7.9,
+      "accepted": 5,
+      "rejected": 5
+    },
+    {
+      "variant": "baseline",
+      "scenario": "distinct",
+      "k": 2,
+      "reps": 5,
+      "latency_ms": {
+        "n": 10,
+        "p50": 226.5,
+        "p95": 237.8,
+        "p99": 237.8,
+        "max": 237.8
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 227,
+        "p95": 238,
+        "p99": 238,
+        "max": 238
+      },
+      "throughput_ops_s": 8.7,
+      "accepted": 10,
+      "rejected": 0,
+      "est_hold_ms": 115.3
+    },
+    {
+      "variant": "baseline",
+      "scenario": "race",
+      "k": 2,
+      "reps": 5,
+      "latency_ms": {
+        "n": 10,
+        "p50": 251.5,
+        "p95": 258.7,
+        "p99": 258.7,
+        "max": 258.7
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 254,
+        "p95": 259,
+        "p99": 259,
+        "max": 259
+      },
+      "throughput_ops_s": 7.9,
+      "accepted": 10,
+      "rejected": 0,
+      "linearization_violations": 10
+    },
+    {
+      "variant": "baseline",
+      "scenario": "same",
+      "k": 4,
+      "reps": 5,
+      "latency_ms": {
+        "n": 20,
+        "p50": 262.9,
+        "p95": 308.1,
+        "p99": 311.8,
+        "max": 311.8
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 307,
+        "p95": 312,
+        "p99": 312,
+        "max": 312
+      },
+      "throughput_ops_s": 13.2,
+      "accepted": 5,
+      "rejected": 15
+    },
+    {
+      "variant": "baseline",
+      "scenario": "distinct",
+      "k": 4,
+      "reps": 5,
+      "latency_ms": {
+        "n": 20,
+        "p50": 267,
+        "p95": 274.4,
+        "p99": 283.8,
+        "max": 283.8
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 272,
+        "p95": 284,
+        "p99": 284,
+        "max": 284
+      },
+      "throughput_ops_s": 14.6,
+      "accepted": 20,
+      "rejected": 0,
+      "est_hold_ms": 68.5
+    },
+    {
+      "variant": "baseline",
+      "scenario": "race",
+      "k": 4,
+      "reps": 5,
+      "latency_ms": {
+        "n": 20,
+        "p50": 281.9,
+        "p95": 301.2,
+        "p99": 307.5,
+        "max": 307.5
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 284,
+        "p95": 308,
+        "p99": 308,
+        "max": 308
+      },
+      "throughput_ops_s": 13.8,
+      "accepted": 20,
+      "rejected": 0,
+      "linearization_violations": 20
+    },
+    {
+      "variant": "baseline",
+      "scenario": "same",
+      "k": 8,
+      "reps": 5,
+      "latency_ms": {
+        "n": 40,
+        "p50": 366.7,
+        "p95": 459.2,
+        "p99": 460.6,
+        "max": 460.6
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 460,
+        "p95": 461,
+        "p99": 461,
+        "max": 461
+      },
+      "throughput_ops_s": 17.7,
+      "accepted": 5,
+      "rejected": 35
+    },
+    {
+      "variant": "baseline",
+      "scenario": "distinct",
+      "k": 8,
+      "reps": 5,
+      "latency_ms": {
+        "n": 40,
+        "p50": 393.4,
+        "p95": 412.9,
+        "p99": 424.2,
+        "max": 424.2
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 412,
+        "p95": 425,
+        "p99": 425,
+        "max": 425
+      },
+      "throughput_ops_s": 19.5,
+      "accepted": 40,
+      "rejected": 0,
+      "est_hold_ms": 51.4
+    },
+    {
+      "variant": "baseline",
+      "scenario": "race",
+      "k": 8,
+      "reps": 5,
+      "latency_ms": {
+        "n": 40,
+        "p50": 409.9,
+        "p95": 433,
+        "p99": 435.3,
+        "max": 435.3
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 434,
+        "p95": 436,
+        "p99": 436,
+        "max": 436
+      },
+      "throughput_ops_s": 18.6,
+      "accepted": 40,
+      "rejected": 0,
+      "linearization_violations": 40
+    },
+    {
+      "variant": "baseline",
+      "scenario": "same",
+      "k": 16,
+      "reps": 5,
+      "latency_ms": {
+        "n": 80,
+        "p50": 647.4,
+        "p95": 836.5,
+        "p99": 936.5,
+        "max": 936.5
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 838,
+        "p95": 937,
+        "p99": 937,
+        "max": 937
+      },
+      "throughput_ops_s": 18.7,
+      "accepted": 5,
+      "rejected": 75
+    },
+    {
+      "variant": "baseline",
+      "scenario": "distinct",
+      "k": 16,
+      "reps": 5,
+      "latency_ms": {
+        "n": 80,
+        "p50": 728.8,
+        "p95": 793,
+        "p99": 817.7,
+        "max": 817.7
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 747,
+        "p95": 822,
+        "p99": 822,
+        "max": 822
+      },
+      "throughput_ops_s": 20.8,
+      "accepted": 80,
+      "rejected": 0,
+      "est_hold_ms": 48
+    },
+    {
+      "variant": "baseline",
+      "scenario": "race",
+      "k": 16,
+      "reps": 5,
+      "latency_ms": {
+        "n": 80,
+        "p50": 767.1,
+        "p95": 844.8,
+        "p99": 886.3,
+        "max": 886.3
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 792,
+        "p95": 887,
+        "p99": 887,
+        "max": 887
+      },
+      "throughput_ops_s": 19.4,
+      "accepted": 80,
+      "rejected": 0,
+      "linearization_violations": 80
+    },
+    {
+      "variant": "candidate",
+      "scenario": "uncontended",
+      "k": 1,
+      "latency_ms": {
+        "n": 15,
+        "p50": 226.3,
+        "p95": 243.5,
+        "p99": 243.5,
+        "max": 243.5
+      }
+    },
+    {
+      "variant": "candidate",
+      "scenario": "same",
+      "k": 2,
+      "reps": 5,
+      "latency_ms": {
+        "n": 10,
+        "p50": 234.9,
+        "p95": 264,
+        "p99": 264,
+        "max": 264
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 255,
+        "p95": 264,
+        "p99": 264,
+        "max": 264
+      },
+      "throughput_ops_s": 7.8,
+      "accepted": 5,
+      "rejected": 5
+    },
+    {
+      "variant": "candidate",
+      "scenario": "distinct",
+      "k": 2,
+      "reps": 5,
+      "latency_ms": {
+        "n": 10,
+        "p50": 241.7,
+        "p95": 379.7,
+        "p99": 379.7,
+        "max": 379.7
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 369,
+        "p95": 380,
+        "p99": 380,
+        "max": 380
+      },
+      "throughput_ops_s": 5.4,
+      "accepted": 10,
+      "rejected": 0,
+      "est_hold_ms": 183.6
+    },
+    {
+      "variant": "candidate",
+      "scenario": "race",
+      "k": 2,
+      "reps": 5,
+      "latency_ms": {
+        "n": 10,
+        "p50": 318.3,
+        "p95": 458.6,
+        "p99": 458.6,
+        "max": 458.6
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 444,
+        "p95": 459,
+        "p99": 459,
+        "max": 459
+      },
+      "throughput_ops_s": 4.5,
+      "accepted": 0,
+      "rejected": 10,
+      "linearization_violations": 0
+    },
+    {
+      "variant": "candidate",
+      "scenario": "same",
+      "k": 4,
+      "reps": 5,
+      "latency_ms": {
+        "n": 20,
+        "p50": 281.5,
+        "p95": 339.3,
+        "p99": 350.2,
+        "max": 350.2
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 339,
+        "p95": 351,
+        "p99": 351,
+        "max": 351
+      },
+      "throughput_ops_s": 12.1,
+      "accepted": 5,
+      "rejected": 15
+    },
+    {
+      "variant": "candidate",
+      "scenario": "distinct",
+      "k": 4,
+      "reps": 5,
+      "latency_ms": {
+        "n": 20,
+        "p50": 394.1,
+        "p95": 657.7,
+        "p99": 657.8,
+        "max": 657.8
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 657,
+        "p95": 658,
+        "p99": 658,
+        "max": 658
+      },
+      "throughput_ops_s": 6.1,
+      "accepted": 20,
+      "rejected": 0,
+      "est_hold_ms": 163.2
+    },
+    {
+      "variant": "candidate",
+      "scenario": "race",
+      "k": 4,
+      "reps": 5,
+      "latency_ms": {
+        "n": 20,
+        "p50": 520.7,
+        "p95": 821.6,
+        "p99": 828,
+        "max": 828
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 787,
+        "p95": 829,
+        "p99": 829,
+        "max": 829
+      },
+      "throughput_ops_s": 5,
+      "accepted": 0,
+      "rejected": 20,
+      "linearization_violations": 0
+    },
+    {
+      "variant": "candidate",
+      "scenario": "same",
+      "k": 8,
+      "reps": 5,
+      "latency_ms": {
+        "n": 40,
+        "p50": 413.5,
+        "p95": 773.3,
+        "p99": 865.9,
+        "max": 865.9
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 504,
+        "p95": 867,
+        "p99": 867,
+        "max": 867
+      },
+      "throughput_ops_s": 13.9,
+      "accepted": 5,
+      "rejected": 35
+    },
+    {
+      "variant": "candidate",
+      "scenario": "distinct",
+      "k": 8,
+      "reps": 5,
+      "latency_ms": {
+        "n": 40,
+        "p50": 758,
+        "p95": 1326,
+        "p99": 1354.7,
+        "max": 1354.7
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 1327,
+        "p95": 1355,
+        "p99": 1355,
+        "max": 1355
+      },
+      "throughput_ops_s": 6,
+      "accepted": 40,
+      "rejected": 0,
+      "est_hold_ms": 166.1
+    },
+    {
+      "variant": "candidate",
+      "scenario": "race",
+      "k": 8,
+      "reps": 5,
+      "latency_ms": {
+        "n": 40,
+        "p50": 821.1,
+        "p95": 1452.6,
+        "p99": 1481.8,
+        "max": 1481.8
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 1453,
+        "p95": 1482,
+        "p99": 1482,
+        "max": 1482
+      },
+      "throughput_ops_s": 5.5,
+      "accepted": 0,
+      "rejected": 40,
+      "linearization_violations": 0
+    },
+    {
+      "variant": "candidate",
+      "scenario": "same",
+      "k": 16,
+      "reps": 5,
+      "latency_ms": {
+        "n": 80,
+        "p50": 619.7,
+        "p95": 789.5,
+        "p99": 895.4,
+        "max": 895.4
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 790,
+        "p95": 896,
+        "p99": 896,
+        "max": 896
+      },
+      "throughput_ops_s": 19.7,
+      "accepted": 5,
+      "rejected": 75
+    },
+    {
+      "variant": "candidate",
+      "scenario": "distinct",
+      "k": 16,
+      "reps": 5,
+      "latency_ms": {
+        "n": 80,
+        "p50": 1462.3,
+        "p95": 2494.6,
+        "p99": 2658.3,
+        "max": 2658.3
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 2605,
+        "p95": 2659,
+        "p99": 2659,
+        "max": 2659
+      },
+      "throughput_ops_s": 6.2,
+      "accepted": 80,
+      "rejected": 0,
+      "est_hold_ms": 161.9
+    },
+    {
+      "variant": "candidate",
+      "scenario": "race",
+      "k": 16,
+      "reps": 5,
+      "latency_ms": {
+        "n": 80,
+        "p50": 1547.1,
+        "p95": 2598.8,
+        "p99": 2740.2,
+        "max": 2740.2
+      },
+      "makespan_ms": {
+        "n": 5,
+        "p50": 2713,
+        "p95": 2741,
+        "p99": 2741,
+        "max": 2741
+      },
+      "throughput_ops_s": 5.9,
+      "accepted": 0,
+      "rejected": 80,
+      "linearization_violations": 0
+    }
+  ],
+  "violations": []
+}

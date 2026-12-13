@@ -19,7 +19,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { canonicalDigest, canonicalJson } from '../integrity/canonical.js';
 import { fsyncDir, writeDurable } from '../integrity/evidence.js';
-import { renameReplacing } from '../tasks/storage.js';
+import { renameReplacing, withLock } from '../tasks/storage.js';
 import { type AuthzChallenge, challengeBytes } from './challenge.js';
 import {
   AuthorizationError,
@@ -319,6 +319,18 @@ export async function replayRegistry(doc: RegistryDoc, options: VerifyOptions = 
 }
 
 // ── Almacenamiento ──────────────────────────────────────────────────────────
+
+/**
+ * FTIE-7.1 · Sección de linealización de confianza. Toda lectura del registro que decida un consumo L2 y toda
+ * escritura del registro ocurren bajo `registry.lock` (común a todos los worktrees). Orden global:
+ * `registry.lock` → lock de tarea; `withLock` rechaza la adquisición inversa y la reentrada.
+ */
+export function withRegistryLock<T>(commonDir: string, body: () => Promise<T>): Promise<T> {
+  return withLock(join(authzDir(commonDir), 'registry.lock'), body, {
+    order: 'registry',
+    busy: 'Registro de autorización ocupado',
+  });
+}
 
 export function authzDir(commonDir: string): string {
   return join(commonDir, 'foker', 'authz');

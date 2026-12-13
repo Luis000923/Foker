@@ -16,13 +16,14 @@ import {
   type AuthzMode,
   type AuthzOptions,
   issueChallenge,
+  refreshAuthz,
   resolveAuthz,
   type VerifiedAuthorization,
   verifyAuthorization,
 } from './authority.js';
 import { type AuthzChallenge, diffCanonical, type SignedAuthorization, type TrustSubject } from './challenge.js';
 import { AuthorizationError } from './model.js';
-import { identityUsable, verifyWithIdentity } from './registry.js';
+import { identityUsable, verifyWithIdentity, withRegistryLock } from './registry.js';
 import { consume } from './replay.js';
 
 export const TRUST_SCHEMA_V2 = 'foker.trust/2';
@@ -80,30 +81,36 @@ export async function grantTrust(
   auth: SignedAuthorization,
   options: TrustOptions = {},
 ): Promise<{ entry: TrustEntryV2; verified: VerifiedAuthorization }> {
-  const mode = await resolveAuthz(root, withBase(options));
-  if (mode.mode !== 'enforced')
+  const first = await resolveAuthz(root, withBase(options));
+  if (first.mode !== 'enforced')
     throw new AuthorizationError('registry_missing', 'Sin registro: usa «foker trust» interactivo (L1)');
-  const subject = await trustSubject(root, options.configPath);
-  const verified = await verifyAuthorization(mode, auth, { operation: 'trust.grant', subject }, options);
-  const entry: TrustEntryV2 = {
-    schema: TRUST_SCHEMA_V2,
-    root_realpath: subject.root_realpath,
-    commands_hash: subject.commands_hash,
-    approved_at: new Date((options.now ?? Date.now)()).toISOString(),
-    approved_by: `id:${verified.identity.id}`,
-    repo_id: mode.repo_id,
-    worktree_id: mode.worktree_id,
-    config_digest: subject.config_digest,
-    policy_digest: subject.policy_digest,
-    identity: verified.identity.id,
-    assurance: 'L2',
-    variant: verified.variant,
-    authorization: { challenge: verified.challenge, signature: verified.signature },
-  };
-  await consume(mode.commonDir, verified.challenge, verified.signature, verified.identity.id, () =>
-    new TrustStore(options.trustBaseDir).put(entry),
-  );
-  return { entry, verified };
+  // FTIE-7.1: lectura de confianza, verificación y consumo bajo registry.lock (linealizados con la revocación).
+  return withRegistryLock(first.commonDir, async () => {
+    const mode = await refreshAuthz(root, first, withBase(options));
+    if (mode.mode !== 'enforced')
+      throw new AuthorizationError('registry_missing', 'El registro desapareció antes de consumir');
+    const subject = await trustSubject(root, options.configPath);
+    const verified = await verifyAuthorization(mode, auth, { operation: 'trust.grant', subject }, options);
+    const entry: TrustEntryV2 = {
+      schema: TRUST_SCHEMA_V2,
+      root_realpath: subject.root_realpath,
+      commands_hash: subject.commands_hash,
+      approved_at: new Date((options.now ?? Date.now)()).toISOString(),
+      approved_by: `id:${verified.identity.id}`,
+      repo_id: mode.repo_id,
+      worktree_id: mode.worktree_id,
+      config_digest: subject.config_digest,
+      policy_digest: subject.policy_digest,
+      identity: verified.identity.id,
+      assurance: 'L2',
+      variant: verified.variant,
+      authorization: { challenge: verified.challenge, signature: verified.signature },
+    };
+    await consume(mode.commonDir, verified.challenge, verified.signature, verified.identity.id, () =>
+      new TrustStore(options.trustBaseDir).put(entry),
+    );
+    return { entry, verified };
+  });
 }
 
 export interface TrustState {

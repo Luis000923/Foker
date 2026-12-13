@@ -11,14 +11,17 @@ import {
   validate,
 } from '@foker/schemas';
 import {
+  type AuthzMode,
   type AuthzOptions,
   issueChallenge,
+  refreshAuthz,
   resolveAuthz,
   taskSubject,
   verifyAuthorization,
 } from '../authz/authority.js';
 import type { SignedAuthorization } from '../authz/challenge.js';
 import { AuthorizationError, type Operation, requirement } from '../authz/model.js';
+import { withRegistryLock } from '../authz/registry.js';
 import { consume } from '../authz/replay.js';
 import {
   type CandidateIntegrity,
@@ -279,10 +282,14 @@ export class TaskStore {
   }
   /** Lock de la tarea + recuperación del journal antes de leer (FTIE-5). */
   private async locked<T>(id: string, body: () => Promise<T>): Promise<T> {
-    return withLock(this.path(id, '.lock'), async () => {
-      await this.recoverJournal(id);
-      return body();
-    });
+    return withLock(
+      this.path(id, '.lock'),
+      async () => {
+        await this.recoverJournal(id);
+        return body();
+      },
+      { order: 'task' },
+    );
   }
   private recoverJournal(id: string): Promise<JournalRecovery> {
     return recoverTaskJournal(
@@ -301,7 +308,7 @@ export class TaskStore {
   }
   /** Recupera una transacción interrumpida de la tarea (idempotente). */
   async recover(id: string): Promise<JournalRecovery> {
-    return withLock(this.path(id, '.lock'), () => this.recoverJournal(id));
+    return withLock(this.path(id, '.lock'), () => this.recoverJournal(id), { order: 'task' });
   }
   private async mutate(id: string, body: (task: TaskRecord) => Promise<void>) {
     return this.locked(id, async () => {
@@ -440,6 +447,33 @@ export class TaskStore {
         );
       if (!/^cli:.+/.test(actor)) throw new FokerError('FKR-INP-001', 'Se requiere actor humano cli:<usuario>');
     }
+    // FTIE-7.1 (A1, opción B): con firma en enforced, la lectura de confianza que decide el consumo se repite
+    // bajo registry.lock, y verificación, nonce y evento del ledger ocurren dentro de esa sección, con el lock
+    // de la tarea anidado (orden registry → task). Una revocación confirmada antes de tomar registry.lock
+    // impide el consumo; una posterior no lo afecta. Legacy y L1 no toman registry.lock.
+    if (signed && mode.mode === 'enforced')
+      return withRegistryLock(mode.commonDir, async () => {
+        const fresh = await refreshAuthz(this.root, mode, authzOptions);
+        if (fresh.mode !== 'enforced')
+          throw new AuthorizationError('registry_missing', 'El registro desapareció antes de consumir');
+        return this.applyHuman(id, action, actor, operation, fresh, authzOptions, reason, scope, options, signed);
+      });
+    return this.applyHuman(id, action, actor, operation, mode, authzOptions, reason, scope, options, signed);
+  }
+  private async applyHuman(
+    id: string,
+    action: 'approve' | 'reject' | 'unblock',
+    actor: string,
+    operation: Operation,
+    mode: AuthzMode,
+    authzOptions: AuthzOptions,
+    reason: string | undefined,
+    scope: TaskRecord['scope'] | undefined,
+    options: HumanOptions,
+    // La decisión firmada/no firmada se toma una vez en `human`: releerla tras esperar registry.lock permitiría
+    // que un llamador que muta `options` durante la espera saltara la verificación en enforced.
+    signed: HumanOptions['authorization'],
+  ) {
     let invalidated: AuthorizationError | null = null;
     const result = await this.mutate(id, async (task) => {
       const to =
