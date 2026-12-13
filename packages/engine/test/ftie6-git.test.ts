@@ -75,11 +75,20 @@ describe('FTIE-6 · integridad Git de task.commit', () => {
   it('symlink, binario y bit de ejecución: el commit guarda exactamente bytes y modos validados', async () => {
     const r = await repo();
     const binary = Buffer.from([0, 0, 7, 9, 128, 255, 10, 13]);
+    // Con core.filemode=false (Git for Windows lo fija en `git init`), chmod no cambia el bit que ve Git:
+    // el snapshot toma el modo del índice. El bit se marca entonces como lo haría el usuario en esa
+    // plataforma (`update-index --chmod=+x`); el caso chmod sin índice se cubre en el test siguiente.
+    const fileMode = git(r.root, 'config', '--bool', 'core.filemode') !== 'false';
     const id = await r.validated(() => {
       unlinkSync(join(r.root, 'link'));
       symlinkSync('../fuera/del/repo', join(r.root, 'link'));
       r.write('bin/blob.dat', binary);
-      chmodSync(join(r.root, 'tool.sh'), 0o755);
+      if (fileMode) chmodSync(join(r.root, 'tool.sh'), 0o755);
+      else {
+        // El índice solo puede quedar en el padre o en el árbol aprobado (partial_staging): se prepara todo.
+        git(r.root, 'update-index', '--chmod=+x', 'tool.sh');
+        git(r.root, 'add', '-A');
+      }
     });
     await r.store.commit(id, { message: 'git: modos' });
     const tree = git(r.root, 'ls-tree', 'HEAD', 'link', 'bin/blob.dat', 'tool.sh');
@@ -87,6 +96,31 @@ describe('FTIE-6 · integridad Git de task.commit', () => {
     expect(tree).toMatch(/^100755 blob \S+\ttool\.sh$/m);
     expect(git(r.root, 'cat-file', '-p', 'HEAD:link')).toBe('../fuera/del/repo');
     expect(execFileSync('git', ['cat-file', 'blob', 'HEAD:bin/blob.dat'], { cwd: r.root }).equals(binary)).toBe(true);
+    expect((await verifyCommit(r.root, 'HEAD', { require: true })).status).toBe('verified');
+  });
+
+  it('core.filemode=false: el modo sale del índice; chmod solo no lo cambia y update-index sí', async () => {
+    // Fija la configuración de Windows en cualquier SO: la semántica se prueba igual en todos los runners.
+    const r = await repo();
+    git(r.root, 'config', 'core.filemode', 'false');
+    const mode = () => git(r.root, 'ls-tree', 'HEAD', 'tool.sh').split(' ')[0];
+    // Control negativo: chmod sin cambiar el índice conserva legítimamente 100644.
+    const kept = await r.validated(() => {
+      chmodSync(join(r.root, 'tool.sh'), 0o755);
+      r.write('src/a.ts', 'export const a = 1;\n');
+    });
+    await r.store.commit(kept, { message: 'git: chmod ignorado' });
+    expect(mode()).toBe('100644');
+    expect((await verifyCommit(r.root, 'HEAD', { require: true })).status).toBe('verified');
+    // Control positivo: el bit registrado en el índice es el que se commitea y se verifica.
+    const set = await r.validated(() => {
+      r.write('src/a.ts', 'export const a = 2;\n');
+      git(r.root, 'update-index', '--chmod=+x', 'tool.sh');
+      // Sin el resto preparado, el commit se rechaza con partial_staging (contrato de FTIE-4).
+      git(r.root, 'add', '-A');
+    });
+    await r.store.commit(set, { message: 'git: bit en el índice' });
+    expect(mode()).toBe('100755');
     expect((await verifyCommit(r.root, 'HEAD', { require: true })).status).toBe('verified');
   });
 
@@ -179,5 +213,6 @@ describe('FTIE-6 · integridad Git de task.commit', () => {
     const notes = git(r.root, 'notes', `--ref=${NOTES_REF}`, 'list').split('\n').filter(Boolean);
     expect(notes.length).toBe(20);
     expect(readFileSync(join(other, 'src/a.ts'), 'utf8')).toBe('export const a = 109;\n');
-  }, 120_000);
+    // Git for Windows es varias veces más lento lanzando procesos: 20 commits concurrentes superan 120 s.
+  }, 300_000);
 });

@@ -25,10 +25,11 @@ import type { CandidateIntegrity } from './approval.js';
 import { canonicalDigest, canonicalJson } from './canonical.js';
 import { writeDurable } from './evidence.js';
 import { gitOptional, gitRaw, gitText } from './git-io.js';
+import { NOTES_REF, type NotePublication, publishedNote, publishNote } from './notes.js';
 import { repoIdFor, repoInfo } from './snapshot.js';
 
 export const ATTESTATION_SCHEMA = 'foker.commit-attestation/1';
-export const NOTES_REF = 'refs/notes/foker-attest';
+export { NOTES_REF } from './notes.js';
 /** Hooks que `git commit` ejecutaría y que este motor no ejecuta. */
 export const COMMIT_HOOKS = [
   'pre-commit',
@@ -85,11 +86,47 @@ export interface CommitResult {
   attestation: CommitAttestation;
   attestation_ref: string;
   recovered: boolean;
+  /** FTIE-6.1: métricas de la publicación CAS de la nota (ausente si no se publicó en esta llamada). */
+  publication?: NotePublication;
 }
 
 const reject = (reason: string, message: string, paths?: string[]) => new AuthorizationError(reason, message, paths);
 
 /** Hooks presentes y ejecutables según la configuración real del usuario (sin la neutralización de git-io). */
+const ATTESTATION_KEYS: (keyof CommitAttestation)[] = [
+  'schema',
+  'commit',
+  'tree',
+  'parent',
+  'ref',
+  'object_format',
+  'repo_id',
+  'task_id',
+  'attempt',
+  'evidence_ref',
+  'evidence_digest',
+  'manifest_digest',
+  'mode',
+  'policy_digest',
+  'config_digest',
+  'commands_hash',
+  'verifier',
+  'level',
+  'authorization',
+  'hooks',
+  'signed',
+  'attestation_digest',
+];
+
+/** Forma exacta de una attestation: esquema y exactamente sus claves (la misma regla que `verifyCommit`). */
+export function attestationShapeOk(a: CommitAttestation): boolean {
+  return (
+    a.schema === ATTESTATION_SCHEMA &&
+    Object.keys(a).length === ATTESTATION_KEYS.length &&
+    ATTESTATION_KEYS.every((k) => k in a)
+  );
+}
+
 export async function presentHooks(root: string): Promise<string[]> {
   const run = spawnSync('git', ['rev-parse', '--git-path', 'hooks'], { cwd: root, encoding: 'utf8' });
   if (run.status !== 0) return [];
@@ -226,9 +263,58 @@ export async function createVerifiedCommit(
     repo_id: await repoIdFor(info, parent),
     task_id: task.task_id,
     attempt: task.attempt,
-    evidence_ref: integrity.evidence_ref,
-    evidence_digest: integrity.evidence_digest,
-    manifest_digest: integrity.manifest_digest,
+    ...ledgerBinding(integrity.evidence_ref, sealed, auth),
+    hooks: { present: hooks, executed: false, acknowledged: hooks.length > 0 },
+    signed: /^gpgsig(-sha256)? /m.test(raw.split('\n\n')[0] ?? ''),
+  };
+  const attestation: CommitAttestation = { ...body, attestation_digest: canonicalDigest(body) };
+  faultPoint('commit.after-commit-tree');
+  // La nota se publica antes que la rama: si la rama se mueve, la attestation ya existe. FTIE-6.1: con CAS
+  // sobre refs/notes/foker-attest (FPC-002); un conflicto rechaza el commit antes de mover la rama.
+  // La copia local se escribe después (orden de FTIE-4): una muerte entre ambas no deja una copia sin nota
+  // que bloquee el reintento con otro commit.
+  const text = `${canonicalJson(attestation)}\n`;
+  const publication = await publishOrRecordConflict(root, task, commit, text);
+  faultPoint('commit.after-note');
+  const file = await storeAttestation(root, task, attestation);
+  const cas = await gitRaw(root, ['update-ref', '-m', `foker: commit ${task.task_id}`, ref, commit, parent], {
+    allow: [1, 128],
+  });
+  if (cas.code !== 0) throw reject('head_changed', `${ref} cambió durante el commit (compare-and-swap fallido)`);
+  faultPoint('commit.after-update-ref');
+  // El índice solo se actualiza si no contenía staging ajeno (igual al padre o al árbol aprobado).
+  await gitRaw(root, ['read-tree', commit]);
+  await gitRaw(root, ['update-index', '-q', '--refresh'], { allow: [1] });
+  // FTIE-6.1 · Antes de COMPLETED: la nota publicada debe ser exactamente la attestation de este commit.
+  await confirmAttestation(root, task, commit, text);
+  return { commit, ref, parent, tree, attestation, attestation_ref: file, recovered: false, publication };
+}
+
+/**
+ * Campos de la attestation que se derivan del ledger (evidencia sellada y aprobación). Una sola derivación
+ * para crear la attestation y para validar una copia local en la recuperación.
+ */
+function ledgerBinding(
+  evidenceRef: string,
+  sealed: CandidateIntegrity['sealed'],
+  auth: ReturnType<typeof approvalOf>,
+): Pick<
+  CommitAttestation,
+  | 'evidence_ref'
+  | 'evidence_digest'
+  | 'manifest_digest'
+  | 'mode'
+  | 'policy_digest'
+  | 'config_digest'
+  | 'commands_hash'
+  | 'verifier'
+  | 'level'
+  | 'authorization'
+> {
+  return {
+    evidence_ref: evidenceRef,
+    evidence_digest: sealed.evidence_digest,
+    manifest_digest: sealed.candidate?.manifest_digest ?? '',
     mode: sealed.mode,
     policy_digest: sealed.policy?.digest ?? null,
     config_digest: sealed.config?.digest ?? null,
@@ -250,26 +336,52 @@ export async function createVerifiedCommit(
           ref: auth.ref,
         }
       : null,
-    hooks: { present: hooks, executed: false, acknowledged: hooks.length > 0 },
-    signed: /^gpgsig(-sha256)? /m.test(raw.split('\n\n')[0] ?? ''),
   };
-  const attestation: CommitAttestation = { ...body, attestation_digest: canonicalDigest(body) };
-  faultPoint('commit.after-commit-tree');
-  // La nota se publica antes que la rama: si la rama se mueve, la attestation ya existe.
-  await gitRaw(root, ['notes', `--ref=${NOTES_REF}`, 'add', '-f', '-F', '-', commit], {
-    input: `${canonicalJson(attestation)}\n`,
-  });
-  faultPoint('commit.after-note');
-  const file = await storeAttestation(root, task, attestation);
-  const cas = await gitRaw(root, ['update-ref', '-m', `foker: commit ${task.task_id}`, ref, commit, parent], {
-    allow: [1, 128],
-  });
-  if (cas.code !== 0) throw reject('head_changed', `${ref} cambió durante el commit (compare-and-swap fallido)`);
-  faultPoint('commit.after-update-ref');
-  // El índice solo se actualiza si no contenía staging ajeno (igual al padre o al árbol aprobado).
-  await gitRaw(root, ['read-tree', commit]);
-  await gitRaw(root, ['update-index', '-q', '--refresh'], { allow: [1] });
-  return { commit, ref, parent, tree, attestation, attestation_ref: file, recovered: false };
+}
+
+/** Publica con CAS; ante una nota distinta deja evidencia del conflicto junto a la copia local y falla. */
+async function publishOrRecordConflict(
+  root: string,
+  task: TaskRecord,
+  commit: string,
+  text: string,
+): Promise<NotePublication> {
+  try {
+    return await publishNote(root, commit, text);
+  } catch (error) {
+    if (error instanceof AuthorizationError && error.reason === 'attestation_conflict') {
+      const dir = join(root, '.foker/runs', task.task_id, String(task.attempt), 'commit');
+      await mkdir(dir, { recursive: true });
+      const evidence = {
+        schema: 'foker.attestation-conflict/1',
+        commit,
+        notes_ref: NOTES_REF,
+        expected: text,
+        existing: error.details[0] ?? null,
+        at: new Date().toISOString(),
+      };
+      await writeDurable(join(dir, `conflict-${Date.now()}.json`), `${canonicalJson(evidence)}\n`).catch(() => {});
+    }
+    throw error;
+  }
+}
+
+/**
+ * Relee la nota publicada del commit y exige igualdad exacta con la attestation canónica (que fija commit,
+ * árbol, padre, tarea, intento y evidencia). Si falta, la republica con CAS (el mismo proceso la acaba de
+ * crear); si difiere o no se puede restablecer, falla cerrado: la tarea no llega a COMPLETED.
+ */
+async function confirmAttestation(root: string, task: TaskRecord, commit: string, text: string): Promise<void> {
+  let current = await publishedNote(root, commit);
+  if (current === null) {
+    await publishOrRecordConflict(root, task, commit, text);
+    current = await publishedNote(root, commit);
+  }
+  if (current !== text)
+    throw reject(
+      current === null ? 'attestation_missing' : 'attestation_conflict',
+      `La nota de ${commit} en ${NOTES_REF} ${current === null ? 'no existe' : 'no coincide con la attestation'} tras publicar la rama`,
+    );
 }
 
 export type PublishedCommit =
@@ -339,6 +451,83 @@ export async function locatePublished(
       unattested = sha;
   }
   return unattested ? { kind: 'unattested', commit: unattested } : { kind: 'none' };
+}
+
+/**
+ * FTIE-6.1 · Republica la attestation de un commit de la tarea que está en la rama sin nota (publicación
+ * incompleta o nota perdida por FPC-002). Solo a petición explícita: nunca la ejecuta `recover` por sí solo.
+ *
+ * La copia local `.foker/runs/<tarea>/<intento>/commit/attestation.json` no basta: debe estar en forma
+ * canónica, con digest correcto, y cada campo debe coincidir con lo que fija el ledger (evidencia sellada,
+ * aprobación, tarea, intento) y con el objeto commit (árbol, padre único, trailers, firma, formato, rama).
+ * Republica con el mismo CAS; una nota distinta ya publicada es un conflicto y no se toca. Idempotente.
+ * Nunca fabrica una attestation: sin copia local válida, falla cerrado.
+ */
+export async function republishAttestation(
+  root: string,
+  task: TaskRecord,
+  events: TaskEvent[],
+  sealed: { ref: string; evidence: CandidateIntegrity['sealed'] },
+): Promise<PublishedCommit> {
+  const s = sealed.evidence;
+  const expected = {
+    tree: s.candidate?.tree ?? '',
+    parent: s.head?.commit ?? null,
+    evidence_digest: s.evidence_digest,
+  };
+  const found = await locatePublished(root, task, expected);
+  if (found.kind !== 'unattested') return found;
+  const sha = found.commit;
+  const fail = (message: string) => reject('attestation_unrecoverable', `${sha}: ${message}`);
+  const file = join(root, '.foker/runs', task.task_id, String(task.attempt), 'commit', 'attestation.json');
+  const text = await readFile(file, 'utf8').catch(() => null);
+  if (text === null) throw fail('sin copia local de la attestation');
+  let a: CommitAttestation;
+  try {
+    a = JSON.parse(text) as CommitAttestation;
+  } catch {
+    throw fail('copia local ilegible');
+  }
+  if (`${canonicalJson(a)}\n` !== text) throw fail('copia local no canónica');
+  const { attestation_digest, ...body } = a;
+  if (!attestationShapeOk(a) || canonicalDigest(body) !== attestation_digest)
+    throw fail('esquema o digest de la copia local inválidos');
+  const info = await repoInfo(root);
+  const raw = await gitText(root, ['cat-file', 'commit', sha]);
+  const parents = (await gitText(root, ['rev-list', '--parents', '-n', '1', sha])).split(' ').slice(1);
+  const message = await gitText(root, ['log', '-1', '--format=%B', sha]);
+  const hooks = a.hooks;
+  const want: Partial<CommitAttestation> = {
+    commit: sha,
+    tree: await gitText(root, ['rev-parse', `${sha}^{tree}`]),
+    parent: parents.length === 1 ? (parents[0] ?? '') : '',
+    ref: (await gitOptional(root, ['symbolic-ref', '-q', 'HEAD'])) ?? '',
+    object_format: info.objectFormat,
+    repo_id: await repoIdFor(info, expected.parent),
+    task_id: task.task_id,
+    attempt: task.attempt,
+    signed: /^gpgsig(-sha256)? /m.test(raw.split('\n\n')[0] ?? ''),
+    ...ledgerBinding(sealed.ref, s, approvalOf(events, task)),
+  };
+  const mismatched = Object.entries(want)
+    .filter(([key, value]) => canonicalJson(value) !== canonicalJson((a as unknown as Record<string, unknown>)[key]))
+    .map(([key]) => key);
+  if (a.tree !== expected.tree || a.parent !== expected.parent) mismatched.push('candidato');
+  if (!message.split('\n').includes(`Foker-Evidence: ${s.evidence_digest}`)) mismatched.push('trailer Foker-Evidence');
+  // La copia es la única fuente del reconocimiento: se exige además que coincida con los hooks presentes
+  // ahora. Si cambiaron desde el commit, no se puede confirmar y se falla cerrado (intervención humana).
+  const current = await presentHooks(root);
+  const hooksOk =
+    hooks?.executed === false &&
+    hooks.acknowledged === hooks.present.length > 0 &&
+    hooks.present.every((h) => (COMMIT_HOOKS as readonly string[]).includes(h)) &&
+    canonicalJson([...hooks.present].sort()) === canonicalJson([...current].sort());
+  if (!hooksOk) mismatched.push('hooks');
+  if (mismatched.length) throw fail(`la copia local no corresponde a la transacción (${mismatched.join(', ')})`);
+  await publishOrRecordConflict(root, task, sha, text);
+  const after = await locatePublished(root, task, expected);
+  if (after.kind !== 'attested') throw fail('la nota republicada no se verifica');
+  return after;
 }
 
 /** Compatibilidad FTIE-4: solo el caso atestado. */
