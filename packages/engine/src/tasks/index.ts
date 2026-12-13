@@ -1,5 +1,5 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import { join, relative, resolve } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { FokerError, hashCanonicalJson, matchGlobs, normalizePath } from '@foker/core';
 import { DEFAULT_POLICY } from '@foker/policy';
 import {
@@ -91,13 +91,27 @@ export class TaskStore {
     return new Date(this.clock()).toISOString();
   }
   private async read(id: string): Promise<TaskRecord> {
+    let text: string;
     try {
-      const task = JSON.parse(await readFile(this.path(id), 'utf8')) as TaskRecord;
-      checked('task', task);
-      return task;
+      text = await readFile(this.path(id), 'utf8');
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw new FokerError('FKR-TSK-001', 'Tarea inexistente');
       throw error;
+    }
+    // Un registro truncado o editado a mano no debe tumbar list/status/recover con un error interno anónimo:
+    // se nombra el archivo y se clasifica como intervención humana (FKR-TSK-006). No se repara ni se borra.
+    try {
+      const task = JSON.parse(text) as TaskRecord;
+      checked('task', task);
+      return task;
+    } catch (error) {
+      // Ruta con / en todos los sistemas, como los identificadores de archivo de Foker.
+      const file = relative(this.root, this.path(id)).split(sep).join('/');
+      throw new FokerError(
+        'FKR-TSK-006',
+        `Registro de tarea corrupto: ${file} (${error instanceof Error ? error.message : String(error)})`,
+        { cause: error },
+      );
     }
   }
   private async save(task: TaskRecord) {

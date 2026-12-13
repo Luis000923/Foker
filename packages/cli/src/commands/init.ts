@@ -278,9 +278,22 @@ export const initCommand: Command = {
     const gitignore =
       templateFiles.find((file) => file.path === '.gitignore')?.content ??
       (existsSync(gitignorePath) ? readFileSync(gitignorePath, 'utf8') : '');
-    const needsIgnore = !gitignore
-      .split(/\r?\n/)
-      .some((l) => ['.foker', '.foker/', '/.foker', '/.foker/', '.foker/*', '/.foker/*'].includes(l.trim()));
+    const ignoreLines = gitignore.split(/\r?\n/).map((l) => l.trim());
+    const ignoresFoker = ignoreLines.some((l) =>
+      ['.foker', '.foker/', '/.foker', '/.foker/', '.foker/*', '/.foker/*'].includes(l),
+    );
+    // Proyecto npm sin node_modules ignorado: cada dependencia acabaría en la línea base de las tareas.
+    // Cualquier regla del usuario (no comentario) que mencione node_modules, incluidas excepciones `!`, se respeta tal cual.
+    const hasPackageJson =
+      existsSync(join(root, 'package.json')) || templateFiles.some((file) => file.path === 'package.json');
+    const ignoreAdditions = [
+      ...(ignoresFoker ? [] : FOKER_GITIGNORE_RULES),
+      ...(hasPackageJson && !ignoreLines.some((l) => !l.startsWith('#') && l.includes('node_modules'))
+        ? ['node_modules/']
+        : []),
+    ];
+    const needsIgnore = ignoreAdditions.length > 0;
+    const eol = gitignore.includes('\r\n') ? '\r\n' : '\n';
     // Skills zero-config: foker.md declara `architecture`; init copia las incluidas necesarias.
     let archSpec = spec;
     if (!archSpec && !template && existsSync(join(root, 'foker.md')))
@@ -316,7 +329,7 @@ export const initCommand: Command = {
         await writeFileAtomic(
           root,
           '.gitignore',
-          `${gitignore}${gitignore && !gitignore.endsWith('\n') ? '\n' : ''}${FOKER_GITIGNORE_RULES.join('\n')}\n`,
+          `${gitignore}${gitignore && !gitignore.endsWith('\n') ? eol : ''}${ignoreAdditions.join(eol)}${eol}`,
         );
       await writeSpec(root, [...specFiles.values()]);
     }
@@ -366,11 +379,11 @@ export const initCommand: Command = {
       ? undefined
       : await lifecycleAttribution(ctx, root, { dryRun, existing: !template });
     warnings.push(...(attribution?.warnings ?? []));
-    const human = `${dryRun ? 'Se crearían o modificarían' : 'Foker inicializado. Archivos'}:\n${[...files, ...synced]
-      .map((f) => `  ${f}`)
-      .join(
-        '\n',
-      )}\n${gitHooks ? `Git Commit Sanitizer: ${gitHooks.changes.map((c) => `${c.hook} ${c.action}`).join(', ')}\n` : ''}${attribution?.human ?? ''}${dryRun ? '' : '\nSiguiente: revisa foker.config.yaml y ejecuta foker trust y foker map.\n'}`;
+    const all = [...files, ...synced];
+    const human = `${dryRun ? `Se crearían o modificarían ${all.length} archivos` : `Foker inicializado (${all.length} archivos)`}:\n${summarizeFiles(
+      all,
+      Boolean(ctx.flags['verbose']),
+    )}\n${gitHooks ? `Git Commit Sanitizer: ${gitHooks.changes.map((c) => `${c.hook} ${c.action}`).join(', ')}\n` : ''}${attribution?.human ?? ''}${dryRun ? '' : '\nSiguiente:\n  1. revisa foker.config.yaml\n  2. foker trust   (en un terminal: confía en este workspace)\n  3. foker map     (indexa el proyecto para los agentes)\n'}`;
     return {
       data: {
         root,
@@ -390,3 +403,23 @@ export const initCommand: Command = {
     };
   },
 };
+
+/**
+ * Lista de archivos para humanos: los de la raíz uno a uno y cada directorio de primer nivel como una línea
+ * con su recuento. Con --verbose, la lista completa (la salida --json siempre la incluye).
+ */
+export function summarizeFiles(paths: string[], verbose: boolean): string {
+  if (verbose) return paths.map((f) => `  ${f}`).join('\n');
+  const groups = new Map<string, number>();
+  const loose: string[] = [];
+  for (const path of paths) {
+    const slash = path.indexOf('/');
+    if (slash < 0) loose.push(path);
+    else groups.set(`${path.slice(0, slash)}/`, (groups.get(`${path.slice(0, slash)}/`) ?? 0) + 1);
+  }
+  const lines = [
+    ...loose.map((f) => `  ${f}`),
+    ...[...groups].map(([dir, n]) => `  ${dir.padEnd(14)} ${n} ${n === 1 ? 'archivo' : 'archivos'}`),
+  ];
+  return `${lines.join('\n')}${groups.size ? '\n  (lista completa: --verbose o --json)' : ''}`;
+}

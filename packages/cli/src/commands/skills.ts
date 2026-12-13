@@ -12,7 +12,12 @@ import { type Command, flag } from '../types.js';
 import { readSpec } from './init.js';
 export const skillCommands: Command[] = ['list', 'show', 'validate', 'new'].map((action) => ({
   name: `skill ${action}`,
-  description: `Skills: ${action}`,
+  description: {
+    list: 'Lista las skills disponibles',
+    show: 'Muestra una skill',
+    validate: 'Valida el formato de una skill',
+    new: 'Crea una skill nueva desde la plantilla',
+  }[action] as string,
   maxArgs: action === 'list' ? 0 : 1,
   flags: [flag('strict', 'boolean', 'Validación estricta')],
   async run(ctx) {

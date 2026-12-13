@@ -178,6 +178,14 @@
       "mcp": "isError"
     },
     {
+      "code": "FKR-TSK-006",
+      "description": "Registro de tarea corrupto o ilegible",
+      "recoverable": "no",
+      "action": "Restaurar el archivo indicado (git, copia) o retirarlo; `foker recover` lo informa",
+      "exit": 6,
+      "mcp": "isError"
+    },
+    {
       "code": "FKR-VAL-001",
       "description": "Perfil o check inexistente",
       "recoverable": "no",
