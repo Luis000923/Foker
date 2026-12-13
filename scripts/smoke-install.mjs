@@ -1,13 +1,15 @@
 // Prueba de instalación limpia del CLI empaquetado (FST-003).
 //
-// Uso: node scripts/smoke-install.mjs [--keep]
+// Uso: node scripts/smoke-install.mjs [--keep] [--registry VERSIÓN|ETIQUETA]
 //
 // 1. Empaqueta los paquetes con `pack-local` (mecanismo real de distribución) en un directorio temporal.
+//    Con `--registry`, no empaqueta: instala `@foker/cli@VERSIÓN` desde npm (smoke posterior a publicar). Si
+//    VERSIÓN es una versión exacta, `--version` debe coincidir con ella.
 // 2. Instala `@foker/cli` con npm en un proyecto vacío fuera del monorepo, cuya ruta tiene espacios.
 // 3. Ejecuta el binario instalado sobre un proyecto externo: --version, init, map, doctor, task begin/list
 //    desde un subdirectorio, context y el handshake MCP. No usa ningún archivo fuente del repositorio.
 //
-// Requiere `pnpm build` y `pnpm build:native` previos. Sale con 1 al primer fallo.
+// Sin `--registry` requiere `pnpm build` y `pnpm build:native` previos. Sale con 1 al primer fallo.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,6 +18,12 @@ import { join } from 'node:path';
 import { packLocal } from './pack-local.mjs';
 
 const keep = process.argv.includes('--keep');
+const registryAt = process.argv.indexOf('--registry');
+const registry = registryAt === -1 ? null : process.argv[registryAt + 1];
+if (registryAt !== -1 && (!registry || registry.startsWith('--'))) {
+  console.error('smoke-install: --registry exige una versión o etiqueta (p. ej. 0.1.5 o latest)');
+  process.exit(2);
+}
 const work = mkdtempSync(join(tmpdir(), 'foker smoke install '));
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
@@ -26,16 +34,19 @@ function check(label, ok, detail = '') {
 }
 
 try {
-  const dist = packLocal(join(work, 'dist'));
-  const manifest = JSON.parse(readFileSync(join(dist, 'install-local.json'), 'utf8'));
+  let spec = `@foker/cli@${registry}`;
+  let overrides = {};
+  if (!registry) {
+    const dist = packLocal(join(work, 'dist'));
+    const manifest = JSON.parse(readFileSync(join(dist, 'install-local.json'), 'utf8'));
+    spec = manifest.foker;
+    overrides = manifest.overrides;
+  }
 
   const app = join(work, 'app con espacio');
   mkdirSync(app);
-  writeFileSync(
-    join(app, 'package.json'),
-    JSON.stringify({ name: 'foker-smoke', private: true, overrides: manifest.overrides }, null, 2),
-  );
-  execFileSync(npm, ['install', '--no-audit', '--no-fund', manifest.foker], {
+  writeFileSync(join(app, 'package.json'), JSON.stringify({ name: 'foker-smoke', private: true, overrides }, null, 2));
+  execFileSync(npm, ['install', '--no-audit', '--no-fund', spec], {
     cwd: app,
     stdio: ['ignore', 'ignore', 'inherit'],
     shell: process.platform === 'win32',
@@ -64,7 +75,9 @@ try {
   };
 
   const pkg = JSON.parse(readFileSync(join(app, 'node_modules/@foker/cli/package.json'), 'utf8'));
-  check('--version', foker(project, ['--version']).stdout.trim() === pkg.version);
+  const version = foker(project, ['--version']).stdout.trim();
+  check('--version', version === pkg.version, version);
+  if (registry && /^\d+\.\d+\.\d+/.test(registry)) check(`--version = ${registry}`, version === registry, version);
   check('init', json(project, ['init', '--skip-spec', '--skip-git-hooks']).code === 0);
   check('map', json(project, ['map']).payload.data.files === 2);
   check('doctor', json(project, ['doctor']).code === 0);
@@ -93,7 +106,9 @@ try {
     'mcp tools/list',
     replies.some((r) => r.id === 2 && Array.isArray(r.result?.tools) && r.result.tools.length > 0),
   );
-  console.log(`smoke-install: correcto (${process.platform}-${process.arch}, node ${process.version})`);
+  console.log(
+    `smoke-install: correcto (${registry ? `registro ${spec}` : 'pack-local'}, ${process.platform}-${process.arch}, node ${process.version})`,
+  );
 } catch (error) {
   console.error(`smoke-install: FALLO: ${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 1;
