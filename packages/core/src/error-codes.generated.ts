@@ -18,6 +18,7 @@ export const ERROR_RECOVERABLE = {
   'FKR-TSK-001': true,
   'FKR-TSK-002': true,
   'FKR-TSK-005': true,
+  'FKR-TSK-006': false,
   'FKR-VAL-001': false,
   'FKR-VAL-002': true,
   'FKR-VAL-003': true,

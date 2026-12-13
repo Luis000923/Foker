@@ -1,5 +1,6 @@
 import { isAbsolute, relative } from 'node:path';
 import { FokerError, loadConfig, matchGlobs, normalizePath, TaskStore } from '@foker/engine';
+import { findProjectRoot } from '../root.js';
 import { type Command, flag } from '../types.js';
 
 /** Comandos de shell que Foker niega siempre (T14). */
@@ -83,7 +84,8 @@ export const policyCheckCommand: Command = {
         throw new FokerError('FKR-INP-001', 'Entrada del hook no es JSON');
       }
     }
-    const root = ctx.flags['cwd'] ? ctx.cwd : (input.cwd ?? ctx.cwd);
+    // El anfitrión informa su directorio actual, que puede ser un subdirectorio del proyecto.
+    const root = ctx.flags['cwd'] ? ctx.cwd : input.cwd ? findProjectRoot(input.cwd) : ctx.cwd;
     const { config } = await loadConfig(root);
     const protectedPaths = config.policy.protected_paths ?? [];
 

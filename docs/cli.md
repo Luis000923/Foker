@@ -7,7 +7,7 @@ Generado desde el registro de comandos. Regenerar con `UPDATE_SNAPSHOTS=1 ./node
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
 | --dry-run | boolean | false | Previsualiza archivos sin escribir |
-| --cwd | string | "" | Directorio de trabajo |
+| --cwd | string | "" | Raíz del proyecto; por defecto, el directorio más cercano hacia arriba con foker.config.yaml |
 | --config | string | "" | Ruta de configuración |
 | --json | boolean | false | Salida JSON |
 | --quiet | boolean | false | Suprime salida humana |
@@ -200,7 +200,7 @@ Ejecuta checks
 
 ## foker task begin
 
-Tareas: begin
+Abre una tarea con su alcance: foker task begin "objetivo" --scope 'src/**'
 
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
@@ -218,7 +218,7 @@ Tareas: begin
 
 ## foker task submit
 
-Tareas: submit
+Envía la tarea a validación (gates y checks del perfil)
 
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
@@ -236,7 +236,7 @@ Tareas: submit
 
 ## foker task status
 
-Tareas: status
+Estado de una tarea (o de todas, sin id)
 
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
@@ -254,7 +254,7 @@ Tareas: status
 
 ## foker task list
 
-Tareas: list
+Lista las tareas del proyecto
 
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
@@ -272,7 +272,7 @@ Tareas: list
 
 ## foker task approve
 
-Tareas: approve
+Aprueba una tarea que espera intervención humana
 
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
@@ -290,7 +290,7 @@ Tareas: approve
 
 ## foker task reject
 
-Tareas: reject
+Rechaza una tarea que espera intervención humana
 
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
@@ -308,7 +308,7 @@ Tareas: reject
 
 ## foker task unblock
 
-Tareas: unblock
+Desbloquea una tarea (admite --scope para fijar el nuevo alcance)
 
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
@@ -326,7 +326,7 @@ Tareas: unblock
 
 ## foker task cancel
 
-Tareas: cancel
+Cancela una tarea abierta
 
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
@@ -344,7 +344,7 @@ Tareas: cancel
 
 ## foker task verify
 
-Tareas: verify
+Reejecuta la validación y la compara con la última evidencia sin modificar la tarea
 
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
@@ -362,7 +362,7 @@ Tareas: verify
 
 ## foker task commit
 
-Tareas: commit
+Commit verificado del árbol validado (exige --message; sin push ni merge)
 
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
@@ -397,7 +397,7 @@ Recupera transacciones interrumpidas (journal de tareas, commits publicados, con
 
 ## foker skill list
 
-Skills: list
+Lista las skills disponibles
 
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
@@ -405,7 +405,7 @@ Skills: list
 
 ## foker skill show
 
-Skills: show
+Muestra una skill
 
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
@@ -413,7 +413,7 @@ Skills: show
 
 ## foker skill validate
 
-Skills: validate
+Valida el formato de una skill
 
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|
@@ -421,7 +421,7 @@ Skills: validate
 
 ## foker skill new
 
-Skills: new
+Crea una skill nueva desde la plantilla
 
 | Flag | Tipo | Default | Descripción |
 |---|---|---|---|

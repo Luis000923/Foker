@@ -31,6 +31,54 @@ const exit = (state: string) =>
     : ['AWAITING_APPROVAL', 'VALIDATED', 'APPROVED', 'BLOCKED', 'blocked'].includes(state)
       ? 6
       : 0;
+const TASK_DESCRIPTIONS: Record<string, string> = {
+  begin: 'Abre una tarea con su alcance: foker task begin "objetivo" --scope \'src/**\'',
+  submit: 'Envía la tarea a validación (gates y checks del perfil)',
+  status: 'Estado de una tarea (o de todas, sin id)',
+  list: 'Lista las tareas del proyecto',
+  approve: 'Aprueba una tarea que espera intervención humana',
+  reject: 'Rechaza una tarea que espera intervención humana',
+  unblock: 'Desbloquea una tarea (admite --scope para fijar el nuevo alcance)',
+  cancel: 'Cancela una tarea abierta',
+  verify: 'Reejecuta la validación y la compara con la última evidencia sin modificar la tarea',
+  commit: 'Commit verificado del árbol validado (exige --message; sin push ni merge)',
+};
+interface TaskView {
+  task_id?: string;
+  state?: string;
+  description?: string;
+  attempt?: number;
+  max_attempts?: number;
+  scope?: { paths?: string[] };
+  next_action?: unknown;
+}
+/** Siguiente paso típico por estado (la salida --json conserva el registro completo). */
+const NEXT: Record<string, (id: string) => string> = {
+  RUNNING: (id) => `foker task submit ${id}`,
+  REJECTED: (id) => `corrige y foker task submit ${id}`,
+  AWAITING_APPROVAL: (id) => `una persona: foker task approve ${id}`,
+  BLOCKED: (id) => `una persona: foker task unblock ${id}`,
+  VALIDATED: (id) => `foker task commit ${id} --message "MENSAJE"`,
+  APPROVED: (id) => `foker task commit ${id} --message "MENSAJE"`,
+};
+/** Resumen humano de una tarea o lista de tareas: una línea por tarea en vez del JSON completo. */
+export function formatTask(data: unknown): string {
+  const one = (t: TaskView) =>
+    `${t.task_id}  ${String(t.state).padEnd(17)} ${t.attempt ?? '-'}/${t.max_attempts ?? '-'}  ${t.description ?? ''}`;
+  if (Array.isArray(data)) {
+    const tasks = data as TaskView[];
+    if (!tasks.length) return 'Sin tareas. Abre una con: foker task begin "objetivo" --scope \'src/**\'\n';
+    return `${['ID'.padEnd(30), 'ESTADO'.padEnd(17), 'INT  DESCRIPCIÓN'].join('  ')}\n${tasks.map(one).join('\n')}\n`;
+  }
+  const t = data as TaskView | null;
+  if (!t || typeof t !== 'object' || !t.task_id || !t.state) return `${JSON.stringify(data, null, 2)}\n`;
+  const lines = [one(t)];
+  if (t.scope?.paths?.length) lines.push(`  alcance: ${t.scope.paths.join(', ')}`);
+  if (NEXT[t.state]) lines.push(`  siguiente: ${NEXT[t.state]?.(t.task_id)}`);
+  else if (typeof t.next_action === 'string' && t.next_action) lines.push(`  siguiente: ${t.next_action}`);
+  lines.push('  detalle: añade --json');
+  return `${lines.join('\n')}\n`;
+}
 const HUMAN_REQUIRED =
   'Acción humana: confirma en un terminal (L1, solo sin registro de autorización) o aporta --authorization y --signature (L2)\n';
 /**
@@ -111,7 +159,7 @@ export const taskCommands: Command[] = [
   'commit',
 ].map((action) => ({
   name: `task ${action}`,
-  description: `Tareas: ${action}`,
+  description: TASK_DESCRIPTIONS[action] ?? `Tareas: ${action}`,
   flags,
   maxArgs: action === 'list' ? 0 : 1,
   async run(ctx) {
@@ -207,7 +255,7 @@ export const taskCommands: Command[] = [
       data = id ? await store.get(id) : await store.list();
       if (id) code = exit((data as { state: string }).state);
     }
-    return { data, warnings: [], exitCode: code, human: `${JSON.stringify(data, null, 2)}\n` };
+    return { data, warnings: [], exitCode: code, human: formatTask(data) };
   },
 }));
 

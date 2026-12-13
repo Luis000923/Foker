@@ -366,11 +366,11 @@ export const initCommand: Command = {
       ? undefined
       : await lifecycleAttribution(ctx, root, { dryRun, existing: !template });
     warnings.push(...(attribution?.warnings ?? []));
-    const human = `${dryRun ? 'Se crearían o modificarían' : 'Foker inicializado. Archivos'}:\n${[...files, ...synced]
-      .map((f) => `  ${f}`)
-      .join(
-        '\n',
-      )}\n${gitHooks ? `Git Commit Sanitizer: ${gitHooks.changes.map((c) => `${c.hook} ${c.action}`).join(', ')}\n` : ''}${attribution?.human ?? ''}${dryRun ? '' : '\nSiguiente: revisa foker.config.yaml y ejecuta foker trust y foker map.\n'}`;
+    const all = [...files, ...synced];
+    const human = `${dryRun ? `Se crearían o modificarían ${all.length} archivos` : `Foker inicializado (${all.length} archivos)`}:\n${summarizeFiles(
+      all,
+      Boolean(ctx.flags['verbose']),
+    )}\n${gitHooks ? `Git Commit Sanitizer: ${gitHooks.changes.map((c) => `${c.hook} ${c.action}`).join(', ')}\n` : ''}${attribution?.human ?? ''}${dryRun ? '' : '\nSiguiente:\n  1. revisa foker.config.yaml\n  2. foker trust   (en un terminal: confía en este workspace)\n  3. foker map     (indexa el proyecto para los agentes)\n'}`;
     return {
       data: {
         root,
@@ -390,3 +390,23 @@ export const initCommand: Command = {
     };
   },
 };
+
+/**
+ * Lista de archivos para humanos: los de la raíz uno a uno y cada directorio de primer nivel como una línea
+ * con su recuento. Con --verbose, la lista completa (la salida --json siempre la incluye).
+ */
+export function summarizeFiles(paths: string[], verbose: boolean): string {
+  if (verbose) return paths.map((f) => `  ${f}`).join('\n');
+  const groups = new Map<string, number>();
+  const loose: string[] = [];
+  for (const path of paths) {
+    const slash = path.indexOf('/');
+    if (slash < 0) loose.push(path);
+    else groups.set(`${path.slice(0, slash)}/`, (groups.get(`${path.slice(0, slash)}/`) ?? 0) + 1);
+  }
+  const lines = [
+    ...loose.map((f) => `  ${f}`),
+    ...[...groups].map(([dir, n]) => `  ${dir.padEnd(14)} ${n} ${n === 1 ? 'archivo' : 'archivos'}`),
+  ];
+  return `${lines.join('\n')}${groups.size ? '\n  (lista completa: --verbose o --json)' : ''}`;
+}

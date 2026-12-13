@@ -23,6 +23,7 @@ Resumen de FOKER-SPEC §7.7 y §19.
 | `pnpm check:deps` | Regla de dependencias entre módulos (REQ-REPO-001) |
 | `pnpm build:native` | Compila el addon `foker-napi` para la plataforma local (`packages/core/*.node`) |
 | `pnpm clean` | Borra `dist/` y `target/` |
+| `pnpm smoke:install` | Empaqueta con `pack-local`, instala `@foker/cli` con npm fuera del monorepo y ejecuta el binario instalado (requiere `pnpm build` y `pnpm build:native`) |
 | `pnpm verify` | Todo lo que exige la Definition of Done: fmt, clippy, Biome, tsc, regla de dependencias, generados y tests |
 
 ## Organización del código TS
