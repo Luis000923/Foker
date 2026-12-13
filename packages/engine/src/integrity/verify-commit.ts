@@ -30,7 +30,7 @@ import { type AuthzChallenge, challengeDigest } from '../authz/challenge.js';
 import { identityUsable, verifyWithIdentity } from '../authz/registry.js';
 import { resolveConfig } from '../config.js';
 import { canonicalDigest, sha256 } from './canonical.js';
-import { ATTESTATION_SCHEMA, type CommitAttestation, readAttestation } from './commit.js';
+import { attestationShapeOk, type CommitAttestation, readAttestation } from './commit.js';
 import { loadSealed } from './evidence.js';
 import { gitOptional, gitRaw, gitText, splitZ } from './git-io.js';
 import { repoIdFor, repoInfo } from './snapshot.js';
@@ -175,31 +175,6 @@ async function authorizationRequirement(
   return { required, reasons, policy_source: before.found || after.found ? 'parent+commit' : 'default' };
 }
 
-const KEYS: (keyof CommitAttestation)[] = [
-  'schema',
-  'commit',
-  'tree',
-  'parent',
-  'ref',
-  'object_format',
-  'repo_id',
-  'task_id',
-  'attempt',
-  'evidence_ref',
-  'evidence_digest',
-  'manifest_digest',
-  'mode',
-  'policy_digest',
-  'config_digest',
-  'commands_hash',
-  'verifier',
-  'level',
-  'authorization',
-  'hooks',
-  'signed',
-  'attestation_digest',
-];
-
 export async function verifyCommit(
   root: string,
   rev: string,
@@ -235,11 +210,7 @@ export async function verifyCommit(
     };
   }
   const a = note as CommitAttestation;
-  const shapeOk =
-    !('invalid' in note) &&
-    a.schema === ATTESTATION_SCHEMA &&
-    Object.keys(a).length === KEYS.length &&
-    KEYS.every((k) => k in a);
+  const shapeOk = !('invalid' in note) && attestationShapeOk(a);
   add('attestation_schema', shapeOk, shapeOk ? undefined : 'Attestation con formato inválido');
   if (!shapeOk)
     return {

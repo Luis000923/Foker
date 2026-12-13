@@ -33,8 +33,10 @@ import {
   createVerifiedCommit,
   locatePublished,
   type PublishedCommit,
+  republishAttestation,
 } from '../integrity/commit.js';
 import { writeDurable } from '../integrity/evidence.js';
+import { verifyCommit } from '../integrity/verify-commit.js';
 import { BaselineTamperedError, captureBaseline, diffSinceBaseline } from './baseline.js';
 import { assertTransition, nextAction } from './fsm.js';
 import { type JournalRecovery, recoverTaskJournal, TXN_SUFFIX, writeTaskTransaction } from './journal.js';
@@ -560,6 +562,7 @@ export class TaskStore {
       }
       if (!result && integrity) result = await createVerifiedCommit(this.root, task, events, integrity, options);
       if (!result) throw new FokerError('FKR-TSK-002', 'Commit no realizado');
+      if (result.recovered) await this.assertRecoverable(result.commit);
       await this.move(
         task,
         'COMPLETED',
@@ -583,6 +586,19 @@ export class TaskStore {
     if (!result) throw new FokerError('FKR-TSK-002', 'Commit no realizado');
     return { task, commit: result };
   }
+  /**
+   * Compuerta de toda recuperación: nunca completa un commit que el verificador independiente rechaza
+   * (trailers contradictorios, evidencia de otro intento, attestation que no corresponde).
+   */
+  private async assertRecoverable(commit: string): Promise<void> {
+    const verdict = await verifyCommit(this.root, commit, { require: true });
+    if (verdict.status !== 'failed') return;
+    const failed = verdict.checks.filter((c) => c.status === 'fail').map((c) => c.name);
+    throw new FokerError(
+      'FKR-TSK-002',
+      `verifyCommit rechaza ${commit} (${failed.join(', ')}). Recuperación indeterminada: requiere intervención humana.`,
+    );
+  }
   private async published(task: TaskRecord, events: TaskEvent[]): Promise<PublishedCommit> {
     const { sealed } = await sealedFromLedger(this.root, events);
     return sealed.candidate
@@ -598,11 +614,20 @@ export class TaskStore {
    * commits ni invalida: sin commit atestado en la rama no cambia nada; con un commit de la tarea sin
    * attestation falla cerrado.
    */
-  async recoverCommit(id: string): Promise<{ action: 'none' | 'completed'; commit?: string }> {
+  async recoverCommit(
+    id: string,
+    options: { republishAttestation?: boolean } = {},
+  ): Promise<{ action: 'none' | 'completed'; commit?: string }> {
     let outcome: { action: 'none' | 'completed'; commit?: string } = { action: 'none' };
     await this.mutate(id, async (task) => {
       if (task.state !== 'VALIDATED' && task.state !== 'APPROVED') return;
-      const found = await this.published(task, await this.events(id));
+      const events = await this.events(id);
+      let found = await this.published(task, events);
+      // FTIE-6.1: republicación explícita y validada de la nota (nunca automática).
+      if (found.kind === 'unattested' && options.republishAttestation) {
+        const { ref, sealed } = await sealedFromLedger(this.root, events);
+        found = await republishAttestation(this.root, task, events, { ref, evidence: sealed });
+      }
       if (found.kind === 'unattested')
         throw new FokerError(
           'FKR-TSK-002',
@@ -610,6 +635,7 @@ export class TaskStore {
         );
       if (found.kind !== 'attested') return;
       const r = found.result;
+      await this.assertRecoverable(r.commit);
       await this.move(task, 'COMPLETED', 'foker', 'committed_recovered', undefined, false, {
         commit: {
           sha: r.commit,
