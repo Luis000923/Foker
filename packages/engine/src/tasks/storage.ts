@@ -38,6 +38,30 @@ export function faultPoint(name: string): void {
 }
 
 /** Reemplazo atómico y durable de un archivo completo. */
+const SHARING_ERRORS = new Set(['EPERM', 'EACCES', 'EBUSY']);
+
+/**
+ * `rename` que sustituye el destino. En Windows falla de forma transitoria (EPERM/EACCES/EBUSY)
+ * si otro proceso tiene el destino abierto (un lector concurrente o un antivirus); se reintenta
+ * con espera acotada, como el store del mapa en Rust (FPC-010). En POSIX es un `rename` directo.
+ */
+export async function renameReplacing(
+  from: string,
+  to: string,
+  platform: NodeJS.Platform = process.platform,
+  doRename: (from: string, to: string) => Promise<void> = rename,
+): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await doRename(from, to);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code ?? '';
+      if (platform !== 'win32' || !SHARING_ERRORS.has(code) || attempt >= 9) throw error;
+      await setTimeout(Math.min(10 * 2 ** attempt, 250));
+    }
+  }
+}
+
 export async function replaceFileDurable(path: string, data: string, mode = 0o600): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
   const temporary = `${path}.${randomUUID()}.tmp`;
@@ -55,7 +79,7 @@ export async function replaceFileDurable(path: string, data: string, mode = 0o60
       await handle.close();
     }
     faultPoint('durable.before-rename');
-    await rename(temporary, path);
+    await renameReplacing(temporary, path);
     faultPoint('durable.after-rename');
     await fsyncDir(dirname(path));
   } finally {
