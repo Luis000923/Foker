@@ -20,6 +20,7 @@ import {
   nonexistentScopePaths,
   normalizePath,
   openEngine,
+  projectBaseline,
   shrinkPayload,
   submitTask,
   TaskStore,
@@ -412,22 +413,13 @@ function serverFactory(options: FokerServerOptions) {
             };
           }
         }
-        const dirtyFiles = task.baseline.dirty_files
-          .filter((path) => !path.split('/').includes('node_modules'))
-          .sort()
-          .slice(0, 20);
         return {
           data: {
             ...contextResult,
             task_id: task.task_id,
             state: 'RUNNING',
             attempt: 1,
-            baseline: {
-              ...task.baseline,
-              dirty_files: dirtyFiles,
-              dirty_files_total: task.baseline.dirty_files.length,
-              dirty_files_truncated: task.baseline.dirty_files.length > dirtyFiles.length,
-            },
+            baseline: projectBaseline(task.baseline),
             allowed_paths: task.scope.paths,
             ...(!input.scope ? { scope_derived: true } : {}),
             protected_paths_in_scope: [],

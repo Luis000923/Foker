@@ -72,6 +72,27 @@ export async function treeSnapshot(
   await walk('');
   return tree;
 }
+/** Rutas de `dirty_files` que muestran `task begin` (CLI y MCP). */
+export const BASELINE_DIRTY_SAMPLE = 20;
+/**
+ * ADR-030/ADR-049: proyección de presentación del baseline. Ordena, excluye segmentos node_modules y deja las
+ * primeras rutas. Los contadores cuentan la lista original. El registro y el snapshot persistidos no cambian.
+ */
+export function projectBaseline(baseline: TaskBaseline): TaskBaseline & {
+  dirty_files_total: number;
+  dirty_files_truncated: boolean;
+} {
+  const dirty_files = baseline.dirty_files
+    .filter((path) => !path.split('/').includes('node_modules'))
+    .sort()
+    .slice(0, BASELINE_DIRTY_SAMPLE);
+  return {
+    ...baseline,
+    dirty_files,
+    dirty_files_total: baseline.dirty_files.length,
+    dirty_files_truncated: baseline.dirty_files.length > dirty_files.length,
+  };
+}
 export async function captureBaseline(
   root: string,
   id: string,
