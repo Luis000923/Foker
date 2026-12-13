@@ -278,9 +278,22 @@ export const initCommand: Command = {
     const gitignore =
       templateFiles.find((file) => file.path === '.gitignore')?.content ??
       (existsSync(gitignorePath) ? readFileSync(gitignorePath, 'utf8') : '');
-    const needsIgnore = !gitignore
-      .split(/\r?\n/)
-      .some((l) => ['.foker', '.foker/', '/.foker', '/.foker/', '.foker/*', '/.foker/*'].includes(l.trim()));
+    const ignoreLines = gitignore.split(/\r?\n/).map((l) => l.trim());
+    const ignoresFoker = ignoreLines.some((l) =>
+      ['.foker', '.foker/', '/.foker', '/.foker/', '.foker/*', '/.foker/*'].includes(l),
+    );
+    // Proyecto npm sin node_modules ignorado: cada dependencia acabaría en la línea base de las tareas.
+    // Cualquier regla del usuario (no comentario) que mencione node_modules, incluidas excepciones `!`, se respeta tal cual.
+    const hasPackageJson =
+      existsSync(join(root, 'package.json')) || templateFiles.some((file) => file.path === 'package.json');
+    const ignoreAdditions = [
+      ...(ignoresFoker ? [] : FOKER_GITIGNORE_RULES),
+      ...(hasPackageJson && !ignoreLines.some((l) => !l.startsWith('#') && l.includes('node_modules'))
+        ? ['node_modules/']
+        : []),
+    ];
+    const needsIgnore = ignoreAdditions.length > 0;
+    const eol = gitignore.includes('\r\n') ? '\r\n' : '\n';
     // Skills zero-config: foker.md declara `architecture`; init copia las incluidas necesarias.
     let archSpec = spec;
     if (!archSpec && !template && existsSync(join(root, 'foker.md')))
@@ -316,7 +329,7 @@ export const initCommand: Command = {
         await writeFileAtomic(
           root,
           '.gitignore',
-          `${gitignore}${gitignore && !gitignore.endsWith('\n') ? '\n' : ''}${FOKER_GITIGNORE_RULES.join('\n')}\n`,
+          `${gitignore}${gitignore && !gitignore.endsWith('\n') ? eol : ''}${ignoreAdditions.join(eol)}${eol}`,
         );
       await writeSpec(root, [...specFiles.values()]);
     }
