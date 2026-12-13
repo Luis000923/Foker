@@ -14,11 +14,12 @@
  *   un proceso del mismo usuario la da un verificador externo (ftie.md §3).
  */
 import { constants } from 'node:fs';
-import { mkdir, open, readFile, rename, unlink } from 'node:fs/promises';
+import { mkdir, open, readFile, unlink } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { canonicalDigest, canonicalJson } from '../integrity/canonical.js';
 import { fsyncDir, writeDurable } from '../integrity/evidence.js';
+import { renameReplacing } from '../tasks/storage.js';
 import { type AuthzChallenge, challengeBytes } from './challenge.js';
 import {
   AuthorizationError,
@@ -338,7 +339,7 @@ export async function replaceDurable(path: string, data: string): Promise<void> 
   const temp = `${path}.${process.pid}.${Date.now()}.tmp`;
   try {
     await writeDurable(temp, data);
-    await rename(temp, path);
+    await renameReplacing(temp, path);
     await fsyncDir(dirname(path));
   } finally {
     await unlink(temp).catch(() => {});
