@@ -6,6 +6,7 @@ export { FokerError, hashCanonicalJson, matchGlobs, normalizePath, openEngine } 
 export {
   type AgentMention,
   assertCanTrust,
+  buildSpawnCommand,
   checkDependencies,
   DEFAULT_SANITIZER_AGENTS,
   findAgentMentions,
@@ -20,6 +21,7 @@ export {
   sanitizeCommitMessage,
   scanText as scanSecretText,
   TrustStore,
+  windowsExecutable,
 } from '@foker/policy';
 export * from './attribution/index.js';
 export * from './authz/index.js';

@@ -1,6 +1,6 @@
 import { execFile, spawn } from 'node:child_process';
 import { constants } from 'node:fs';
-import { access, realpath } from 'node:fs/promises';
+import { access, realpath, stat } from 'node:fs/promises';
 import { delimiter, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type { CheckResult } from '@foker/schemas';
 import { DEFAULT_POLICY, policyError } from './policy.js';
@@ -119,15 +119,30 @@ export interface ExecOptions {
   timeoutMs?: number;
   signal?: AbortSignal;
 }
-async function windowsExecutable(command: string, cwd: string, env: NodeJS.ProcessEnv): Promise<string | undefined> {
-  const extensions = (env['PATHEXT'] ?? '.COM;.EXE;.BAT;.CMD').split(';');
-  const dirs = command.includes('/') || command.includes('\\') ? [''] : (env['PATH'] ?? '').split(delimiter);
+/** Lee una variable como Windows: sin distinguir mayúsculas (`Path`, `PATHEXT`). */
+function windowsEnv(env: NodeJS.ProcessEnv, name: string): string | undefined {
+  return env[name] ?? Object.entries(env).find(([key]) => key.toUpperCase() === name)?.[1];
+}
+/**
+ * Resuelve un comando de Windows con PATH y PATHEXT, como haría cmd.exe. Sin extensión
+ * solo prueba las de PATHEXT: npm instala `x` (script sh) junto a `x.cmd`.
+ */
+export async function windowsExecutable(
+  command: string,
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+): Promise<string | undefined> {
+  const extensions = (windowsEnv(env, 'PATHEXT') ?? '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean);
+  // Con extensión explícita (`tool.exe`) se prueba primero tal cual, como antes y como cmd.exe.
+  const explicit = /\.[^.\\/]+$/.test(command);
+  const dirs =
+    command.includes('/') || command.includes('\\') ? [''] : (windowsEnv(env, 'PATH') ?? '').split(delimiter);
   for (const dir of dirs)
-    for (const ext of ['', ...extensions]) {
+    for (const ext of explicit ? ['', ...extensions] : extensions) {
       const candidate = resolve(cwd, dir, command + ext);
       try {
         await access(candidate, constants.X_OK);
-        return candidate;
+        if ((await stat(candidate)).isFile()) return candidate;
       } catch {
         /* next candidate */
       }
