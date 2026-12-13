@@ -11,8 +11,6 @@
  * - Añadir aprobadores, revocar o cambiar el perfil exige la firma de un policy_admin del registro vigente,
  *   cumpliendo el perfil vigente (bajar de high a standard exige la credencial FIDO2 con UV que exige high).
  */
-import { join } from 'node:path';
-import { withLock } from '../tasks/storage.js';
 import {
   type AuthzMode,
   type AuthzOptions,
@@ -26,7 +24,6 @@ import { AuthorizationError, type Profile } from './model.js';
 import {
   type AuthzIdentity,
   applyChange,
-  authzDir,
   CHANGE_OPERATION,
   entryDigest,
   identityUsable,
@@ -38,6 +35,7 @@ import {
   replayRegistry,
   validateIdentity,
   verifyWithIdentity,
+  withRegistryLock,
   writeRegistry,
 } from './registry.js';
 import { consume, recordPending } from './replay.js';
@@ -122,7 +120,7 @@ export async function applyRegistryChange(
   options: AuthzOptions = {},
 ): Promise<{ registry: RegistryDoc; head: string; genesis: string; identities: AuthzIdentity[] }> {
   const where = await locate(root);
-  return withLock(join(authzDir(where.commonDir), 'registry.lock'), async () => {
+  return withRegistryLock(where.commonDir, async () => {
     const c = auth.challenge;
     const change = c.params['change'] as unknown as RegistryChange;
     if (!change || CHANGE_OPERATION[change.op] !== c.operation)

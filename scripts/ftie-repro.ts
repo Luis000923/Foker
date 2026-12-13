@@ -9,11 +9,21 @@
  * escenario «reproducido» significa que el defecto existe. FTIE-4 añade R1/B (cambios previos a begin) y
  * R5/C (ruta de commit de Foker); R1 y R5 reflejan el Approval Integrity Gate y el verificador de commits.
  */
+
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const repo = resolve(import.meta.dirname, '..');
@@ -384,6 +394,7 @@ const authz = (await import(join(repo, 'packages/engine/dist/index.js'))) as unk
   challengeBytes(c: object): Buffer;
   signFile(i: { keyPath: string; file: string }): Promise<string>;
   isTrustedAuthorized(root: string, hash: string, o?: object): Promise<boolean>;
+  withLock<T>(path: string, body: () => Promise<T>): Promise<T>;
 };
 const keyDir = mkdtempSync(join(tmpdir(), 'ftie3-keys-'));
 const synthKey = (name: string) => {
@@ -733,6 +744,89 @@ await withFixture(async ({ root }) => {
     defect: 'revocación persistida durante approve no impide aplicar la transición (verificación = instante)',
     reproduced: swapped && state === 'APPROVED',
     detail: `revocación escrita durante approve=${swapped}; approve=${r} → ${state} (límite declarado ftie-5 §7)`,
+  });
+});
+
+// A1/B · FTIE-7.1 (A1 invertido): la revocación llega por el protocolo (applyRegistryChange) mientras approve
+// espera el lock de la tarea (la ventana de A1). Barreras por estado observable: el temporal del intento de lock
+// de approve y, después, el de la revocación (o su fin). La fila A1 anterior se conserva: escribe registry.json a
+// mano, fuera del protocolo de locks (escritor no cooperativo, ámbito A5), y no modela una revocación real.
+await withFixture(async ({ root }) => {
+  await enforce6(root);
+  const { store, id } = await begin6(root, true);
+  writeFileSync(join(root, 'AGENTS.md'), '# Reglas\n- a1b\n');
+  await submitTask(root, id, { mode: 'snapshot' });
+  const { challenge } = await store.challenge(id, 'task.approve', { authorizer: 'approver', requester: 'repro' });
+  const signature = await sign(approverKey.priv, challenge);
+  const tasks = join(root, '.foker/tasks');
+  const authzFiles = dirname(eng.registryPath(join(root, '.git')));
+  const until = async (cond: () => boolean) => {
+    while (!cond()) await new Promise((r) => setTimeout(r, 2));
+  };
+  const waiting = (dir: string, prefix: string) => () =>
+    readdirSync(dir).some((f) => f.startsWith(`${prefix}.`) && f.endsWith('.tmp'));
+  let release = () => {};
+  const gate = new Promise<void>((r) => {
+    release = r;
+  });
+  let holding = false;
+  const holder = authz.withLock(join(tasks, `${id}.lock`), () => {
+    holding = true;
+    return gate;
+  });
+  // Dentro del cuerpo: su `.tmp` ya no existe y no se confunde con el de approve.
+  await until(() => holding);
+  const order: string[] = [];
+  const approving = outcome(() =>
+    store
+      .approve(id, 'repro', undefined, { authorization: { challenge, signature } })
+      .then(() => order.push('approve')),
+  );
+  let approveSettled = false;
+  void approving.finally(() => {
+    approveSettled = true;
+  });
+  // approve espera el lock de la tarea; si falla antes de pedirlo, la barrera no debe esperar para siempre.
+  await until(() => waiting(tasks, `${id}.lock`)() || approveSettled);
+  // Candidato: approve ya tiene registry.lock → se espera a que la revocación esté esperándolo. Baseline: el lock
+  // está libre → se espera a que la revocación termine (confirmada durante la espera del approve).
+  const registryLock = join(authzFiles, 'registry.lock');
+  const heldByApprove = existsSync(registryLock);
+  let revokeDone = false;
+  const revoking = outcome(() => revoke(root, 'approver').then(() => order.push('revoke'))).finally(() => {
+    revokeDone = true;
+  });
+  const revokeWaits = waiting(authzFiles, 'registry.lock');
+  await until(() => (heldByApprove ? revokeWaits() || revokeDone : revokeDone));
+  const blocked = heldByApprove && !revokeDone;
+  release();
+  await holder;
+  const [r, rv] = [await approving, await revoking];
+  const state = (await store.inspect(id)).state;
+  rows.push({
+    id: 'A1/B',
+    defect:
+      '(FTIE-7.1) revocación por protocolo confirmada durante la espera del lock de tarea no impide la transición',
+    reproduced: state === 'APPROVED' && order[0] === 'revoke',
+    detail: `revocación bloqueada por registry.lock=${blocked}; approve=${r} → ${state}; revoke=${rv}; orden de confirmación=${order.join('→')}`,
+  });
+});
+// A1/B control: revocación confirmada antes del approve → rechazo.
+await withFixture(async ({ root }) => {
+  await enforce6(root);
+  const { store, id } = await begin6(root, true);
+  writeFileSync(join(root, 'AGENTS.md'), '# Reglas\n- a1c\n');
+  await submitTask(root, id, { mode: 'snapshot' });
+  const { challenge } = await store.challenge(id, 'task.approve', { authorizer: 'approver', requester: 'repro' });
+  const signature = await sign(approverKey.priv, challenge);
+  await revoke(root, 'approver');
+  const r = await outcome(() => store.approve(id, 'repro', undefined, { authorization: { challenge, signature } }));
+  const state = (await store.inspect(id)).state;
+  rows.push({
+    id: 'A1/B-c',
+    defect: '(control) approve con una identidad revocada antes del consumo se acepta',
+    reproduced: state !== 'AWAITING_APPROVAL',
+    detail: `approve=${r} → ${state}`,
   });
 });
 

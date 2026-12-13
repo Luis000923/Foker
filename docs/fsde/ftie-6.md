@@ -1,11 +1,13 @@
 # FTIE-6 · Verificación adversarial y garantías
 
-**Estado:** candidato completo, sin commit (pendiente de autorización humana). FTIE-6A (corrección de
-FSDE-P1-10 y P1-11, autorizada el 2026-12-11) y la verificación de §7 están en el candidato. Tarea `tsk_01M9M4BHEBTVBFGJDP4JT100SF`,
-base `e4a0839` (`origin/main` tras los PR 4, 5 y 6). Autorizada por la persona el 2026-12-11.
-CLI aprobado para el cierre: `~/.cache/foker-wt/ftie6-closer-e4a0839` (worktree desacoplado en `e4a0839`,
-`pnpm install --frozen-lockfile && pnpm build && pnpm build:native`; addon
-`foker-core.linux-x64-gnu.node`, sha256 `39786c3c9601bfa3…`).
+**Estado:** cerrado e integrado. Commit `a61fdfa` (árbol `9a7f3aa9…`, igual al candidato validado; tarea
+`tsk_01M9M4BHEBTVBFGJDP4JT100SF` COMPLETED), integrado en `main` con el merge `fd1f7d7` (PR 7). Cierre bajo
+`legacy`, sin attestation (sin nota en `refs/notes/foker-attest`; `commit verify` da `unattested`), aceptado así
+por la persona propietaria: ni se fabrica ni se regulariza (ADR-050, decisión 4). FTIE-6A (FSDE-P1-10, P1-11
+y P3-06) y la verificación de §7 forman parte del commit. Base `e4a0839`. CLI del cierre:
+`~/.cache/foker-wt/ftie6-closer-e4a0839` (addon `foker-core.linux-x64-gnu.node`, sha256 `39786c3c9601bfa3…`).
+Las decisiones sobre A1, la desviación A y A5 están en [ADR-050](../adr/ADR-050-ftie7-linealizacion-y-raiz-de-confianza.md);
+A1 se resuelve en [ftie-7.md](ftie-7.md) (FTIE-7.1).
 
 Objetivo: intentar refutar las garantías de FTIE-1 a FTIE-5 con experimentos reproducibles. Una prueba que
 pasa demuestra la garantía **solo** dentro del modelo y las precondiciones evaluadas.
@@ -116,7 +118,8 @@ Recursos y locks:
     aprobación firmada por una clave revocada en la ventana se aplica y queda en el ledger y en la
     attestation. El verificador de FTIE-6A no la da por `verified` si la identidad ya no es confiable al
     verificar (`indeterminate`), pero la transición local no se deshace. En `legacy` no hay registro que
-    revocar. A1 sigue abierto para la decisión arquitectónica de FTIE-7 (§8, punto 1).
+    revocar. Decidido en ADR-050 (opción B) y resuelto en FTIE-7.1: ver [ftie-7.md](ftie-7.md). Esta sección
+    describe el protocolo de `e4a0839`.
 - **Opciones, sin implementar porque cambian el protocolo de sincronización:**
   - Releer el registro bajo el lock de la tarea, justo antes del marcador. Reduce la ventana a
     [lectura, evento], sin la espera.
@@ -425,7 +428,11 @@ común. 16 núcleos. Latencia por proceso desde la barrera (ms).
   (n=5): +7 ms con 0 cambios previos (29 → 36) y +38 ms con 450 (29 → 67).
 - Límite MCP de 9000 tokens: sin cambios (no se toca MCP).
 
-## 8. Plan propuesto para FTIE-7 (no iniciado)
+## 8. Plan propuesto para FTIE-7
+
+Decisiones tomadas en [ADR-050](../adr/ADR-050-ftie7-linealizacion-y-raiz-de-confianza.md): punto 1 → opción B
+(FTIE-7.1, hecho en el candidato de [ftie-7.md](ftie-7.md)); punto 2 → modelo híbrido (FTIE-7.2); punto 3 →
+raíz de confianza externa (FTIE-7.4); punto 4 → aplazado. Plan original:
 
 Cada punto necesita autorización propia. Los marcados con † cambian protocolo o política protegida.
 

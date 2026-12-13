@@ -53,3 +53,4 @@ Copia de `spec/adr/`. Una decisión nueva o modificada exige un ADR nuevo con n�
 | [ADR-047](ADR-047-foker-self-development-engine.md) | Foker Self-Development Engine: Foker se desarrolla con Foker | Propuesta |
 | [ADR-048](ADR-048-ftie-integridad-transaccional.md) | FTIE: integridad transaccional y autorización humana verificable | Aceptada |
 | [ADR-049](ADR-049-cli-task-begin-compacto.md) | `task begin` compacto también en la CLI | Aceptada |
+| [ADR-050](ADR-050-ftie7-linealizacion-y-raiz-de-confianza.md) | FTIE-7: linealización L2, autorización híbrida del commit y raíz de confianza externa | Aceptada |

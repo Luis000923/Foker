@@ -28,6 +28,7 @@ import {
 import { AuthorizationError, OPERATION_SPECS, type Operation, type Profile, requirement } from './model.js';
 import {
   type AuthzIdentity,
+  entryDigest,
   identityUsable,
   type RegistryState,
   readAnchors,
@@ -102,6 +103,22 @@ export async function resolveAuthz(root: string, options: AuthzOptions = {}): Pr
   if ((user && user !== state.genesis) || (config && config !== state.genesis))
     throw new AuthorizationError('anchor_mismatch', 'El génesis del registro no coincide con el ancla');
   return { mode: 'enforced', profile: state.profile, state, anchors: { user, config }, ...where };
+}
+
+/**
+ * FTIE-7.1 · Relectura de confianza bajo `registry.lock` (punto de linealización de lectura). Se lee el registro
+ * y, si su cadena es la del estado ya verificado (misma longitud y misma cabeza), se reutiliza ese estado: no se
+ * adopta ningún contenido sin verificar y se evita repetir la verificación SSHSIG de toda la cadena dentro de la
+ * sección crítica. Cualquier cambio de la cadena (una revocación añade una entrada) obliga a resolver de nuevo.
+ */
+export async function refreshAuthz(root: string, previous: AuthzMode, options: AuthzOptions = {}): Promise<AuthzMode> {
+  if (previous.mode === 'enforced') {
+    const doc = await readRegistry(previous.commonDir);
+    const last = doc?.entries.at(-1);
+    if (doc && last && doc.entries.length === previous.state.seq && entryDigest(last) === previous.state.head)
+      return previous;
+  }
+  return resolveAuthz(root, options);
 }
 
 export interface VerifiedAuthorization {

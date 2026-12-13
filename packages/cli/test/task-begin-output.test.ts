@@ -42,7 +42,7 @@ async function repo(files: string[]) {
   return root;
 }
 
-// ADF-003 / ADR-049: `task begin --json` volcaba todos los archivos sin rastrear en baseline.dirty_files.
+// ADR-049: `task begin --json` volcaba todos los archivos sin rastrear en baseline.dirty_files.
 it('task begin proyecta dirty_files como MCP y conserva la lista completa en el registro', async () => {
   const files = [
     ...Array.from({ length: 300 }, (_, i) => `node_modules/pkg/f${i}.js`),
