@@ -22,12 +22,17 @@
  * - espera con reintentos acotados y jitter; sin cola justa (posible inanición bajo contención extrema);
  *   orden de adquisición documentado en docs/fsde/ftie-5.md para evitar interbloqueos.
  * Los locks son cooperativos: no protegen frente a un proceso que ignore el protocolo.
+ *
+ * Orden global (FTIE-7.1): `registry.lock` → lock de tarea. `withLock` con `order` registra en el contexto
+ * asíncrono los locks tomados y rechaza (FKR-INT-001, error de programación) la adquisición inversa y la
+ * reentrada del mismo lock antes de esperar: sin esto, una reentrada esperaría hasta `waitMs` contra sí misma.
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
-import { constants, readFileSync } from 'node:fs';
+import { constants, readFileSync, realpathSync } from 'node:fs';
 import { link, mkdir, open, rename, unlink } from 'node:fs/promises';
 import { hostname } from 'node:os';
-import { dirname } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { FokerError } from '@foker/core';
 import { fsyncDir } from '../integrity/evidence.js';
@@ -277,11 +282,68 @@ export async function acquireLock(path: string, options: LockOptions = {}): Prom
   throw new FokerError('FKR-VAL-003', `${options.busy ?? 'Recurso ocupado'}${detail}`);
 }
 
-export async function withLock<T>(path: string, body: () => Promise<T>, options: LockOptions = {}): Promise<T> {
-  const lock = await acquireLock(path, { busy: 'Ledger ocupado', ...options });
+/** Clase de un lock en el orden global: `registry` (rango 0) siempre antes que `task` (rango 1). */
+export type LockOrder = 'registry' | 'task';
+const RANK: Record<LockOrder, number> = { registry: 0, task: 1 };
+interface ContextLock {
+  key: string;
+  order: LockOrder | undefined;
+  /** Falso tras liberar: un callback creado dentro del cuerpo y ejecutado después no lo cuenta como tomado. */
+  live: boolean;
+}
+const held = new AsyncLocalStorage<readonly ContextLock[]>();
+
+/**
+ * Identidad de un lock: directorio canónico (`realpath`: resuelve enlaces simbólicos y, en volúmenes insensibles a
+ * mayúsculas de macOS y Windows, devuelve la capitalización real) más el nombre del archivo. En Windows se compara
+ * además sin mayúsculas (NTFS lo es por defecto). Así una reentrada por otro alias del mismo directorio se detecta
+ * en vez de esperar contra sí misma, y en volúmenes sensibles a mayúsculas `A.lock` y `a.lock` siguen siendo
+ * distintos.
+ */
+export function lockKey(path: string, platform: NodeJS.Platform = process.platform): string {
+  const abs = resolve(path);
+  let dir = dirname(abs);
   try {
-    return await body();
+    dir = realpathSync.native(dir);
+  } catch {
+    // El directorio aún no existe: se usa la ruta absoluta tal cual.
+  }
+  const key = join(dir, basename(abs));
+  return platform === 'win32' ? key.toLowerCase() : key;
+}
+
+/** Locks ordenados que el contexto asíncrono actual tiene tomados (diagnóstico y pruebas). */
+export function heldLocks(): readonly { path: string; order: LockOrder }[] {
+  return (held.getStore() ?? [])
+    .filter((h): h is ContextLock & { order: LockOrder } => h.live && h.order !== undefined)
+    .map((h) => ({ path: h.key, order: h.order }));
+}
+
+export async function withLock<T>(
+  path: string,
+  body: () => Promise<T>,
+  options: LockOptions & { order?: LockOrder } = {},
+): Promise<T> {
+  const { order, ...lockOptions } = options;
+  const current = (held.getStore() ?? []).filter((h) => h.live);
+  const key = lockKey(path);
+  // La reentrada se rechaza con o sin orden: esperaría `waitMs` contra el propio contexto.
+  if (current.some((h) => h.key === key))
+    throw new FokerError('FKR-INT-001', `Reentrada del lock ${path}: ya lo tiene este contexto`);
+  if (order) {
+    const higher = current.find((h) => h.order !== undefined && RANK[h.order] > RANK[order]);
+    if (higher)
+      throw new FokerError(
+        'FKR-INT-001',
+        `Orden de locks invertido: ${order} pedido con ${higher.order} tomado (orden global registry → task)`,
+      );
+  }
+  const lock = await acquireLock(path, { busy: 'Ledger ocupado', ...lockOptions });
+  const entry: ContextLock = { key, order, live: true };
+  try {
+    return await held.run([...current, entry], body);
   } finally {
+    entry.live = false;
     await lock.release();
   }
 }
