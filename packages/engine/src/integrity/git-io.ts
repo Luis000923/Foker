@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { readlink } from 'node:fs/promises';
 import { FokerError } from '@foker/core';
 
 /**
@@ -9,6 +10,17 @@ import { FokerError } from '@foker/core';
  * - Nunca usa `git add`: evitaría ejecutar filtros clean configurados. Los blobs se escriben con
  *   `hash-object --no-filters`.
  */
+/**
+ * Destino de un enlace simbólico con los bytes que Git guarda en el blob. En Windows Node crea los
+ * enlaces con `\` y `readlink` los devuelve así, pero Git for Windows los lee normalizados a `/`; sin
+ * esta conversión el árbol aprobado difiere del índice y del commit que haría Git.
+ */
+export async function readLinkGit(path: string, platform: NodeJS.Platform = process.platform): Promise<Buffer> {
+  const bytes = await readlink(path, { encoding: 'buffer' });
+  if (platform === 'win32') for (let i = 0; i < bytes.length; i++) if (bytes[i] === 0x5c) bytes[i] = 0x2f;
+  return bytes;
+}
+
 const SAFE_CONFIG = ['-c', 'core.fsmonitor=false', '-c', 'core.untrackedCache=false', '-c', 'core.hooksPath=/dev/null'];
 
 export interface GitRun {

@@ -1,0 +1,186 @@
+{
+  "schema": "foker.ftie61-campaign/1",
+  "git": "git version 2.56.1",
+  "node": "v22.23.2",
+  "platform": "linux-x64",
+  "rounds": 10,
+  "rows": [
+    {
+      "mode": "before",
+      "processes": 2,
+      "rounds": 10,
+      "attempted": 20,
+      "succeeded": 20,
+      "conflicts": 0,
+      "retries": 0,
+      "rejected": {},
+      "expected": 30,
+      "preserved": 25,
+      "lost": 5,
+      "rounds_with_loss": 5,
+      "abandoned_temp_refs": 0,
+      "fsck_failures": 0,
+      "latency_ms": {
+        "p50": 5,
+        "p95": 8,
+        "max": 8
+      },
+      "total_ms": 643
+    },
+    {
+      "mode": "before",
+      "processes": 4,
+      "rounds": 10,
+      "attempted": 40,
+      "succeeded": 40,
+      "conflicts": 0,
+      "retries": 0,
+      "rejected": {},
+      "expected": 50,
+      "preserved": 26,
+      "lost": 24,
+      "rounds_with_loss": 10,
+      "abandoned_temp_refs": 0,
+      "fsck_failures": 0,
+      "latency_ms": {
+        "p50": 8,
+        "p95": 10,
+        "max": 12
+      },
+      "total_ms": 765
+    },
+    {
+      "mode": "before",
+      "processes": 8,
+      "rounds": 10,
+      "attempted": 80,
+      "succeeded": 80,
+      "conflicts": 0,
+      "retries": 0,
+      "rejected": {},
+      "expected": 90,
+      "preserved": 28,
+      "lost": 62,
+      "rounds_with_loss": 10,
+      "abandoned_temp_refs": 0,
+      "fsck_failures": 0,
+      "latency_ms": {
+        "p50": 12,
+        "p95": 17,
+        "max": 19
+      },
+      "total_ms": 1114
+    },
+    {
+      "mode": "before",
+      "processes": 16,
+      "rounds": 10,
+      "attempted": 160,
+      "succeeded": 160,
+      "conflicts": 0,
+      "retries": 0,
+      "rejected": {},
+      "expected": 170,
+      "preserved": 31,
+      "lost": 139,
+      "rounds_with_loss": 10,
+      "abandoned_temp_refs": 0,
+      "fsck_failures": 0,
+      "latency_ms": {
+        "p50": 19,
+        "p95": 30,
+        "max": 36
+      },
+      "total_ms": 1740
+    },
+    {
+      "mode": "after",
+      "processes": 2,
+      "rounds": 10,
+      "attempted": 20,
+      "succeeded": 20,
+      "conflicts": 10,
+      "retries": 10,
+      "rejected": {},
+      "expected": 30,
+      "preserved": 30,
+      "lost": 0,
+      "rounds_with_loss": 0,
+      "abandoned_temp_refs": 0,
+      "fsck_failures": 0,
+      "latency_ms": {
+        "p50": 68,
+        "p95": 76,
+        "max": 76
+      },
+      "total_ms": 1289
+    },
+    {
+      "mode": "after",
+      "processes": 4,
+      "rounds": 10,
+      "attempted": 40,
+      "succeeded": 40,
+      "conflicts": 60,
+      "retries": 60,
+      "rejected": {},
+      "expected": 50,
+      "preserved": 50,
+      "lost": 0,
+      "rounds_with_loss": 0,
+      "abandoned_temp_refs": 0,
+      "fsck_failures": 0,
+      "latency_ms": {
+        "p50": 97,
+        "p95": 144,
+        "max": 163
+      },
+      "total_ms": 2002
+    },
+    {
+      "mode": "after",
+      "processes": 8,
+      "rounds": 10,
+      "attempted": 80,
+      "succeeded": 80,
+      "conflicts": 246,
+      "retries": 246,
+      "rejected": {},
+      "expected": 90,
+      "preserved": 90,
+      "lost": 0,
+      "rounds_with_loss": 0,
+      "abandoned_temp_refs": 0,
+      "fsck_failures": 0,
+      "latency_ms": {
+        "p50": 164,
+        "p95": 254,
+        "max": 292
+      },
+      "total_ms": 3459
+    },
+    {
+      "mode": "after",
+      "processes": 16,
+      "rounds": 10,
+      "attempted": 160,
+      "succeeded": 160,
+      "conflicts": 732,
+      "retries": 732,
+      "rejected": {},
+      "expected": 170,
+      "preserved": 170,
+      "lost": 0,
+      "rounds_with_loss": 0,
+      "abandoned_temp_refs": 0,
+      "fsck_failures": 0,
+      "latency_ms": {
+        "p50": 329,
+        "p95": 468,
+        "max": 542
+      },
+      "total_ms": 6306
+    }
+  ],
+  "scratch_removed": true
+}

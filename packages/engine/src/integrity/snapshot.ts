@@ -1,11 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { constants, type Stats } from 'node:fs';
-import { lstat, open, readdir, readFile, readlink, realpath, unlink } from 'node:fs/promises';
+import { lstat, open, readdir, readFile, realpath, unlink } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { FokerError, matchGlobs } from '@foker/core';
 import type { CandidateInputs, CandidateManifest, ManifestEntry, ManifestIssue } from '@foker/schemas';
 import { canonicalDigest, canonicalJson, compareBytes, sha256 } from './canonical.js';
-import { gitOptional, gitRaw, gitText, splitZ } from './git-io.js';
+import { gitOptional, gitRaw, gitText, readLinkGit, splitZ } from './git-io.js';
 
 /**
  * Candidate Snapshot Engine (FTIE-1, ADR-048).
@@ -310,7 +310,7 @@ async function captureOnce(info: RepoInfo, options: CaptureOptions, stats: Candi
       return { path, type: 'gitlink', mode: '160000', size: 0, sha256: null, oid: head, redacted };
     }
     if (st.isSymbolicLink()) {
-      const bytes = await readlink(full, { encoding: 'buffer' });
+      const bytes = await readLinkGit(full);
       stats.bytes_hashed += bytes.length;
       return {
         path,
@@ -407,7 +407,7 @@ async function captureOnce(info: RepoInfo, options: CaptureOptions, stats: Candi
     stats.objects_written += chunk.length;
   }
   for (const link of toWrite.filter((b) => b.type === 'symlink')) {
-    const bytes = await readlink(join(root, link.path), { encoding: 'buffer' }).catch(() => {
+    const bytes = await readLinkGit(join(root, link.path)).catch(() => {
       throw new ConcurrentChange(link.path);
     });
     const oid = (await gitRaw(root, ['hash-object', '-w', '--no-filters', '--stdin'], { input: bytes })).stdout
@@ -440,7 +440,7 @@ async function captureOnce(info: RepoInfo, options: CaptureOptions, stats: Candi
       const bytes =
         item.type === 'symlink'
           ? st.isSymbolicLink()
-            ? await readlink(full, { encoding: 'buffer' })
+            ? await readLinkGit(full)
             : null
           : st.isFile()
             ? (await readRegular(full)).bytes
