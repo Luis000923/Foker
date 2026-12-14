@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="CHANGELOG.md"><img alt="Versión" src="https://img.shields.io/github/package-json/v/Luis000923/Foker?filename=packages%2Fcli%2Fpackage.json&label=versi%C3%B3n&color=blue"></a>
-  <a href="https://www.npmjs.com/package/@foker/cli"><img alt="npm" src="https://img.shields.io/npm/v/@foker/cli/beta?label=npm%20beta&color=blue"></a>
+  <a href="https://www.npmjs.com/package/@foker/cli"><img alt="npm" src="https://img.shields.io/npm/v/@foker/cli?label=npm&color=blue"></a>
   <a href="https://github.com/Luis000923/Foker/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Luis000923/Foker/ci.yml?branch=main&label=CI"></a>
   <a href="LICENSE"><img alt="Licencia" src="https://img.shields.io/badge/licencia-Apache--2.0-blue"></a>
   <img alt="Estado" src="https://img.shields.io/badge/estado-beta-orange">
@@ -84,8 +84,7 @@ npx foker context --task <task_id> --anchor src/calculo.ts
 npx foker task submit <task_id> --summary "Cálculo corregido"
 ```
 
-La tarea termina cuando `submit` devuelve `COMPLETED`. Hasta que 0.1.5 llegue a npm, `beta` instala 0.1.3,
-que solo funciona en Linux x64. Más en [Primeros pasos](docs/getting-started.md).
+La tarea termina cuando `submit` devuelve `COMPLETED`. Más en [Primeros pasos](docs/getting-started.md).
 
 ## Métricas de rendimiento
 
