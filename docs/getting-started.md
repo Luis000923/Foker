@@ -8,9 +8,8 @@ Web del proyecto: [foker.pdsx.org](https://foker.pdsx.org/).
 ## Instalación
 
 Foker se publica en npm como `@foker/cli` (el comando es `foker`; npm rechazó el nombre
-`foker` por parecerse a `faker` y `bower`). La 0.1.5 aún no está publicada: hasta entonces npm sirve
-0.1.3 con la etiqueta `beta`, que solo carga en Linux x64. Instálala como dependencia de desarrollo
-desde la raíz del proyecto, no desde tu directorio personal:
+`foker` por parecerse a `faker` y `bower`). La versión actual es 0.1.5 (etiquetas `latest` y `beta`).
+Instálala como dependencia de desarrollo desde la raíz del proyecto, no desde tu directorio personal:
 
 ```sh
 npm install -D @foker/cli

@@ -6,9 +6,9 @@ mayor sea 0, una versión menor puede romper compatibilidad.
 
 El detalle de cada versión, con evidencias y límites, está en [docs/versions/](docs/versions/README.md).
 
-## [0.1.5] - Unreleased
+## [0.1.5] - 2026-12-14
 
-Preparada en `main` y pendiente de publicar en npm. Salta 0.1.4: reúne todo lo integrado desde 0.1.3.
+Publicada en npm con las etiquetas `latest` y `beta`. Salta 0.1.4: reúne todo lo integrado desde 0.1.3.
 
 ### Añadido
 
@@ -38,6 +38,10 @@ Preparada en `main` y pendiente de publicar en npm. Salta 0.1.4: reúne todo lo 
 - Windows: los reemplazos atómicos de archivos reintentan ante bloqueos transitorios (`EPERM`, `EBUSY`) (#12).
 - Los registros de tarea corruptos se informan en lugar de abortar, y un `EPIPE` de `ssh-keygen` ya no
   tumba el proceso (#8).
+- `foker init --template nextjs-turbo` añade `@foker/cli` a las `devDependencies`: el servidor MCP
+  (`npx --no-install foker`) fallaba en un proyecto recién creado (#16).
+- La plantilla `nextjs-turbo` recupera sus tests (`vitest run` fallaba sin archivos) y actualiza Next.js,
+  zod, ESLint y typescript-eslint: `pnpm audit` pasa de 12 avisos, 2 críticos, a ninguno (#16).
 
 ### Seguridad
 
@@ -121,7 +125,7 @@ MVP etiquetado en Git. No se publicó en npm.
 - Ledger de tareas con evidencia, servidor MCP, Skills, `foker sync`, `doctor`, `init` y plantilla
   `nextjs-turbo`.
 
-[0.1.5]: https://github.com/Luis000923/Foker/compare/v0.1.3...main
+[0.1.5]: https://github.com/Luis000923/Foker/compare/v0.1.3...2f8df08
 [0.1.3]: https://github.com/Luis000923/Foker/releases/tag/v0.1.3
 [0.1.2]: https://github.com/Luis000923/Foker/commit/bfca7de
 [0.1.1]: https://github.com/Luis000923/Foker/commit/59849ef
