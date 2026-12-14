@@ -14,7 +14,7 @@ releases). El resumen por versión en formato Keep a Changelog está en [CHANGEL
 
 ## Evidencias
 
-- Tags: `v0.0.0` (`13e18d9`) y `v0.1.3` (`41e1e32`).
+- Tags: `v0.0.0` (`13e18d9`), `v0.1.3` (`41e1e32`) y `v0.1.5` (`2f8df08`).
 - Release de GitHub: [v0.1.3](https://github.com/Luis000923/Foker/releases/tag/v0.1.3).
 - npm: `npm view @foker/cli time` devuelve `0.0.0-stage`, `0.1.0-beta.0`, `0.1.3` y `0.1.5`.
 - Smoke del registro de 0.1.5 en las cinco plataformas: run [49206506056](https://github.com/Luis000923/Foker/actions/runs/49206506056).

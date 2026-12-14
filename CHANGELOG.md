@@ -125,7 +125,7 @@ MVP etiquetado en Git. No se publicó en npm.
 - Ledger de tareas con evidencia, servidor MCP, Skills, `foker sync`, `doctor`, `init` y plantilla
   `nextjs-turbo`.
 
-[0.1.5]: https://github.com/Luis000923/Foker/compare/v0.1.3...2f8df08
+[0.1.5]: https://github.com/Luis000923/Foker/compare/v0.1.3...v0.1.5
 [0.1.3]: https://github.com/Luis000923/Foker/releases/tag/v0.1.3
 [0.1.2]: https://github.com/Luis000923/Foker/commit/bfca7de
 [0.1.1]: https://github.com/Luis000923/Foker/commit/59849ef
