@@ -36,9 +36,9 @@ Para desarrolladores y equipos pequeños que usan agentes en monorepos TypeScrip
 
 | Objetivo | Cómo lo aborda | Estado |
 |---|---|---|
-| Menos tokens | Context Packs acotados; repetidos con `task_id` ocupan un 84–89 % menos | Medido por superficie; ahorro global no demostrado |
+| Menos tokens | Context Packs acotados; repetidos con `task_id` ocupan un 84–89 % menos | Medido por superficie; En proceso |
 | Contexto persistente | Estado de cada tarea en `.foker/`, fuera de la memoria del agente | Implementado |
-| Menos coste y tiempo | Menos lecturas y menos reintentos | Objetivo, sin medición concluyente |
+| Menos coste y tiempo | Menos lecturas y menos reintentos | Objetivo |
 | Automatización | Autofoker reparte el trabajo entre agentes especializados | Implementado; verificación por anfitrión pendiente |
 | Seguridad | Comandos autorizados, alcance por tarea, secretos, dependencias | Implementado |
 | Rendimiento | Núcleo en Rust y mapa incremental | Implementado |
