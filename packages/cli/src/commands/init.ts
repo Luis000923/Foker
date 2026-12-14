@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { lstat, readdir, readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -58,6 +59,9 @@ function readJson(path: string): Record<string, unknown> | undefined {
 }
 
 /** Gestor de paquetes según el lockfile. */
+/** Versión de esta CLI: la plantilla la fija para que `npx --no-install foker` (MCP y hooks) funcione. */
+const CLI_VERSION = (createRequire(import.meta.url)('../../package.json') as { version: string }).version;
+
 function packageManager(root: string): 'pnpm' | 'yarn' | 'npm' {
   if (existsSync(join(root, 'pnpm-lock.yaml')) || existsSync(join(root, 'pnpm-workspace.yaml'))) return 'pnpm';
   if (existsSync(join(root, 'yarn.lock'))) return 'yarn';
@@ -135,6 +139,7 @@ async function prepareTemplate(root: string, name: string, force: boolean, spec?
         if (path === 'package.json') {
           const pkg = JSON.parse(content);
           pkg.name = name;
+          pkg.devDependencies = { ...pkg.devDependencies, '@foker/cli': CLI_VERSION };
           content = `${JSON.stringify(pkg, null, 2)}\n`;
         }
         if (path === 'foker.md') {

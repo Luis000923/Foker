@@ -18,6 +18,6 @@
     "@repo/config-eslint": "workspace:*",
     "typescript": "5.9.3",
     "@types/react": "19.3.0",
-    "eslint": "10.12.0"
+    "eslint": "10.17.0"
   }
 }

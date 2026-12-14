@@ -118,7 +118,10 @@ describe('foker attribution', () => {
     expect(await read('README.md', app)).toMatch(/^# .*\n<!-- FOKER_ATTRIBUTION_START -->\n\[!\[Built with Foker\]/);
     // La plantilla trae foker.md: FOKER.md iría al mismo archivo en macOS/Windows.
     expect(existsSync(join(app, 'docs/FOKER.md'))).toBe(true);
-    expect(JSON.parse(await read('package.json', app)).foker.framework).toBe(true);
+    const pkg = JSON.parse(await read('package.json', app));
+    expect(pkg.foker.framework).toBe(true);
+    // MCP y hooks usan `npx --no-install foker`: la plantilla fija la CLI que la creó.
+    expect(pkg.devDependencies['@foker/cli']).toMatch(/^\d+\.\d+\.\d+/);
     expect(await read('.gitignore', app)).toContain('.foker/*\n!.foker/project.json\n');
     expect(() => execFileSync('git', ['check-ignore', '-q', '.foker/project.json'], { cwd: app })).toThrow();
     execFileSync('git', ['check-ignore', '-q', '.foker/x.json'], { cwd: app });
