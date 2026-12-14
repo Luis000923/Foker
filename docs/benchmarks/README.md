@@ -39,7 +39,7 @@ tiempos solo se pueden comparar en la misma máquina.
   <img src="charts/latency-light.svg" width="100%" alt="Latencia p50 de 0.1.3 frente a 0.1.5: version 111 a 93 ms, map 231 a 207, context 249 a 215 y 250 a 226, MCP en frío 377 a 359, MCP en caliente 32 a 37">
 </picture>
 
-Las genera `pnpm bench:charts` (`scripts/bench-charts.mjs`) a partir de `tokens-0.1.5.json` y `tokens.json`, en
+Las genera `pnpm bench:charts` (`scripts/bench-charts.ts`) a partir de `tokens-0.1.5.json` y `tokens.json`, en
 versión clara y oscura. El valor exacto de cada barra está rotulado y las tablas de esta página lo repiten.
 
 Frente a 0.1.3, los tokens de todas las superficies son idénticos y la latencia de la CLI baja entre un 9 %
