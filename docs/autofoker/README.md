@@ -53,7 +53,7 @@ las mismas operaciones que `foker autofoker …` en la terminal.
 3. Ejecuta `npx foker sync`, para que el agente reciba la skill `/autofoker`, los 10 roles y las reglas.
 4. (Opcional) Declara tus modelos en `foker/config/models.yaml`. Si lo dejas vacío, cada subagente usa el
    modelo de tu sesión y el brief solo recomienda un nivel.
-5. Haz un commit limpio del estado inicial: `git add -A && git commit -m "init"`.
+5. Inicializa Git y haz un commit limpio del estado inicial: `git init && git add -A && git commit -m "init"`.
 
 **Lanzarlo.** Abre el proyecto en el agente y escribe tu idea junto al modo:
 
@@ -67,7 +67,7 @@ las mismas operaciones que `foker autofoker …` en la terminal.
 |---|---|---|---|
 | 1 | Descubrimiento | Una sola ronda de preguntas, solo lo imprescindible; el resto usa defaults documentados en `PLAN.md` | agente |
 | 2 | Plan | Genera `foker/project/PROJECT.md`, `ARCHITECTURE.md`, `PLAN.md` y `BACKLOG.md` | Foker |
-| 3 | Diseño | Crea un prototipo navegable en `foker/design/`; `approve-design --gate` lo aprueba si pasa el gate determinista | gate |
+| 3 | Diseño | Crea un prototipo navegable en `foker/project/design/`; `approve-design --gate` lo aprueba si pasa el gate determinista | gate |
 | 4 | Desarrollo | Bucle `next` → `claim` → subagente implementa → `submit` → `reconcile`, por oleadas sin solape de archivos | agentes + checks |
 | 5 | Endurecimiento | `--audit` revisa secretos, seguridad y dependencias y crea tareas de corrección `Fxx` | Foker |
 | 6 | Entrega | Termina cuando `--status` dice `done` y toda tarea tiene `evidence_hash` | Foker |
@@ -94,7 +94,7 @@ mano ni lo versiones.
 **Buenas prácticas.**
 
 - Commitea el plan y cada tarea terminada antes del siguiente `claim`.
-- Revisa el prototipo de `foker/design/` aunque el gate lo apruebe: es barato corregirlo antes del desarrollo.
+- Revisa el prototipo de `foker/project/design/` aunque el gate lo apruebe: es barato corregirlo antes del desarrollo.
 - Al final ejecuta `/autofoker --audit` y `npx foker check-security`. Una tarea no cuenta como hecha hasta
   que Foker devuelve `COMPLETED` con evidencia, aunque el agente diga que terminó.
 - Los agentes no editan `foker.config.yaml` ni `foker/config/**`, ni aprueban, rechazan o desbloquean
@@ -106,7 +106,7 @@ mano ni lo versiones.
 |---|---|
 | `foker/project/PROJECT.md` | Requisitos en 16 secciones; los briefs citan solo las que necesita cada tarea |
 | `foker/project/PLAN.md`, `BACKLOG.md` | Oleadas, ruta crítica y tareas con agente, alcance y pruebas |
-| `foker/design/` | `DESIGN.md`, `tokens.css` y una página HTML estática por ruta (sin JS) |
+| `foker/project/design/` | `DESIGN.md`, `tokens.css` y una página HTML estática por ruta (sin JS) |
 | `foker/config/models.yaml` | Catálogo de modelos de la persona; ruta protegida: los agentes no la editan |
 | `.foker/autofoker/` | Estado, eventos, decisiones del router, consumo y auditorías (no versionar) |
 | `.foker/project.json`, `FOKER.md` | [Foker Attribution](../attribution.md): se aplica al crear el plan si está activada; en un directorio con README o package.json previos pregunta (sin TTY, no la aplica). `--skip-attribution` la omite |

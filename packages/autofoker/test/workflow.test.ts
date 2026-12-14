@@ -49,7 +49,8 @@ describe('Escenario 1: creación guiada', () => {
     expect(nextItems(s).ready.map((i) => i.id)).toEqual(['P01']);
   });
 
-  it('en modo guiado el diseño necesita a una persona; en modo full basta el gate', async () => {
+  // Cada `complete` ejecuta un submit con validación real: en Windows tarda 5-15 s.
+  it('en modo guiado el diseño necesita a una persona', async () => {
     const guided = await project();
     await planned(guided.root, 'guided');
     await complete(guided, 'P01');
@@ -60,7 +61,9 @@ describe('Escenario 1: creación guiada', () => {
     const ok = await approveDesign(guided.root, { target: TARGET, actor: 'luis', human: true });
     expect(ok.approved).toBe(true);
     expect((await state(guided.root)).design.approved_by).toBe('luis');
+  }, 120_000);
 
+  it('en modo full basta el gate', async () => {
     const full = await project();
     await planned(full.root, 'full');
     await complete(full, 'P01');
@@ -68,7 +71,7 @@ describe('Escenario 1: creación guiada', () => {
     const auto = await approveDesign(full.root, { target: TARGET, actor: 'agente', human: false });
     expect(auto.approved).toBe(true);
     expect((await state(full.root)).design.approved_by).toBe('gate:autofoker');
-  });
+  }, 120_000);
 });
 
 describe('Escenario 2: desarrollo autónomo con evidencia', () => {

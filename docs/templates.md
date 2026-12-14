@@ -18,6 +18,9 @@ y evita que el gate G1 los marque como cambios fuera de alcance. `foker init`
 los copia sin modificarlos con sus integraciones; `foker sync` gestiona los bloques
 de Foker en los archivos de la raíz y no toca estos archivos de Next.js.
 
+`foker init` añade `@foker/cli` a las `devDependencies` de la raíz con la versión exacta de la CLI que
+lo ejecuta: el servidor MCP y los hooks usan `npx --no-install foker` y necesitan la CLI instalada en el proyecto.
+
 Después ejecuta `pnpm install`, revisa y versiona el lockfile generado y ejecuta los
 cuatro scripts raíz. CI exige ese lockfile. No se incluye uno sin resolver dependencias.
 El build de la CLI empaqueta `templates/`; en desarrollo se usa el directorio del repo.
