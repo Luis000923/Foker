@@ -22,6 +22,26 @@ tiempos solo se pueden comparar en la misma máquina.
 | Tarballs de la CLI con Linux x64 (comprimido) | 3,5 MB, de ellos 2,8 MB del addon | `node scripts/pack-local.mjs` |
 | Instalado (`node_modules` de un proyecto npm vacío) | 35 MB, de ellos 15 MB de `@foker/*` | `du -sh` |
 
+### Gráficas
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/tokens-context-dark.svg">
+  <img src="charts/tokens-context-light.svg" width="100%" alt="Context Pack de 0.1.5: primer pack de 5594 a 5904 tokens; repetido con task_id de 641 a 950">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/tokens-tools-list-dark.svg">
+  <img src="charts/tokens-tools-list-light.svg" width="100%" alt="tools/list de MCP: 25039 tokens en 0.1.2, 8790 en 0.1.3 y 8790 en 0.1.5">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/latency-dark.svg">
+  <img src="charts/latency-light.svg" width="100%" alt="Latencia p50 de 0.1.3 frente a 0.1.5: version 111 a 93 ms, map 231 a 207, context 249 a 215 y 250 a 226, MCP en frío 377 a 359, MCP en caliente 32 a 37">
+</picture>
+
+Las genera `pnpm bench:charts` (`scripts/bench-charts.mjs`) a partir de `tokens-0.1.5.json` y `tokens.json`, en
+versión clara y oscura. El valor exacto de cada barra está rotulado y las tablas de esta página lo repiten.
+
 Frente a 0.1.3, los tokens de todas las superficies son idénticos y la latencia de la CLI baja entre un 9 %
 y un 18 %. MCP en caliente sube de 32 a 37 ms (p50). Los detalles están en [tokens-0.1.5.md](tokens-0.1.5.md).
 
@@ -31,6 +51,7 @@ Reproducir, desde la raíz y con las dependencias instaladas:
 pnpm build:native && pnpm build
 pnpm bench:tokens -- --baseline-ref 80979ea --fixture-ref bfca7de --runs 7
 pnpm bench:selfdev -- --commits 200
+pnpm bench:charts
 node scripts/pack-local.mjs --out /tmp/lote
 ```
 

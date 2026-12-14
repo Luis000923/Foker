@@ -1,8 +1,6 @@
 <p align="center">
-  <img src="assets/foker-logo.png" width="420" alt="Foker">
+  <img src="assets/foker-logo.png" width="100%" alt="Foker: Build with AI. Use fewer tokens.">
 </p>
-
-<h1 align="center">Foker</h1>
 
 <p align="center">
   <strong>Infraestructura determinista para agentes de IA que desarrollan software.</strong><br>
@@ -103,6 +101,11 @@ Versión 0.1.5, medida en Linux x64 (i7-13620H). Tokens estimados con `bytes-lf/
 | Memoria de `map` y `context` | 142–144 MiB |
 | Compilación del addon Rust / TypeScript | 51,9 s / 1,5 s |
 | Paquete comprimido (Linux x64) | 3,5 MB |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/benchmarks/charts/tokens-context-dark.svg">
+  <img src="docs/benchmarks/charts/tokens-context-light.svg" width="100%" alt="Context Pack de 0.1.5: el primer pack ocupa entre 5594 y 5904 tokens y el repetido con task_id entre 641 y 950">
+</picture>
 
 Metodología y resultados completos: [benchmarks](docs/benchmarks/README.md).
 
