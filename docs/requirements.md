@@ -9,7 +9,7 @@ especificación que el agente anfitrión puede ejecutar con pocas preguntas. Dec
 |---|---|
 | `REQUIREMENTS.md` | Documento maestro, secciones fijas (abajo) |
 | `foker/requirements.answers.json` | Respuestas canónicas (`requirements-answers/v1`); regeneran el Markdown byte a byte |
-| `foker/design-tokens.json` | Design Tokens v1 |
+| `foker/design-tokens.json` | Design Tokens v1; los colores se ajustan al contraste WCAG AA y cada ajuste se avisa con `FKR-INP-001` |
 | `apps/web/app/tokens.css` (plantilla) o `foker/tokens.css` | Variables CSS claro/oscuro |
 
 Foker no modifica un `README.md` existente: crea el enlace solo en el README nuevo de la plantilla y,

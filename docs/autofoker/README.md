@@ -39,6 +39,67 @@ el comando sale con código 6 y `needs_answers: true`.
 | `--status` | Fase, progreso, listas, retenidas, bloqueadas |
 | `--cost` | Tokens y costes registrados por agente, tarea y modelo |
 
+## Paso a paso con `/autofoker --full`
+
+La entrada normal es `/autofoker` dentro del agente anfitrión: es la skill `autofoker` que exporta
+`foker sync`. En Claude Code se invoca como `/autofoker`; en Codex y OpenCode se carga por nombre. Hace
+las mismas operaciones que `foker autofoker …` en la terminal.
+
+**Antes de empezar (una vez, lo haces tú):**
+
+1. Crea el proyecto con Foker: `npx foker init mi-web --template nextjs-turbo --targets claude-code`,
+   y después `cd mi-web && pnpm install`.
+2. Ejecuta `npx foker trust` en una terminal interactiva. Los agentes no pueden hacerlo por ti.
+3. Ejecuta `npx foker sync`, para que el agente reciba la skill `/autofoker`, los 10 roles y las reglas.
+4. (Opcional) Declara tus modelos en `foker/config/models.yaml`. Si lo dejas vacío, cada subagente usa el
+   modelo de tu sesión y el brief solo recomienda un nivel.
+5. Haz un commit limpio del estado inicial: `git add -A && git commit -m "init"`.
+
+**Lanzarlo.** Abre el proyecto en el agente y escribe tu idea junto al modo:
+
+```text
+/autofoker --full Una web de reservas para una clínica dental: agenda, recordatorios por email y panel admin
+```
+
+**Qué hace el agente, en orden:**
+
+| # | Fase | Qué ocurre | Quién decide |
+|---|---|---|---|
+| 1 | Descubrimiento | Una sola ronda de preguntas, solo lo imprescindible; el resto usa defaults documentados en `PLAN.md` | agente |
+| 2 | Plan | Genera `foker/project/PROJECT.md`, `ARCHITECTURE.md`, `PLAN.md` y `BACKLOG.md` | Foker |
+| 3 | Diseño | Crea un prototipo navegable en `foker/design/`; `approve-design --gate` lo aprueba si pasa el gate determinista | gate |
+| 4 | Desarrollo | Bucle `next` → `claim` → subagente implementa → `submit` → `reconcile`, por oleadas sin solape de archivos | agentes + checks |
+| 5 | Endurecimiento | `--audit` revisa secretos, seguridad y dependencias y crea tareas de corrección `Fxx` | Foker |
+| 6 | Entrega | Termina cuando `--status` dice `done` y toda tarea tiene `evidence_hash` | Foker |
+
+**Qué no se relaja con `--full`.** Cambia quién contesta las preguntas no críticas, no los gates. El agente
+para y te pide intervenir ante:
+
+- dependencias nuevas, lockfiles, rutas de aprobación obligatoria y borrados fuera de alcance
+  (`AWAITING_APPROVAL`: apruebas con `npx foker task approve <id>` en terminal);
+- gasto, servicios de pago, publicar en producción u operaciones destructivas o irreversibles;
+- credenciales o sistemas externos no autorizados (nunca pegues secretos en el chat);
+- cambios fuera del alcance de la tarea (`BLOCKED`: lo desbloqueas tú con `foker task unblock`);
+- superar el presupuesto del Model Router.
+
+**Seguir y reanudar.** En cualquier momento puedes usar:
+
+- `/autofoker --status`: fase, tareas hechas sobre el total y bloqueos;
+- `/autofoker --cost`: tokens y costes por agente, tarea y modelo;
+- `/autofoker --resume`: reconcilia con el ledger y sigue.
+
+Si se corta la sesión, reábrela y usa `--resume`: el estado vive en `.foker/autofoker/`. No lo edites a
+mano ni lo versiones.
+
+**Buenas prácticas.**
+
+- Commitea el plan y cada tarea terminada antes del siguiente `claim`.
+- Revisa el prototipo de `foker/design/` aunque el gate lo apruebe: es barato corregirlo antes del desarrollo.
+- Al final ejecuta `/autofoker --audit` y `npx foker check-security`. Una tarea no cuenta como hecha hasta
+  que Foker devuelve `COMPLETED` con evidencia, aunque el agente diga que terminó.
+- Los agentes no editan `foker.config.yaml` ni `foker/config/**`, ni aprueban, rechazan o desbloquean
+  tareas: eso lo hace siempre una persona.
+
 ## Archivos
 
 | Ruta | Contenido |
