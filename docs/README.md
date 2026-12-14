@@ -1,0 +1,58 @@
+# Documentación de Foker
+
+## Empezar
+
+| Guía | Contenido |
+|---|---|
+| [Primeros pasos](getting-started.md) | Instalación, plataformas, `init`, `trust`, `map` y primera tarea |
+| [Integración con IA](ai-integration.md) | Cómo usa Foker el agente anfitrión: MCP, `sync` y persistencia del contexto |
+| [Autofoker](autofoker/README.md) | De la idea al MVP con agentes especializados (`/autofoker --full`) |
+| [Plantilla nextjs-turbo](templates.md) | Proyecto nuevo con la plantilla web |
+| [Asistente de requisitos](requirements.md) | `REQUIREMENTS.md`, Design Tokens y backlog |
+
+## Referencia
+
+| Documento | Contenido |
+|---|---|
+| [CLI](cli.md) | Todos los comandos, flags y exit codes (generado desde el código) |
+| [Configuración](configuration.md) | `foker.config.yaml` (generado desde el esquema) |
+| [Trust y checks](config-trust-exec.md) | Cómo se autorizan y ejecutan los checks |
+| [MCP](mcp.md) | Herramientas y recursos del servidor MCP |
+| [Tareas](tasks.md) y [agentes](agents.md) | Ciclo de vida, gates y roles |
+| [Skills](skills.md) | Formato, validación e instalación |
+| [Developer Commands](dev-commands/README.md) | `foker dev <comando>` y `/foker <comando>` |
+| [Git Commit Sanitizer](git-sanitizer.md) y [Attribution](attribution.md) | Hooks de commit y badge «Built with Foker» |
+| [Integraciones](integrations/README.md) | Matriz por anfitrión |
+
+## Funcionamiento interno
+
+| Documento | Contenido |
+|---|---|
+| [Arquitectura](architecture.md) | Componentes, flujo y fronteras |
+| [Project Map](project-map.md) y [Context Engine](context-engine.md) | Indexación y selección del contexto |
+| [Seguridad](security.md) y [hallazgos y secretos](findings-secrets.md) | Modelo de amenazas y controles |
+| [Decisiones (ADR)](adr/README.md) | Decisiones de arquitectura vigentes |
+| [FSDE](fsde/README.md) | Integridad transaccional y autodesarrollo |
+
+## Proyecto
+
+| Documento | Contenido |
+|---|---|
+| [Benchmarks](benchmarks/README.md) | Métricas de 0.1.5, metodología y cómo reproducirlas |
+| [Historial de versiones](versions/README.md) | De 0.0.0 a 0.1.5, con evidencias |
+| [Roadmap](roadmap.md) | Lo planificado y aún no implementado |
+| [Desarrollo](development.md) | Compilar, probar y publicar Foker |
+| [CHANGELOG](../CHANGELOG.md) | Cambios por versión |
+
+## Comandos por flujo
+
+| Flujo | Comandos |
+|---|---|
+| Preparar el proyecto | `init`, `spec`, `trust`, `sync`, `doctor`, `map` |
+| Trabajar una tarea | `context`, `task begin`, `task submit`, `task status`, `validate`, `exec`, `log`, `recover` |
+| Aprobar (solo personas) | `task approve`, `task reject`, `task unblock` |
+| Seguridad y calidad | `check-security`, `check-deps`, `policy check` |
+| Con el agente | `autofoker`, `dev`, `skill`, `mcp`, `git-sanitizer`, `attribution` |
+| Integridad | `snapshot`, `task verify`, `task commit`, `commit verify`, `auth` |
+
+Detalle de cada comando: [cli.md](cli.md).

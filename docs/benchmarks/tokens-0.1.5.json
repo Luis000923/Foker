@@ -1,0 +1,118 @@
+{
+  "clis": [
+    {
+      "name": "baseline",
+      "bin": "<worktree temporal de 80979ea>/packages/cli/dist/bin.js",
+      "rev": "80979ea"
+    },
+    {
+      "name": "candidato",
+      "bin": "packages/cli/dist/bin.js",
+      "rev": "bd1fdcc+cambios"
+    }
+  ],
+  "results": {
+    "baseline": {
+      "map_outline": 1714,
+      "tools_list": 8790,
+      "ctx_exploracion": 5685,
+      "ctx_focal": 5594,
+      "ctx_cross": 5904,
+      "ctx_aurora": 1333,
+      "mcp_exploracion_content": 5685,
+      "mcp_exploracion_wire": 11593,
+      "mcp_exploracion_repeat": 641,
+      "mcp_focal_content": 5594,
+      "mcp_focal_wire": 11476,
+      "mcp_focal_repeat": 896,
+      "mcp_cross_content": 5904,
+      "mcp_cross_wire": 12152,
+      "mcp_cross_repeat": 950,
+      "sync_always": 382,
+      "sync_total": 46863,
+      "validate_pass": 11,
+      "validate_pass_status": 0,
+      "validate_fail": 51,
+      "validate_fail_json": 240,
+      "validate_fail_actionable": true,
+      "validate_fail_to_action": 51
+    },
+    "candidato": {
+      "map_outline": 1714,
+      "tools_list": 8790,
+      "ctx_exploracion": 5685,
+      "ctx_focal": 5594,
+      "ctx_cross": 5904,
+      "ctx_aurora": 1333,
+      "mcp_exploracion_content": 5685,
+      "mcp_exploracion_wire": 11593,
+      "mcp_exploracion_repeat": 641,
+      "mcp_focal_content": 5594,
+      "mcp_focal_wire": 11476,
+      "mcp_focal_repeat": 896,
+      "mcp_cross_content": 5904,
+      "mcp_cross_wire": 12152,
+      "mcp_cross_repeat": 950,
+      "sync_always": 382,
+      "sync_total": 46863,
+      "validate_pass": 11,
+      "validate_pass_status": 0,
+      "validate_fail": 51,
+      "validate_fail_json": 240,
+      "validate_fail_actionable": true,
+      "validate_fail_to_action": 51
+    }
+  },
+  "latency": {
+    "baseline": {
+      "cli_context_exploracion_p50": 249.29965300000185,
+      "cli_context_focal_p50": 249.50588099999732,
+      "cli_context_cross_p50": 243.7859080000053,
+      "cli_context_aurora_p50": 209.09761699999945,
+      "mcp_context_warm_p50": 31.93949500000599,
+      "mcp_context_warm_p95": 33.19197300000087,
+      "mcp_context_cold_p50": 377.3685540000006,
+      "cli_version_p50": 110.77087500000198,
+      "cli_version_p95": 114.16911200000322,
+      "cli_map_cold_p50": 228.29257900000084,
+      "cli_map_warm_p50": 230.67241400000057,
+      "cli_map_warm_p95": 262.18822899999213
+    },
+    "candidato": {
+      "cli_context_exploracion_p50": 215.32152300000598,
+      "cli_context_focal_p50": 226.08357800000522,
+      "cli_context_cross_p50": 220.42056199999934,
+      "cli_context_aurora_p50": 186.75333300000057,
+      "mcp_context_warm_p50": 37.21280399999523,
+      "mcp_context_warm_p95": 40.307339999999385,
+      "mcp_context_cold_p50": 359.1485079999984,
+      "cli_version_p50": 93.19479999999749,
+      "cli_version_p95": 97.41265600000042,
+      "cli_map_cold_p50": 202.95602299999155,
+      "cli_map_warm_p50": 207.48836199998914,
+      "cli_map_warm_p95": 214.92605399999593
+    }
+  },
+  "retention": {
+    "baseline": {
+      "exploracion": [],
+      "focal": [],
+      "cross": [],
+      "aurora": [],
+      "validacion": []
+    },
+    "candidato": {
+      "exploracion": [],
+      "focal": [],
+      "cross": [],
+      "aurora": [],
+      "validacion": []
+    }
+  },
+  "determinism": {
+    "exploracion": true,
+    "focal": true,
+    "cross": true,
+    "aurora": true
+  }
+}

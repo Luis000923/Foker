@@ -1,5 +1,66 @@
 # Benchmarks
 
+## Resumen de 0.1.5
+
+Medido el 2026-12-14 sobre `bd1fdcc`. Máquina: Intel i7-13620H con 16 hilos, Linux x64 y Node 22.23.2.
+Los tokens son **estimados** con `bytes-lf/3.2@1`: ningún tokenizador de proveedor los ha contado. Los
+tiempos solo se pueden comparar en la misma máquina.
+
+| Métrica | Valor | Fuente |
+|---|---:|---|
+| Context Pack del repo Foker (3 escenarios) | 5594–5904 tokens | [tokens-0.1.5.md](tokens-0.1.5.md) |
+| Context Pack repetido con `task_id` | 641–950 tokens (−84 % a −89 % frente al primer pack) | [tokens-0.1.5.md](tokens-0.1.5.md) |
+| `tools/list` de MCP | 8790 tokens | [tokens-0.1.5.md](tokens-0.1.5.md) |
+| Ahorro frente a un agente sin Foker | **No demostrado**: A/B con 42 sesiones de Claude Code, B gastó un 6 % más | [fsde/benchmark.md](../fsde/benchmark.md) |
+| Recall del pack (94 tareas del historial) | 0,48 | [selfdev.md](selfdev.md) |
+| Arranque (`foker --version`) | 106 ± 6 ms | hyperfine, 15 ejecuciones |
+| `foker map` / `foker context` sobre este repo | 320 ± 9 ms / 335 ± 15 ms | hyperfine, 10 ejecuciones |
+| Memoria (RSS máxima) de `map` / `context` | 144 MiB / 142 MiB | hyperfine, 10 ejecuciones |
+| `foker init` en un proyecto npm vacío | 226 ± 9 ms | hyperfine, 10 ejecuciones |
+| Crear un proyecto `nextjs-turbo` (sin `pnpm install`) | 274 ± 6 ms | hyperfine, 10 ejecuciones |
+| Compilación: addon Rust (release) / TypeScript | 51,9 s / 1,5 s | `time pnpm build:native` / `time pnpm build` |
+| Tarballs de la CLI con Linux x64 (comprimido) | 3,5 MB, de ellos 2,8 MB del addon | `node scripts/pack-local.mjs` |
+| Instalado (`node_modules` de un proyecto npm vacío) | 35 MB, de ellos 15 MB de `@foker/*` | `du -sh` |
+
+### Gráficas
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/tokens-context-dark.svg">
+  <img src="charts/tokens-context-light.svg" width="100%" alt="Context Pack de 0.1.5: primer pack de 5594 a 5904 tokens; repetido con task_id de 641 a 950">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/tokens-tools-list-dark.svg">
+  <img src="charts/tokens-tools-list-light.svg" width="100%" alt="tools/list de MCP: 25039 tokens en 0.1.2, 8790 en 0.1.3 y 8790 en 0.1.5">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/latency-dark.svg">
+  <img src="charts/latency-light.svg" width="100%" alt="Latencia p50 de 0.1.3 frente a 0.1.5: version 111 a 93 ms, map 231 a 207, context 249 a 215 y 250 a 226, MCP en frío 377 a 359, MCP en caliente 32 a 37">
+</picture>
+
+Las genera `pnpm bench:charts` (`scripts/bench-charts.ts`) a partir de `tokens-0.1.5.json` y `tokens.json`, en
+versión clara y oscura. El valor exacto de cada barra está rotulado y las tablas de esta página lo repiten.
+
+Frente a 0.1.3, los tokens de todas las superficies son idénticos y la latencia de la CLI baja entre un 9 %
+y un 18 %. MCP en caliente sube de 32 a 37 ms (p50). Los detalles están en [tokens-0.1.5.md](tokens-0.1.5.md).
+
+Reproducir, desde la raíz y con las dependencias instaladas:
+
+```sh
+pnpm build:native && pnpm build
+pnpm bench:tokens -- --baseline-ref 80979ea --fixture-ref bfca7de --runs 7
+pnpm bench:selfdev -- --commits 200
+pnpm bench:charts
+node scripts/pack-local.mjs --out /tmp/lote
+```
+
+`--fixture-ref bfca7de` es obligatorio cuando la referencia base ya incluye `foker.config.yaml`. Sin él,
+`foker init` falla en el fixture y el script aborta. Para medir arranque, `init` y memoria, instala el lote
+en un proyecto `npm init -y` y ejecuta `hyperfine` sobre `node_modules/.bin/foker`.
+
+## Informes
+
 `tokens.md` y `tokens.json` los genera `scripts/bench-tokens.ts`; no se editan a mano.
 
 ```sh

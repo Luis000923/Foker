@@ -1,40 +1,129 @@
-# Cambios
+# Changelog
 
-Formato: una sección por versión publicada en npm (`@foker/cli` y el resto de paquetes `@foker/*`).
+Todos los cambios relevantes de Foker. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
+y las versiones usan [Semantic Versioning](https://semver.org/lang/es/) como referencia: mientras la versión
+mayor sea 0, una versión menor puede romper compatibilidad.
 
-## 0.1.5 (sin publicar)
+El detalle de cada versión, con evidencias y límites, está en [docs/versions/](docs/versions/README.md).
 
-Salta 0.1.4: reúne todo lo integrado en `main` desde 0.1.3.
+## [0.1.5] - Unreleased
 
-### Plataformas
+Preparada en `main` y pendiente de publicar en npm. Salta 0.1.4: reúne todo lo integrado desde 0.1.3.
 
-- Addon nativo publicado para las cinco plataformas soportadas: Linux x64 y arm64 (glibc), macOS x64 y
-  arm64, y Windows x64. En 0.1.3 solo existía el de Linux x64, y en macOS y Windows la CLI no cargaba.
-- Windows: `foker doctor` y `foker agent detect` encuentran los clientes instalados con npm (shims `.cmd`)
-  y no ejecutan binarios del propio proyecto.
-- Windows: los destinos de los enlaces simbólicos se registran con `/`, como hace Git. Antes, preparar
-  cambios con `git add` y después ejecutar `task commit` fallaba con `partial_staging`.
-- Windows: los reemplazos atómicos de archivos reintentan ante bloqueos transitorios (`EPERM`, `EBUSY`).
+### Añadido
 
-### CLI
+- Addon nativo para las cinco plataformas soportadas: Linux x64 y arm64 (glibc), macOS x64 y arm64, y
+  Windows x64. En 0.1.3 solo existía el de Linux x64, y en macOS y Windows la CLI no cargaba.
+- FTIE-6: verificación adversarial y verificador independiente en tres estados (#7).
+- FTIE-7.1: en modo `enforced`, la revocación de una identidad y el consumo de una aprobación firmada
+  quedan linealizados. Una revocación confirmada antes impide la aprobación; una posterior no la deshace (#13).
+- `pack-local --scope` para publicar el lote bajo otro scope (#6).
+- `scripts/smoke-install.mjs --registry VERSIÓN` y el workflow «Smoke del registro»: instalan la versión
+  publicada en npm en las cinco plataformas y recorren la CLI completa (#14).
 
-- `foker` encuentra la raíz del proyecto desde cualquier subdirectorio, y la ayuda indica el siguiente paso.
-- `foker init` añade `node_modules/` al `.gitignore` de los proyectos npm nuevos.
+### Cambiado
+
+- `foker` encuentra la raíz del proyecto desde cualquier subdirectorio, y la ayuda indica el siguiente paso (#8).
+- `foker init` añade `node_modules/` al `.gitignore` de los proyectos npm nuevos (#9).
 - `task begin --json` resume los archivos sin rastrear del baseline igual que el servidor MCP. La lista
-  completa sigue en `task status ID`.
-- Arranque más rápido gracias a la caché de compilación de V8.
+  completa sigue en `task status ID` (#10).
+- Arranque más rápido gracias a la caché de compilación de V8 (#8).
 
-### Integridad y autorización
+### Corregido
+
+- Windows: `foker doctor` y `foker agent detect` encuentran los clientes instalados con npm (shims `.cmd`)
+  y no ejecutan binarios del propio proyecto (#11).
+- Windows: los destinos de los enlaces simbólicos se registran con `/`, como hace Git. Antes, preparar
+  cambios con `git add` y después ejecutar `task commit` fallaba con `partial_staging` (#12).
+- Windows: los reemplazos atómicos de archivos reintentan ante bloqueos transitorios (`EPERM`, `EBUSY`) (#12).
+- Los registros de tarea corruptos se informan en lugar de abortar, y un `EPIPE` de `ssh-keygen` ya no
+  tumba el proceso (#8).
+
+### Seguridad
 
 - Las notas de attestation se publican con compare-and-swap: dos worktrees que commitean a la vez ya no
-  pierden la nota del otro.
-- `task commit` recuperado tras una interrupción solo completa la tarea si `commit verify` acepta el commit.
-- FTIE-7.1: en modo `enforced`, la revocación de una identidad y el consumo de una aprobación firmada
-  quedan linealizados. Una revocación confirmada antes impide la aprobación; una posterior no la deshace.
-- Los registros de tarea corruptos se informan en lugar de abortar, y un `EPIPE` de `ssh-keygen` ya no
-  tumba el proceso.
+  pierden la nota del otro (#12).
+- `task commit` recuperado tras una interrupción solo completa la tarea si `commit verify` acepta el commit (#12).
 
-### Publicación
+## [0.1.3] - 2026-12-09
 
-- `scripts/smoke-install.mjs --registry VERSIÓN` y el workflow «Smoke del registro» instalan la versión
-  publicada desde npm en las cinco plataformas y recorren la CLI completa.
+Pre-release. Publicada en npm el 2026-12-10 con el dist-tag `beta`.
+
+### Añadido
+
+- Autofoker (`/autofoker` y `foker autofoker`), Developer Commands (`foker dev`), Git Commit Sanitizer y
+  Foker Attribution (#3).
+- Asistente de requisitos en `foker init` y `foker spec` (#1).
+- `foker check-deps` y la herramienta MCP `foker_check_deps` para la seguridad de dependencias.
+- `foker exec` y `foker log`, con un optimizador determinista de la salida de los checks.
+- Indexación estructural de Rust en el Project Map (esquema v2).
+- FTIE-1 a FTIE-5: snapshot candidato, transacción de validación y evidencia sellada, autorización SSHSIG,
+  integridad de aprobación y commit, coordinador transaccional y `foker recover` (#4).
+
+### Cambiado
+
+- Menos tokens y latencia en contexto, MCP, checks y CLI: `tools/list` baja un 66,6 % y los Context Packs
+  entre un 21 % y un 26 % ([informe](docs/benchmarks/tokens.md)).
+- CI ejecuta los tests y compila y prueba Windows ARM64 sin publicarlo.
+
+### Corregido
+
+- Seis hallazgos de seguridad y robustez, con tests de regresión (#1).
+- Windows: un glob de `--scope` ya no falla con `os error 123`, y las aristas de imports relativos se
+  resuelven (#2).
+- El mapa no indexa checkouts de Git anidados.
+- Compatibilidad con Windows y macOS en integridad, SSHSIG y pruebas.
+
+### Seguridad
+
+- Modo degradado explícito cuando no hay Git.
+- Dependencias actualizadas para `cargo deny` y `pnpm audit`.
+
+## [0.1.2] - 2026-10-14
+
+No publicada en npm.
+
+### Corregido
+
+- El baseline ignora `.next`, `.turbo`, `coverage`, `dist` y `next-env.d.ts`.
+
+## [0.1.1] - 2026-10-14
+
+No publicada en npm.
+
+### Corregido
+
+- Cancelación de tareas por MCP, checks con origen validados en `task begin` y hook de Bash por segmento.
+- El gate ignora las cachés de build, el alcance admite archivos nuevos y los errores MCP incluyen el campo.
+
+## [0.1.0-beta.0] - 2026-10-14
+
+Primera beta publicada en npm. Hoy es el dist-tag `latest`.
+
+### Añadido
+
+- Paquetes nativos para Linux x64 y arm64, macOS x64 y arm64, y Windows x64.
+- Perfil `security` estático y compresor del catálogo de herramientas MCP.
+
+### Cambiado
+
+- La CLI se publica como `@foker/cli`; el comando sigue siendo `foker`.
+- El monorepo pasa a la licencia Apache-2.0.
+
+## [0.0.0] - 2026-10-14
+
+MVP etiquetado en Git. No se publicó en npm.
+
+### Añadido
+
+- Project Map con tree-sitter, `oxc_resolver` y PageRank; Context Engine determinista.
+- Workspace trust, ejecutor de checks sin shell, escáner de secretos y gates G1–G5.
+- Ledger de tareas con evidencia, servidor MCP, Skills, `foker sync`, `doctor`, `init` y plantilla
+  `nextjs-turbo`.
+
+[0.1.5]: https://github.com/Luis000923/Foker/compare/v0.1.3...main
+[0.1.3]: https://github.com/Luis000923/Foker/releases/tag/v0.1.3
+[0.1.2]: https://github.com/Luis000923/Foker/commit/bfca7de
+[0.1.1]: https://github.com/Luis000923/Foker/commit/59849ef
+[0.1.0-beta.0]: https://github.com/Luis000923/Foker/commit/dcafb8b
+[0.0.0]: https://github.com/Luis000923/Foker/tree/v0.0.0

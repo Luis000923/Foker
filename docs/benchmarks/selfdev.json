@@ -1,50 +1,54 @@
 {
   "schema": "foker.bench.selfdev/v1",
-  "rev": "6efda28",
+  "rev": "bd1fdcc",
   "estimator": "bytes-lf/3.2@1",
   "params": {
     "commits": 200,
     "max_files": 6
   },
   "inventory": {
-    "files": 401,
-    "tokens": 663493,
+    "files": 757,
+    "tokens": 1492623,
     "by_category": {
       "ts src": {
-        "files": 93,
-        "tokens": 164479
-      },
-      "rust src": {
-        "files": 34,
-        "tokens": 112157
-      },
-      "adr (docs)": {
-        "files": 43,
-        "tokens": 66061
+        "files": 156,
+        "tokens": 415599
       },
       "docs": {
-        "files": 27,
-        "tokens": 66049
+        "files": 109,
+        "tokens": 313195
+      },
+      "otros": {
+        "files": 141,
+        "tokens": 191758
+      },
+      "tests": {
+        "files": 70,
+        "tokens": 155004
+      },
+      "rust src": {
+        "files": 35,
+        "tokens": 128735
+      },
+      "adr (docs)": {
+        "files": 51,
+        "tokens": 77932
       },
       "spec": {
         "files": 14,
         "tokens": 62959
       },
-      "otros": {
-        "files": 67,
-        "tokens": 53602
+      "esquemas JSON": {
+        "files": 22,
+        "tokens": 58059
       },
       "lockfiles": {
         "files": 2,
-        "tokens": 43106
+        "tokens": 43446
       },
-      "esquemas JSON": {
-        "files": 14,
-        "tokens": 36940
-      },
-      "tests": {
-        "files": 23,
-        "tokens": 32602
+      "skills/roles": {
+        "files": 89,
+        "tokens": 24746
       },
       "adr (spec)": {
         "files": 25,
@@ -56,48 +60,54 @@
       },
       "templates/examples": {
         "files": 40,
-        "tokens": 5345
-      },
-      "skills/roles": {
-        "files": 16,
-        "tokens": 4203
+        "tokens": 5352
       },
       "binarios": {
         "files": 1,
         "tokens": 0
       }
     },
-    "duplicate_files": 30,
-    "duplicate_tokens": 14046,
+    "duplicate_files": 33,
+    "duplicate_tokens": 14198,
     "duplicates": [
       {
+        "path": "packages/cli/tsconfig.json",
+        "same_as": "packages/autofoker/tsconfig.json",
+        "tokens": 74
+      },
+      {
         "path": "packages/core/tsconfig.json",
-        "same_as": "packages/cli/tsconfig.json",
+        "same_as": "packages/autofoker/tsconfig.json",
+        "tokens": 74
+      },
+      {
+        "path": "packages/devcmd/tsconfig.json",
+        "same_as": "packages/autofoker/tsconfig.json",
         "tokens": 74
       },
       {
         "path": "packages/engine/tsconfig.json",
-        "same_as": "packages/cli/tsconfig.json",
+        "same_as": "packages/autofoker/tsconfig.json",
         "tokens": 74
       },
       {
         "path": "packages/integrations/tsconfig.json",
-        "same_as": "packages/cli/tsconfig.json",
+        "same_as": "packages/autofoker/tsconfig.json",
         "tokens": 74
       },
       {
         "path": "packages/mcp/tsconfig.json",
-        "same_as": "packages/cli/tsconfig.json",
+        "same_as": "packages/autofoker/tsconfig.json",
         "tokens": 74
       },
       {
         "path": "packages/policy/tsconfig.json",
-        "same_as": "packages/cli/tsconfig.json",
+        "same_as": "packages/autofoker/tsconfig.json",
         "tokens": 74
       },
       {
         "path": "packages/schemas/tsconfig.json",
-        "same_as": "packages/cli/tsconfig.json",
+        "same_as": "packages/autofoker/tsconfig.json",
         "tokens": 74
       },
       {
@@ -219,16 +229,21 @@
         "path": "spec/adr/ADR-025-benchmark-metricas-desconocidas.md",
         "same_as": "docs/adr/ADR-025-benchmark-metricas-desconocidas.md",
         "tokens": 549
+      },
+      {
+        "path": "templates/nextjs-turbo/apps/web/CLAUDE.md",
+        "same_as": "CLAUDE.md",
+        "tokens": 4
       }
     ],
     "instructions": [
       {
         "path": "AGENTS.md",
-        "present": false
+        "present": true
       },
       {
         "path": "CLAUDE.md",
-        "present": false
+        "present": true
       },
       {
         "path": ".mcp.json",
@@ -236,7 +251,7 @@
       },
       {
         "path": "foker.config.yaml",
-        "present": false
+        "present": true
       },
       {
         "path": ".codex/config.toml",
@@ -245,17 +260,598 @@
     ]
   },
   "summary": {
-    "cases": 71,
+    "cases": 94,
     "errors": 0,
-    "recall_mean": 0.3246031746031746,
-    "recall_ts_mean": 0.4112179487179487,
-    "recall_rust_mean": 0,
-    "cases_with_rust_gold": 17,
-    "pack_tokens_mean": 5479.732394366197,
-    "gold_full_tokens_mean": 6725.352112676056,
-    "pack_files_full_tokens_mean": 30167.11267605634
+    "recall_mean": 0.48154761904761906,
+    "recall_ts_mean": 0.49133333333333334,
+    "recall_rust_mean": 0.36979166666666663,
+    "cases_with_rust_gold": 16,
+    "pack_tokens_mean": 6375.127659574468,
+    "gold_full_tokens_mean": 7258.414893617021,
+    "pack_files_full_tokens_mean": 57210.87234042553
   },
   "cases": [
+    {
+      "commit": "7826edc",
+      "query": "release: preparar 0.1.5 y smoke desde el registro de npm",
+      "gold": [
+        "packages/core/binding.cjs",
+        "scripts/smoke-install.mjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 3748,
+      "pack_files": 17,
+      "gold_full_tokens": 11967,
+      "pack_files_full_tokens": 38294
+    },
+    {
+      "commit": "ce3d492",
+      "query": "fix(integrity): destinos de symlink con `/` en Windows, como Git",
+      "gold": [
+        "packages/engine/src/integrity/baseline-gate.ts",
+        "packages/engine/src/integrity/environment.ts",
+        "packages/engine/src/integrity/git-io.ts",
+        "packages/engine/src/integrity/snapshot.ts",
+        "packages/engine/test/ftie6-git.test.ts",
+        "packages/engine/test/read-link-git.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 5,
+      "gold_new": 1,
+      "hit": [
+        "packages/engine/src/integrity/baseline-gate.ts",
+        "packages/engine/src/integrity/git-io.ts",
+        "packages/engine/src/integrity/snapshot.ts"
+      ],
+      "recall": 0.6,
+      "recall_ts": 0.6,
+      "recall_rust": null,
+      "pack_tokens": 7585,
+      "pack_files": 12,
+      "gold_full_tokens": 17546,
+      "pack_files_full_tokens": 42366
+    },
+    {
+      "commit": "896914a",
+      "query": "fix(ftie): la compuerta verifyCommit cubre también el reintento de task commit",
+      "gold": [
+        "packages/engine/src/tasks/index.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [
+        "packages/engine/src/tasks/index.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 7578,
+      "pack_files": 14,
+      "gold_full_tokens": 10207,
+      "pack_files_full_tokens": 62786
+    },
+    {
+      "commit": "7193e5c",
+      "query": "fix(ftie): recoverCommit no completa si verifyCommit rechaza el commit",
+      "gold": [
+        "packages/engine/src/tasks/index.ts",
+        "packages/engine/test/ftie6-1-notes.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 0,
+      "hit": [
+        "packages/engine/src/tasks/index.ts"
+      ],
+      "recall": 0.5,
+      "recall_ts": 0.5,
+      "recall_rust": null,
+      "pack_tokens": 7589,
+      "pack_files": 15,
+      "gold_full_tokens": 16575,
+      "pack_files_full_tokens": 64282
+    },
+    {
+      "commit": "4ad65ac",
+      "query": "fix(authz): EPIPE de ssh-keygen igual que en #8 para integrar sin conflicto",
+      "gold": [
+        "packages/engine/src/authz/sshsig.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [
+        "packages/engine/src/authz/sshsig.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 7586,
+      "pack_files": 20,
+      "gold_full_tokens": 4169,
+      "pack_files_full_tokens": 79119
+    },
+    {
+      "commit": "9a0775e",
+      "query": "fix(windows): doctor y agent detect con shims .cmd de npm (FPC-005)",
+      "gold": [
+        "packages/cli/src/commands/agent.ts",
+        "packages/cli/src/commands/doctor.ts",
+        "packages/cli/src/host-spawn.ts",
+        "packages/cli/test/doctor-host.test.ts",
+        "packages/engine/src/index.ts",
+        "packages/policy/src/exec.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 4,
+      "gold_new": 2,
+      "hit": [
+        "packages/policy/src/exec.ts"
+      ],
+      "recall": 0.25,
+      "recall_ts": 0.25,
+      "recall_rust": null,
+      "pack_tokens": 4111,
+      "pack_files": 19,
+      "gold_full_tokens": 9230,
+      "pack_files_full_tokens": 33435
+    },
+    {
+      "commit": "3ec3de6",
+      "query": "fix(engine): ruta POSIX en el mensaje de FKR-TSK-006",
+      "gold": [
+        "packages/engine/src/tasks/index.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 7574,
+      "pack_files": 12,
+      "gold_full_tokens": 10019,
+      "pack_files_full_tokens": 41176
+    },
+    {
+      "commit": "6b6700c",
+      "query": "fix(cli): task begin proyecta baseline.dirty_files como MCP (ADR-049)",
+      "gold": [
+        "packages/cli/src/commands/tasks.ts",
+        "packages/cli/test/task-begin-output.test.ts",
+        "packages/engine/src/tasks/baseline.ts",
+        "packages/engine/src/tasks/index.ts",
+        "packages/mcp/src/index.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 4,
+      "gold_new": 1,
+      "hit": [
+        "packages/engine/src/tasks/index.ts"
+      ],
+      "recall": 0.25,
+      "recall_ts": 0.25,
+      "recall_rust": null,
+      "pack_tokens": 7566,
+      "pack_files": 10,
+      "gold_full_tokens": 24726,
+      "pack_files_full_tokens": 46563
+    },
+    {
+      "commit": "7144482",
+      "query": "docs(fst): checkpoint de auditoría del CLI, métricas y matriz",
+      "gold": [
+        "packages/cli/src/registry.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [
+        "packages/cli/src/registry.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 5892,
+      "pack_files": 23,
+      "gold_full_tokens": 2460,
+      "pack_files_full_tokens": 59933
+    },
+    {
+      "commit": "63ca5e1",
+      "query": "perf(cli): caché de compilación de V8 en el arranque",
+      "gold": [
+        "packages/cli/src/bin.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 7594,
+      "pack_files": 19,
+      "gold_full_tokens": 616,
+      "pack_files_full_tokens": 68035
+    },
+    {
+      "commit": "e2ab864",
+      "query": "fix(init): ignorar node_modules en proyectos npm nuevos",
+      "gold": [
+        "packages/cli/src/commands/init.ts",
+        "packages/cli/test/init-gitignore.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 1,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 7584,
+      "pack_files": 14,
+      "gold_full_tokens": 5563,
+      "pack_files_full_tokens": 27517
+    },
+    {
+      "commit": "c195254",
+      "query": "test(dist): instalación limpia del CLI empaquetado en CI",
+      "gold": [
+        "scripts/smoke-install.mjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 0,
+      "gold_new": 1,
+      "hit": [],
+      "recall": null,
+      "recall_ts": null,
+      "recall_rust": null,
+      "pack_tokens": 2130,
+      "pack_files": 18,
+      "gold_full_tokens": 0,
+      "pack_files_full_tokens": 28705
+    },
+    {
+      "commit": "e5c6bda",
+      "query": "feat(scripts): pack-local --scope para publicar el lote bajo otro scope (GitHub Packages)",
+      "gold": [
+        "scripts/pack-local.mjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [
+        "scripts/pack-local.mjs"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 3271,
+      "pack_files": 19,
+      "gold_full_tokens": 1918,
+      "pack_files_full_tokens": 43187
+    },
+    {
+      "commit": "4817168",
+      "query": "fix(scripts): pack-local incluye autofoker y devcmd, de los que depende @foker/cli",
+      "gold": [
+        "scripts/pack-local.mjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [
+        "scripts/pack-local.mjs"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 7282,
+      "pack_files": 20,
+      "gold_full_tokens": 1878,
+      "pack_files_full_tokens": 56548
+    },
+    {
+      "commit": "8cf988d",
+      "query": "test(ftie5): el fallo del consumo concurrente muestra la salida de cada proceso",
+      "gold": [
+        "packages/engine/test/ftie5.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [
+        "packages/engine/test/ftie5.test.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 7539,
+      "pack_files": 26,
+      "gold_full_tokens": 6340,
+      "pack_files_full_tokens": 91910
+    },
+    {
+      "commit": "998e96c",
+      "query": "fix(authz): replay determinista en consumo concurrente y entorno completo de OpenSSH en Windows",
+      "gold": [
+        "packages/engine/src/authz/replay.ts",
+        "packages/engine/src/authz/sshsig.ts",
+        "packages/engine/test/authz.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 3,
+      "gold_new": 0,
+      "hit": [
+        "packages/engine/src/authz/replay.ts",
+        "packages/engine/test/authz.test.ts"
+      ],
+      "recall": 0.6666666666666666,
+      "recall_ts": 0.6666666666666666,
+      "recall_rust": null,
+      "pack_tokens": 7584,
+      "pack_files": 16,
+      "gold_full_tokens": 16598,
+      "pack_files_full_tokens": 63334
+    },
+    {
+      "commit": "7129b37",
+      "query": "test(authz): diagnóstico de OpenSSH cuando falta soporte -Y verify",
+      "gold": [
+        "packages/engine/test/authz.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [
+        "packages/engine/test/authz.test.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 7583,
+      "pack_files": 17,
+      "gold_full_tokens": 9617,
+      "pack_files_full_tokens": 69788
+    },
+    {
+      "commit": "63c16e6",
+      "query": "test(integrity): identidad Git explícita en el fixture de submódulos (CI)",
+      "gold": [
+        "packages/engine/test/integrity.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [
+        "packages/engine/test/integrity.test.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 6817,
+      "pack_files": 27,
+      "gold_full_tokens": 6634,
+      "pack_files_full_tokens": 97658
+    },
+    {
+      "commit": "80979ea",
+      "query": "chore(release): versión 0.1.3",
+      "gold": [
+        "packages/core/binding.cjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 2464,
+      "pack_files": 15,
+      "gold_full_tokens": 10426,
+      "pack_files_full_tokens": 29674
+    },
+    {
+      "commit": "89cda2f",
+      "query": "fix(findings): clasificación de diagnósticos sin comodín /error/i (FSDE-P2-11)",
+      "gold": [
+        "packages/engine/src/exec/digest.ts",
+        "packages/engine/src/findings/index.ts",
+        "packages/engine/test/findings.test.ts",
+        "scripts/bench-diagnostics.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 3,
+      "gold_new": 1,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 7576,
+      "pack_files": 12,
+      "gold_full_tokens": 10520,
+      "pack_files_full_tokens": 57425
+    },
+    {
+      "commit": "a5220c7",
+      "query": "fix(build): desacoplar el typecheck de dist/ (FSDE-P2-08)",
+      "gold": [
+        "scripts/bench-exec.ts",
+        "scripts/bench-integration.ts",
+        "scripts/exec-corpus.ts",
+        "scripts/fsde-probe.mjs",
+        "scripts/lib/built.mjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 4,
+      "gold_new": 1,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
+      "recall_rust": null,
+      "pack_tokens": 6880,
+      "pack_files": 20,
+      "gold_full_tokens": 13522,
+      "pack_files_full_tokens": 59902
+    },
+    {
+      "commit": "e1fba02",
+      "query": "fix(exec): readLog no pierde líneas durante la comprobación de revisión (FSDE-P2-09)",
+      "gold": [
+        "packages/engine/src/exec/store.ts",
+        "packages/engine/test/readlog.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 1,
+      "hit": [
+        "packages/engine/src/exec/store.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 7593,
+      "pack_files": 11,
+      "gold_full_tokens": 3317,
+      "pack_files_full_tokens": 39769
+    },
+    {
+      "commit": "d585300",
+      "query": "chore(bench): retirar bench/.exec-big.log del árbol (FSDE-P3-04)",
+      "gold": [
+        "scripts/bench-exec.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 1,
+      "gold_new": 0,
+      "hit": [
+        "scripts/bench-exec.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 7593,
+      "pack_files": 13,
+      "gold_full_tokens": 4220,
+      "pack_files_full_tokens": 50803
+    },
+    {
+      "commit": "a4666a2",
+      "query": "docs(fsde): auditoría, reproducción y diseño de FTIE (FTIE-0, FSDE-P0-02)",
+      "gold": [
+        "scripts/ftie-repro.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 0,
+      "gold_new": 1,
+      "hit": [],
+      "recall": null,
+      "recall_ts": null,
+      "recall_rust": null,
+      "pack_tokens": 7543,
+      "pack_files": 28,
+      "gold_full_tokens": 0,
+      "pack_files_full_tokens": 88622
+    },
+    {
+      "commit": "f4f0ad8",
+      "query": "feat(context): causas de P1-07 y tests asociados en L0 (FSDE incremento 6)",
+      "gold": [
+        "crates/foker-context/src/lib.rs",
+        "crates/foker-context/src/select.rs",
+        "crates/foker-context/tests/token_reduction.rs",
+        "scripts/bench-selfdev-causes.ts"
+      ],
+      "gold_rust": 3,
+      "gold_ts": 0,
+      "gold_new": 1,
+      "hit": [
+        "crates/foker-context/tests/token_reduction.rs"
+      ],
+      "recall": 0.3333333333333333,
+      "recall_ts": null,
+      "recall_rust": 0.3333333333333333,
+      "pack_tokens": 7596,
+      "pack_files": 12,
+      "gold_full_tokens": 10470,
+      "pack_files_full_tokens": 42149
+    },
+    {
+      "commit": "2734b71",
+      "query": "fix(attribution): detectar choque FOKER.md/foker.md en macOS y Windows",
+      "gold": [
+        "packages/engine/src/attribution/index.ts",
+        "packages/engine/test/attribution.test.ts"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 2,
+      "gold_new": 0,
+      "hit": [
+        "packages/engine/src/attribution/index.ts",
+        "packages/engine/test/attribution.test.ts"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
+      "recall_rust": null,
+      "pack_tokens": 7592,
+      "pack_files": 14,
+      "gold_full_tokens": 15425,
+      "pack_files_full_tokens": 41897
+    },
+    {
+      "commit": "35b653e",
+      "query": "fix(map): no indexar checkouts Git anidados (FSDE-P0-01)",
+      "gold": [
+        "crates/foker-map/src/discover.rs",
+        "crates/foker-map/tests/nested_checkouts.rs",
+        "scripts/fsde-isolation.mjs"
+      ],
+      "gold_rust": 1,
+      "gold_ts": 1,
+      "gold_new": 1,
+      "hit": [
+        "crates/foker-map/src/discover.rs"
+      ],
+      "recall": 0.5,
+      "recall_ts": 0,
+      "recall_rust": 1,
+      "pack_tokens": 7500,
+      "pack_files": 22,
+      "gold_full_tokens": 5115,
+      "pack_files_full_tokens": 65979
+    },
+    {
+      "commit": "845cd2f",
+      "query": "docs(fsde): fases 0 y 1 del Foker Self-Development Engine",
+      "gold": [
+        "packages/cli/test/fsde-bootstrap.test.ts",
+        "scripts/bench-selfdev.ts",
+        "scripts/fsde-isolation.mjs",
+        "scripts/fsde-mcp.ts",
+        "scripts/fsde-probe.mjs"
+      ],
+      "gold_rust": 0,
+      "gold_ts": 0,
+      "gold_new": 5,
+      "hit": [],
+      "recall": null,
+      "recall_ts": null,
+      "recall_rust": null,
+      "pack_tokens": 7589,
+      "pack_files": 14,
+      "gold_full_tokens": 0,
+      "pack_files_full_tokens": 62509
+    },
     {
       "commit": "496a2af",
       "query": "test(mcp): esperar al servidor antes de borrar el temporal (EBUSY en Windows)",
@@ -271,10 +867,10 @@
       "recall": 1,
       "recall_ts": 1,
       "recall_rust": null,
-      "pack_tokens": 7567,
-      "pack_files": 19,
+      "pack_tokens": 7548,
+      "pack_files": 25,
       "gold_full_tokens": 1807,
-      "pack_files_full_tokens": 39800
+      "pack_files_full_tokens": 62170
     },
     {
       "commit": "f8b2a43",
@@ -290,10 +886,10 @@
       "recall": 0,
       "recall_ts": null,
       "recall_rust": 0,
-      "pack_tokens": 7580,
-      "pack_files": 12,
+      "pack_tokens": 7588,
+      "pack_files": 22,
       "gold_full_tokens": 4272,
-      "pack_files_full_tokens": 35991
+      "pack_files_full_tokens": 62625
     },
     {
       "commit": "2712d20",
@@ -313,10 +909,10 @@
       "recall": 0.5,
       "recall_ts": 0.5,
       "recall_rust": null,
-      "pack_tokens": 7590,
-      "pack_files": 13,
+      "pack_tokens": 7585,
+      "pack_files": 15,
       "gold_full_tokens": 7882,
-      "pack_files_full_tokens": 39087
+      "pack_files_full_tokens": 46411
     },
     {
       "commit": "5e923d9",
@@ -333,10 +929,10 @@
       "recall": 1,
       "recall_ts": 1,
       "recall_rust": null,
-      "pack_tokens": 7594,
-      "pack_files": 18,
+      "pack_tokens": 7593,
+      "pack_files": 19,
       "gold_full_tokens": 5975,
-      "pack_files_full_tokens": 43496
+      "pack_files_full_tokens": 47416
     },
     {
       "commit": "7d08f23",
@@ -353,10 +949,10 @@
       "recall": 1,
       "recall_ts": 1,
       "recall_rust": null,
-      "pack_tokens": 3450,
-      "pack_files": 18,
+      "pack_tokens": 4066,
+      "pack_files": 21,
       "gold_full_tokens": 304,
-      "pack_files_full_tokens": 25191
+      "pack_files_full_tokens": 51637
     },
     {
       "commit": "fae03a8",
@@ -372,10 +968,10 @@
       "recall": 0,
       "recall_ts": 0,
       "recall_rust": 0,
-      "pack_tokens": 7565,
-      "pack_files": 12,
+      "pack_tokens": 7582,
+      "pack_files": 13,
       "gold_full_tokens": 4115,
-      "pack_files_full_tokens": 35943
+      "pack_files_full_tokens": 44632
     },
     {
       "commit": "7da73fc",
@@ -396,10 +992,10 @@
       "recall": 0.6666666666666666,
       "recall_ts": 0.6666666666666666,
       "recall_rust": null,
-      "pack_tokens": 2803,
-      "pack_files": 16,
+      "pack_tokens": 2930,
+      "pack_files": 20,
       "gold_full_tokens": 4095,
-      "pack_files_full_tokens": 16764
+      "pack_files_full_tokens": 46954
     },
     {
       "commit": "bfca7de",
@@ -415,10 +1011,10 @@
       "recall": 0,
       "recall_ts": 0,
       "recall_rust": null,
-      "pack_tokens": 2927,
-      "pack_files": 20,
+      "pack_tokens": 2973,
+      "pack_files": 23,
       "gold_full_tokens": 12310,
-      "pack_files_full_tokens": 16195
+      "pack_files_full_tokens": 43055
     },
     {
       "commit": "59849ef",
@@ -433,10 +1029,10 @@
       "recall": 0,
       "recall_ts": 0,
       "recall_rust": null,
-      "pack_tokens": 3387,
-      "pack_files": 17,
+      "pack_tokens": 7593,
+      "pack_files": 9,
       "gold_full_tokens": 10544,
-      "pack_files_full_tokens": 18180
+      "pack_files_full_tokens": 39087
     },
     {
       "commit": "caa51b6",
@@ -450,16 +1046,14 @@
       "gold_rust": 0,
       "gold_ts": 4,
       "gold_new": 0,
-      "hit": [
-        "packages/mcp/src/index.ts"
-      ],
-      "recall": 0.25,
-      "recall_ts": 0.25,
+      "hit": [],
+      "recall": 0,
+      "recall_ts": 0,
       "recall_rust": null,
-      "pack_tokens": 5711,
-      "pack_files": 18,
+      "pack_tokens": 7588,
+      "pack_files": 10,
       "gold_full_tokens": 12572,
-      "pack_files_full_tokens": 35243
+      "pack_files_full_tokens": 30959
     },
     {
       "commit": "dcafb8b",
@@ -476,10 +1070,10 @@
       "recall": 0,
       "recall_ts": 0,
       "recall_rust": null,
-      "pack_tokens": 7391,
-      "pack_files": 23,
+      "pack_tokens": 7402,
+      "pack_files": 28,
       "gold_full_tokens": 4505,
-      "pack_files_full_tokens": 47603
+      "pack_files_full_tokens": 77854
     },
     {
       "commit": "215d2ce",
@@ -496,10 +1090,10 @@
       "recall": 1,
       "recall_ts": 1,
       "recall_rust": null,
-      "pack_tokens": 2799,
-      "pack_files": 16,
+      "pack_tokens": 2819,
+      "pack_files": 18,
       "gold_full_tokens": 2447,
-      "pack_files_full_tokens": 16697
+      "pack_files_full_tokens": 45067
     },
     {
       "commit": "fe25306",
@@ -514,10 +1108,10 @@
       "recall": null,
       "recall_ts": null,
       "recall_rust": null,
-      "pack_tokens": 5092,
-      "pack_files": 18,
+      "pack_tokens": 5168,
+      "pack_files": 20,
       "gold_full_tokens": 0,
-      "pack_files_full_tokens": 16975
+      "pack_files_full_tokens": 44523
     },
     {
       "commit": "75ffe51",
@@ -534,10 +1128,10 @@
       "recall": 1,
       "recall_ts": 1,
       "recall_rust": null,
-      "pack_tokens": 5058,
-      "pack_files": 17,
+      "pack_tokens": 5134,
+      "pack_files": 19,
       "gold_full_tokens": 2405,
-      "pack_files_full_tokens": 18531
+      "pack_files_full_tokens": 46079
     },
     {
       "commit": "4bf79a9",
@@ -556,10 +1150,10 @@
       "recall": 1,
       "recall_ts": 1,
       "recall_rust": null,
-      "pack_tokens": 2314,
-      "pack_files": 17,
+      "pack_tokens": 3486,
+      "pack_files": 19,
       "gold_full_tokens": 2443,
-      "pack_files_full_tokens": 18603
+      "pack_files_full_tokens": 51264
     },
     {
       "commit": "129fee5",
@@ -574,10 +1168,10 @@
       "recall": 0,
       "recall_ts": 0,
       "recall_rust": null,
-      "pack_tokens": 3516,
-      "pack_files": 20,
+      "pack_tokens": 4665,
+      "pack_files": 24,
       "gold_full_tokens": 10426,
-      "pack_files_full_tokens": 18494
+      "pack_files_full_tokens": 60484
     },
     {
       "commit": "495ab81",
@@ -598,10 +1192,10 @@
       "recall": 0.5,
       "recall_ts": 0.5,
       "recall_rust": null,
-      "pack_tokens": 7549,
+      "pack_tokens": 7542,
       "pack_files": 22,
       "gold_full_tokens": 25936,
-      "pack_files_full_tokens": 32904
+      "pack_files_full_tokens": 33332
     },
     {
       "commit": "0285149",
@@ -619,10 +1213,10 @@
       "recall": 1,
       "recall_ts": 1,
       "recall_rust": null,
-      "pack_tokens": 7533,
-      "pack_files": 15,
+      "pack_tokens": 7555,
+      "pack_files": 14,
       "gold_full_tokens": 79,
-      "pack_files_full_tokens": 31861
+      "pack_files_full_tokens": 26647
     },
     {
       "commit": "6827ace",
@@ -637,10 +1231,10 @@
       "recall": 0,
       "recall_ts": 0,
       "recall_rust": null,
-      "pack_tokens": 2647,
-      "pack_files": 18,
+      "pack_tokens": 2711,
+      "pack_files": 20,
       "gold_full_tokens": 3218,
-      "pack_files_full_tokens": 24370
+      "pack_files_full_tokens": 46612
     },
     {
       "commit": "e6929d6",
@@ -661,10 +1255,10 @@
       "recall": 0.2,
       "recall_ts": 0.3333333333333333,
       "recall_rust": 0,
-      "pack_tokens": 7300,
-      "pack_files": 20,
+      "pack_tokens": 7560,
+      "pack_files": 19,
       "gold_full_tokens": 20566,
-      "pack_files_full_tokens": 40981
+      "pack_files_full_tokens": 58168
     },
     {
       "commit": "6fe7821",
@@ -680,10 +1274,10 @@
       "recall": 0,
       "recall_ts": 0,
       "recall_rust": null,
-      "pack_tokens": 5771,
-      "pack_files": 22,
+      "pack_tokens": 7595,
+      "pack_files": 23,
       "gold_full_tokens": 6955,
-      "pack_files_full_tokens": 35526
+      "pack_files_full_tokens": 93080
     },
     {
       "commit": "f9f5579",
@@ -702,10 +1296,10 @@
       "recall": 0,
       "recall_ts": 0,
       "recall_rust": null,
-      "pack_tokens": 6683,
-      "pack_files": 19,
+      "pack_tokens": 7586,
+      "pack_files": 11,
       "gold_full_tokens": 3521,
-      "pack_files_full_tokens": 35146
+      "pack_files_full_tokens": 30043
     },
     {
       "commit": "32f5bf5",
@@ -724,10 +1318,10 @@
       "recall": 1,
       "recall_ts": 1,
       "recall_rust": null,
-      "pack_tokens": 2686,
-      "pack_files": 18,
+      "pack_tokens": 2768,
+      "pack_files": 24,
       "gold_full_tokens": 3668,
-      "pack_files_full_tokens": 23619
+      "pack_files_full_tokens": 66830
     },
     {
       "commit": "8e90c30",
@@ -746,10 +1340,10 @@
       "recall": 0,
       "recall_ts": 0,
       "recall_rust": null,
-      "pack_tokens": 7533,
-      "pack_files": 17,
+      "pack_tokens": 7535,
+      "pack_files": 19,
       "gold_full_tokens": 7871,
-      "pack_files_full_tokens": 41683
+      "pack_files_full_tokens": 49250
     },
     {
       "commit": "4cad6a7",
@@ -769,10 +1363,10 @@
       "recall": 1,
       "recall_ts": 1,
       "recall_rust": null,
-      "pack_tokens": 3197,
-      "pack_files": 24,
+      "pack_tokens": 3109,
+      "pack_files": 29,
       "gold_full_tokens": 2219,
-      "pack_files_full_tokens": 34513
+      "pack_files_full_tokens": 68731
     },
     {
       "commit": "da40d8d",
@@ -791,10 +1385,10 @@
       "recall": 1,
       "recall_ts": 1,
       "recall_rust": null,
-      "pack_tokens": 4578,
-      "pack_files": 24,
+      "pack_tokens": 4616,
+      "pack_files": 28,
       "gold_full_tokens": 3219,
-      "pack_files_full_tokens": 43039
+      "pack_files_full_tokens": 86358
     },
     {
       "commit": "edea1ac",
@@ -811,10 +1405,10 @@
       "recall": 0,
       "recall_ts": 0,
       "recall_rust": null,
-      "pack_tokens": 2964,
-      "pack_files": 23,
+      "pack_tokens": 2978,
+      "pack_files": 27,
       "gold_full_tokens": 1406,
-      "pack_files_full_tokens": 39913
+      "pack_files_full_tokens": 79605
     },
     {
       "commit": "90d152b",
@@ -833,10 +1427,10 @@
       "recall": 1,
       "recall_ts": 1,
       "recall_rust": null,
-      "pack_tokens": 7584,
-      "pack_files": 22,
+      "pack_tokens": 7583,
+      "pack_files": 26,
       "gold_full_tokens": 5630,
-      "pack_files_full_tokens": 35141
+      "pack_files_full_tokens": 61048
     },
     {
       "commit": "99ed031",
@@ -856,10 +1450,10 @@
       "recall": 0.25,
       "recall_ts": 0.5,
       "recall_rust": 0,
-      "pack_tokens": 7357,
-      "pack_files": 17,
+      "pack_tokens": 7593,
+      "pack_files": 21,
       "gold_full_tokens": 12684,
-      "pack_files_full_tokens": 27417
+      "pack_files_full_tokens": 62856
     },
     {
       "commit": "f2e7c09",
@@ -877,10 +1471,10 @@
       "recall": 0.5,
       "recall_ts": 0.5,
       "recall_rust": null,
-      "pack_tokens": 4381,
-      "pack_files": 21,
+      "pack_tokens": 4230,
+      "pack_files": 26,
       "gold_full_tokens": 5961,
-      "pack_files_full_tokens": 30440
+      "pack_files_full_tokens": 65916
     },
     {
       "commit": "e866db9",
@@ -898,10 +1492,10 @@
       "recall": 0,
       "recall_ts": 0,
       "recall_rust": null,
-      "pack_tokens": 4932,
-      "pack_files": 24,
+      "pack_tokens": 4902,
+      "pack_files": 28,
       "gold_full_tokens": 296,
-      "pack_files_full_tokens": 43335
+      "pack_files_full_tokens": 82886
     },
     {
       "commit": "e873e7e",
@@ -918,10 +1512,10 @@
       "recall": null,
       "recall_ts": null,
       "recall_rust": null,
-      "pack_tokens": 6345,
-      "pack_files": 19,
+      "pack_tokens": 7564,
+      "pack_files": 16,
       "gold_full_tokens": 0,
-      "pack_files_full_tokens": 23018
+      "pack_files_full_tokens": 51040
     },
     {
       "commit": "e46db7d",
@@ -933,14 +1527,16 @@
       "gold_rust": 1,
       "gold_ts": 0,
       "gold_new": 1,
-      "hit": [],
-      "recall": 0,
+      "hit": [
+        "crates/foker-context/examples/focal_eval.rs"
+      ],
+      "recall": 1,
       "recall_ts": null,
-      "recall_rust": 0,
-      "pack_tokens": 6652,
-      "pack_files": 20,
+      "recall_rust": 1,
+      "pack_tokens": 7588,
+      "pack_files": 12,
       "gold_full_tokens": 2356,
-      "pack_files_full_tokens": 34653
+      "pack_files_full_tokens": 60335
     },
     {
       "commit": "b5f1303",
@@ -956,10 +1552,10 @@
       "recall": null,
       "recall_ts": null,
       "recall_rust": null,
-      "pack_tokens": 3820,
-      "pack_files": 21,
+      "pack_tokens": 3444,
+      "pack_files": 23,
       "gold_full_tokens": 0,
-      "pack_files_full_tokens": 39131
+      "pack_files_full_tokens": 70690
     },
     {
       "commit": "18e1db0",
@@ -970,14 +1566,16 @@
       "gold_rust": 0,
       "gold_ts": 1,
       "gold_new": 0,
-      "hit": [],
-      "recall": 0,
-      "recall_ts": 0,
+      "hit": [
+        "benchmarks/fixture-b/mine.mjs"
+      ],
+      "recall": 1,
+      "recall_ts": 1,
       "recall_rust": null,
-      "pack_tokens": 6516,
-      "pack_files": 26,
+      "pack_tokens": 6589,
+      "pack_files": 30,
       "gold_full_tokens": 2062,
-      "pack_files_full_tokens": 51396
+      "pack_files_full_tokens": 93186
     },
     {
       "commit": "e4de698",
@@ -993,10 +1591,10 @@
       "recall": null,
       "recall_ts": null,
       "recall_rust": null,
-      "pack_tokens": 7473,
-      "pack_files": 25,
+      "pack_tokens": 7568,
+      "pack_files": 12,
       "gold_full_tokens": 0,
-      "pack_files_full_tokens": 52745
+      "pack_files_full_tokens": 56328
     },
     {
       "commit": "fc901d8",
@@ -1011,15 +1609,16 @@
       "gold_ts": 2,
       "gold_new": 0,
       "hit": [
+        "benchmarks/src/ctx-gold.test.ts",
         "benchmarks/src/ctx-gold.ts"
       ],
-      "recall": 0.25,
-      "recall_ts": 0.5,
+      "recall": 0.5,
+      "recall_ts": 1,
       "recall_rust": 0,
-      "pack_tokens": 5439,
-      "pack_files": 16,
+      "pack_tokens": 5473,
+      "pack_files": 20,
       "gold_full_tokens": 28498,
-      "pack_files_full_tokens": 21753
+      "pack_files_full_tokens": 62426
     },
     {
       "commit": "061845e",
@@ -1035,15 +1634,16 @@
       "gold_ts": 2,
       "gold_new": 0,
       "hit": [
+        "benchmarks/src/ctx-gold.test.ts",
         "benchmarks/src/ctx-gold.ts"
       ],
-      "recall": 0.2,
-      "recall_ts": 0.5,
+      "recall": 0.4,
+      "recall_ts": 1,
       "recall_rust": 0,
-      "pack_tokens": 7262,
-      "pack_files": 19,
+      "pack_tokens": 7562,
+      "pack_files": 11,
       "gold_full_tokens": 31249,
-      "pack_files_full_tokens": 33934
+      "pack_files_full_tokens": 41356
     },
     {
       "commit": "c743ca0",
@@ -1054,14 +1654,16 @@
       "gold_rust": 1,
       "gold_ts": 0,
       "gold_new": 0,
-      "hit": [],
-      "recall": 0,
+      "hit": [
+        "crates/foker-context/examples/focal_eval.rs"
+      ],
+      "recall": 1,
       "recall_ts": null,
-      "recall_rust": 0,
-      "pack_tokens": 5689,
-      "pack_files": 19,
+      "recall_rust": 1,
+      "pack_tokens": 7596,
+      "pack_files": 13,
       "gold_full_tokens": 2381,
-      "pack_files_full_tokens": 32235
+      "pack_files_full_tokens": 73577
     },
     {
       "commit": "fafb0a4",
@@ -1073,14 +1675,17 @@
       "gold_rust": 2,
       "gold_ts": 0,
       "gold_new": 0,
-      "hit": [],
-      "recall": 0,
+      "hit": [
+        "crates/foker-context/examples/focal_eval.rs",
+        "crates/foker-context/src/focal.rs"
+      ],
+      "recall": 1,
       "recall_ts": null,
-      "recall_rust": 0,
-      "pack_tokens": 6589,
-      "pack_files": 18,
+      "recall_rust": 1,
+      "pack_tokens": 7592,
+      "pack_files": 10,
       "gold_full_tokens": 9024,
-      "pack_files_full_tokens": 31108
+      "pack_files_full_tokens": 38116
     },
     {
       "commit": "5c55bec",
@@ -1096,14 +1701,17 @@
       "gold_rust": 6,
       "gold_ts": 0,
       "gold_new": 0,
-      "hit": [],
-      "recall": 0,
+      "hit": [
+        "crates/foker-context/src/focal.rs",
+        "crates/foker-context/tests/context.rs"
+      ],
+      "recall": 0.3333333333333333,
       "recall_ts": null,
-      "recall_rust": 0,
-      "pack_tokens": 6527,
-      "pack_files": 20,
+      "recall_rust": 0.3333333333333333,
+      "pack_tokens": 7590,
+      "pack_files": 12,
       "gold_full_tokens": 32000,
-      "pack_files_full_tokens": 29513
+      "pack_files_full_tokens": 61334
     },
     {
       "commit": "01d63a6",
@@ -1118,10 +1726,10 @@
       "recall": null,
       "recall_ts": null,
       "recall_rust": null,
-      "pack_tokens": 5431,
-      "pack_files": 18,
+      "pack_tokens": 7498,
+      "pack_files": 23,
       "gold_full_tokens": 0,
-      "pack_files_full_tokens": 25324
+      "pack_files_full_tokens": 77813
     },
     {
       "commit": "fdb7800",
@@ -1137,10 +1745,10 @@
       "recall": null,
       "recall_ts": null,
       "recall_rust": null,
-      "pack_tokens": 5775,
-      "pack_files": 20,
+      "pack_tokens": 7593,
+      "pack_files": 16,
       "gold_full_tokens": 0,
-      "pack_files_full_tokens": 34059
+      "pack_files_full_tokens": 66083
     },
     {
       "commit": "e2d7192",
@@ -1155,10 +1763,10 @@
       "recall": 0,
       "recall_ts": 0,
       "recall_rust": null,
-      "pack_tokens": 7387,
-      "pack_files": 22,
+      "pack_tokens": 7571,
+      "pack_files": 11,
       "gold_full_tokens": 2127,
-      "pack_files_full_tokens": 35005
+      "pack_files_full_tokens": 44115
     },
     {
       "commit": "68685f9",
@@ -1178,10 +1786,10 @@
       "recall": 0.25,
       "recall_ts": 0.25,
       "recall_rust": null,
-      "pack_tokens": 7002,
-      "pack_files": 19,
+      "pack_tokens": 6651,
+      "pack_files": 24,
       "gold_full_tokens": 8828,
-      "pack_files_full_tokens": 36419
+      "pack_files_full_tokens": 76936
     },
     {
       "commit": "971f656",
@@ -1193,14 +1801,16 @@
       "gold_rust": 0,
       "gold_ts": 2,
       "gold_new": 0,
-      "hit": [],
-      "recall": 0,
-      "recall_ts": 0,
+      "hit": [
+        "packages/schemas/src/schemas.test.ts"
+      ],
+      "recall": 0.5,
+      "recall_ts": 0.5,
       "recall_rust": null,
-      "pack_tokens": 6204,
-      "pack_files": 19,
+      "pack_tokens": 7591,
+      "pack_files": 14,
       "gold_full_tokens": 16779,
-      "pack_files_full_tokens": 31602
+      "pack_files_full_tokens": 44030
     },
     {
       "commit": "8a5873e",
@@ -1217,10 +1827,10 @@
       "recall": 1,
       "recall_ts": 1,
       "recall_rust": null,
-      "pack_tokens": 6204,
-      "pack_files": 19,
+      "pack_tokens": 6455,
+      "pack_files": 24,
       "gold_full_tokens": 676,
-      "pack_files_full_tokens": 20314
+      "pack_files_full_tokens": 58249
     },
     {
       "commit": "338401d",
@@ -1237,10 +1847,10 @@
       "recall": 0,
       "recall_ts": 0,
       "recall_rust": null,
-      "pack_tokens": 7196,
-      "pack_files": 21,
+      "pack_tokens": 7594,
+      "pack_files": 25,
       "gold_full_tokens": 270,
-      "pack_files_full_tokens": 27603
+      "pack_files_full_tokens": 63355
     },
     {
       "commit": "e0d67a3",
@@ -1254,14 +1864,16 @@
       "gold_rust": 4,
       "gold_ts": 0,
       "gold_new": 0,
-      "hit": [],
-      "recall": 0,
+      "hit": [
+        "crates/foker-context/src/bm25.rs"
+      ],
+      "recall": 0.25,
       "recall_ts": null,
-      "recall_rust": 0,
-      "pack_tokens": 4953,
-      "pack_files": 16,
+      "recall_rust": 0.25,
+      "pack_tokens": 7585,
+      "pack_files": 15,
       "gold_full_tokens": 12660,
-      "pack_files_full_tokens": 16406
+      "pack_files_full_tokens": 49044
     },
     {
       "commit": "b7a7c45",
@@ -1279,10 +1891,10 @@
       "recall": 0.5,
       "recall_ts": 0.5,
       "recall_rust": null,
-      "pack_tokens": 5444,
-      "pack_files": 19,
+      "pack_tokens": 7567,
+      "pack_files": 9,
       "gold_full_tokens": 1663,
-      "pack_files_full_tokens": 24992
+      "pack_files_full_tokens": 30310
     },
     {
       "commit": "4931135",
@@ -1298,10 +1910,10 @@
       "recall": 0,
       "recall_ts": null,
       "recall_rust": 0,
-      "pack_tokens": 6696,
-      "pack_files": 17,
+      "pack_tokens": 7562,
+      "pack_files": 12,
       "gold_full_tokens": 4059,
-      "pack_files_full_tokens": 21558
+      "pack_files_full_tokens": 36569
     },
     {
       "commit": "4e4c8bb",
@@ -1321,10 +1933,10 @@
       "recall": 1,
       "recall_ts": 1,
       "recall_rust": null,
-      "pack_tokens": 6627,
-      "pack_files": 21,
+      "pack_tokens": 4103,
+      "pack_files": 25,
       "gold_full_tokens": 5501,
-      "pack_files_full_tokens": 42856
+      "pack_files_full_tokens": 80345
     },
     {
       "commit": "928280a",
@@ -1343,15 +1955,16 @@
         "packages/engine/src/index.ts",
         "packages/engine/src/scope.ts",
         "packages/mcp/src/index.ts",
+        "packages/mcp/src/scope.test.ts",
         "packages/mcp/src/scope.ts"
       ],
-      "recall": 0.8,
-      "recall_ts": 0.8,
+      "recall": 1,
+      "recall_ts": 1,
       "recall_rust": null,
-      "pack_tokens": 7180,
-      "pack_files": 21,
+      "pack_tokens": 7589,
+      "pack_files": 20,
       "gold_full_tokens": 8910,
-      "pack_files_full_tokens": 37247
+      "pack_files_full_tokens": 37713
     },
     {
       "commit": "a9ad503",
@@ -1366,10 +1979,10 @@
       "recall": null,
       "recall_ts": null,
       "recall_rust": null,
-      "pack_tokens": 2379,
-      "pack_files": 16,
+      "pack_tokens": 2426,
+      "pack_files": 20,
       "gold_full_tokens": 0,
-      "pack_files_full_tokens": 17889
+      "pack_files_full_tokens": 61705
     },
     {
       "commit": "a8d8fae",
@@ -1385,14 +1998,17 @@
       "gold_rust": 2,
       "gold_ts": 1,
       "gold_new": 3,
-      "hit": [],
-      "recall": 0,
+      "hit": [
+        "crates/foker-context/src/lib.rs",
+        "crates/foker-context/tests/context.rs"
+      ],
+      "recall": 0.6666666666666666,
       "recall_ts": 0,
-      "recall_rust": 0,
-      "pack_tokens": 4967,
-      "pack_files": 15,
+      "recall_rust": 1,
+      "pack_tokens": 7595,
+      "pack_files": 13,
       "gold_full_tokens": 16346,
-      "pack_files_full_tokens": 14972
+      "pack_files_full_tokens": 49051
     },
     {
       "commit": "e6e01ab",
@@ -1413,10 +2029,10 @@
       "recall": 0.25,
       "recall_ts": 0.25,
       "recall_rust": null,
-      "pack_tokens": 7540,
-      "pack_files": 21,
+      "pack_tokens": 7566,
+      "pack_files": 23,
       "gold_full_tokens": 23271,
-      "pack_files_full_tokens": 40986
+      "pack_files_full_tokens": 73827
     },
     {
       "commit": "e830636",
@@ -1433,10 +2049,10 @@
       "recall": 0,
       "recall_ts": 0,
       "recall_rust": null,
-      "pack_tokens": 2104,
-      "pack_files": 24,
+      "pack_tokens": 2115,
+      "pack_files": 25,
       "gold_full_tokens": 8769,
-      "pack_files_full_tokens": 22630
+      "pack_files_full_tokens": 46463
     },
     {
       "commit": "92fef5f",
@@ -1452,10 +2068,10 @@
       "recall": 0,
       "recall_ts": 0,
       "recall_rust": null,
-      "pack_tokens": 7586,
-      "pack_files": 22,
+      "pack_tokens": 5491,
+      "pack_files": 30,
       "gold_full_tokens": 6286,
-      "pack_files_full_tokens": 41062
+      "pack_files_full_tokens": 78387
     },
     {
       "commit": "782c140",
@@ -1474,10 +2090,10 @@
       "recall": 0.3333333333333333,
       "recall_ts": 0.3333333333333333,
       "recall_rust": null,
-      "pack_tokens": 7583,
-      "pack_files": 25,
+      "pack_tokens": 7572,
+      "pack_files": 24,
       "gold_full_tokens": 3435,
-      "pack_files_full_tokens": 49445
+      "pack_files_full_tokens": 47868
     },
     {
       "commit": "35beccc",
@@ -1499,10 +2115,10 @@
       "recall": 1,
       "recall_ts": 1,
       "recall_rust": null,
-      "pack_tokens": 6488,
-      "pack_files": 20,
+      "pack_tokens": 7535,
+      "pack_files": 25,
       "gold_full_tokens": 8624,
-      "pack_files_full_tokens": 37493
+      "pack_files_full_tokens": 74614
     },
     {
       "commit": "28d6055",
@@ -1518,10 +2134,10 @@
       "recall": 0,
       "recall_ts": 0,
       "recall_rust": null,
-      "pack_tokens": 4476,
-      "pack_files": 26,
+      "pack_tokens": 2998,
+      "pack_files": 27,
       "gold_full_tokens": 5629,
-      "pack_files_full_tokens": 28788
+      "pack_files_full_tokens": 63519
     },
     {
       "commit": "574abe9",
@@ -1537,10 +2153,10 @@
       "recall": 0,
       "recall_ts": 0,
       "recall_rust": null,
-      "pack_tokens": 6521,
-      "pack_files": 18,
+      "pack_tokens": 7576,
+      "pack_files": 13,
       "gold_full_tokens": 3410,
-      "pack_files_full_tokens": 29841
+      "pack_files_full_tokens": 58652
     },
     {
       "commit": "3154ed0",
@@ -1559,10 +2175,10 @@
       "recall": 0,
       "recall_ts": 0,
       "recall_rust": null,
-      "pack_tokens": 6848,
-      "pack_files": 21,
+      "pack_tokens": 7585,
+      "pack_files": 26,
       "gold_full_tokens": 2875,
-      "pack_files_full_tokens": 33681
+      "pack_files_full_tokens": 77255
     },
     {
       "commit": "42e779a",
@@ -1578,14 +2194,16 @@
       "gold_rust": 0,
       "gold_ts": 4,
       "gold_new": 2,
-      "hit": [],
-      "recall": 0,
-      "recall_ts": 0,
+      "hit": [
+        "packages/cli/src/main.test.ts"
+      ],
+      "recall": 0.25,
+      "recall_ts": 0.25,
       "recall_rust": null,
-      "pack_tokens": 7596,
-      "pack_files": 21,
+      "pack_tokens": 7573,
+      "pack_files": 27,
       "gold_full_tokens": 4916,
-      "pack_files_full_tokens": 40939
+      "pack_files_full_tokens": 61373
     },
     {
       "commit": "770c847",
@@ -1599,14 +2217,16 @@
       "gold_rust": 0,
       "gold_ts": 2,
       "gold_new": 2,
-      "hit": [],
-      "recall": 0,
-      "recall_ts": 0,
+      "hit": [
+        "packages/cli/src/registry.ts"
+      ],
+      "recall": 0.5,
+      "recall_ts": 0.5,
       "recall_rust": null,
-      "pack_tokens": 7588,
-      "pack_files": 21,
+      "pack_tokens": 7589,
+      "pack_files": 32,
       "gold_full_tokens": 1306,
-      "pack_files_full_tokens": 40939
+      "pack_files_full_tokens": 85270
     },
     {
       "commit": "7021427",
@@ -1625,112 +2245,10 @@
       "recall": 0,
       "recall_ts": null,
       "recall_rust": 0,
-      "pack_tokens": 5667,
-      "pack_files": 19,
-      "gold_full_tokens": 9972,
-      "pack_files_full_tokens": 31708
-    },
-    {
-      "commit": "ca00266",
-      "query": "feat(map): motor con refresco incremental y comprobación de frescura (FKR-027)",
-      "gold": [
-        "crates/foker-map/src/build.rs",
-        "crates/foker-map/src/engine.rs",
-        "crates/foker-map/src/lib.rs",
-        "crates/foker-map/tests/incremental.rs",
-        "crates/foker-map/tests/perf_large.rs"
-      ],
-      "gold_rust": 2,
-      "gold_ts": 0,
-      "gold_new": 3,
-      "hit": [],
-      "recall": 0,
-      "recall_ts": null,
-      "recall_rust": 0,
-      "pack_tokens": 2099,
-      "pack_files": 19,
-      "gold_full_tokens": 8389,
-      "pack_files_full_tokens": 11576
-    },
-    {
-      "commit": "594335b",
-      "query": "feat(map): persistencia atómica, lock y recuperación de mapas corruptos (FKR-026)",
-      "gold": [
-        "crates/foker-map/src/build.rs",
-        "crates/foker-map/src/lib.rs",
-        "crates/foker-map/src/model.rs",
-        "crates/foker-map/src/store.rs",
-        "crates/foker-map/tests/store.rs"
-      ],
-      "gold_rust": 3,
-      "gold_ts": 0,
-      "gold_new": 2,
-      "hit": [],
-      "recall": 0,
-      "recall_ts": null,
-      "recall_rust": 0,
-      "pack_tokens": 2166,
-      "pack_files": 20,
-      "gold_full_tokens": 12003,
-      "pack_files_full_tokens": 13069
-    },
-    {
-      "commit": "c89a716",
-      "query": "fix(map): normalizar rutas verbatim de Windows en la resolución",
-      "gold": [
-        "crates/foker-map/src/resolve.rs"
-      ],
-      "gold_rust": 1,
-      "gold_ts": 0,
-      "gold_new": 0,
-      "hit": [],
-      "recall": 0,
-      "recall_ts": null,
-      "recall_rust": 0,
-      "pack_tokens": 2097,
-      "pack_files": 21,
-      "gold_full_tokens": 3733,
-      "pack_files_full_tokens": 13324
-    },
-    {
-      "commit": "7a6bb9b",
-      "query": "ci: release dry-run del addon en 6 targets con smoke test nativo (FKR-006)",
-      "gold": [
-        "scripts/smoke-native.mjs"
-      ],
-      "gold_rust": 0,
-      "gold_ts": 0,
-      "gold_new": 1,
-      "hit": [],
-      "recall": null,
-      "recall_ts": null,
-      "recall_rust": null,
-      "pack_tokens": 1391,
-      "pack_files": 13,
-      "gold_full_tokens": 0,
-      "pack_files_full_tokens": 6873
-    },
-    {
-      "commit": "8541130",
-      "query": "feat(repo): verificar el grafo de dependencias entre módulos (FKR-003)",
-      "gold": [
-        "scripts/check-deps.mjs",
-        "scripts/check-deps.test.ts",
-        "vitest.config.ts"
-      ],
-      "gold_rust": 0,
-      "gold_ts": 1,
-      "gold_new": 2,
-      "hit": [
-        "vitest.config.ts"
-      ],
-      "recall": 1,
-      "recall_ts": 1,
-      "recall_rust": null,
-      "pack_tokens": 515,
+      "pack_tokens": 7594,
       "pack_files": 17,
-      "gold_full_tokens": 162,
-      "pack_files_full_tokens": 1098
+      "gold_full_tokens": 9972,
+      "pack_files_full_tokens": 61944
     }
   ]
 }
